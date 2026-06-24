@@ -320,6 +320,17 @@ describe('public template brain', () => {
     expect(answer?.answer).not.toContain('For current details, please call');
   });
 
+  it('answers Sunaar-purchased jewellery exchange without calling it old gold', async () => {
+    const answer = await answerWithPublicTemplateBrain(
+      'i bought jewellery from sunaar the jeweller, and i want to exchange it, is it possible'
+    );
+
+    expect(answer?.answer).toContain('Yes, jewellery purchased from Sunaar can be checked for exchange');
+    expect(answer?.answer).toContain('original bill/invoice');
+    expect(answer?.answer).toContain('certificate');
+    expect(answer?.answer).not.toContain('Old gold exchange');
+  });
+
   it.each([
     ['1.5 gram 916 hallmark kangan', '1.5g 22kt', 'Rs.14,025'],
     ['11 gram 585 anklet', '11g 14kt', 'Rs.65,450'],

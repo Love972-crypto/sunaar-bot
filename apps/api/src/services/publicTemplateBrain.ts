@@ -329,8 +329,8 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
     leadCaptureRequired: true,
     sourceDocuments: jewelleryFaqSourceDocument(),
     render: {
-      hinglish: () => 'Purana sona exchange/evaluation purity, weight, condition, current rate, aur company policy par depend karta hai. Accurate value ke liye jewellery showroom par le jayein ya pehle WhatsApp/call par details share karein: +91 7028970289.',
-      english: () => 'Old gold exchange/evaluation depends on purity, weight, condition, current rate, and company policy. For accurate value, please bring the jewellery to the showroom or share details first on WhatsApp/call: +91 7028970289.'
+      hinglish: ({ entities }) => exchangeAnswer(entities, 'hinglish'),
+      english: ({ entities }) => exchangeAnswer(entities, 'english')
     }
   },
   bhandhan: {
@@ -946,6 +946,19 @@ function collectionAnswer(entities: PublicEntities, language: LanguageMode) {
   return language === 'hinglish'
     ? 'Sunaar website par collections me Turkish Treasure, Mohini, Luxe Gents, Mangalam, Bridal Edit, Diamond Love, Kundan Glory, aur Daily Bling listed hain. Exact design/stock/price daily change ho sakte hain; current details ke liye WhatsApp karein: +91 7028970289.'
     : 'Sunaar lists collections including Turkish Treasure, Mohini, Luxe Gents, Mangalam, Bridal Edit, Diamond Love, Kundan Glory, and Daily Bling. Exact design/stock/price can change, so please WhatsApp for current details: +91 7028970289.';
+}
+
+function exchangeAnswer(entities: PublicEntities, language: LanguageMode) {
+  const text = entities.normalized;
+  const isSunaarPurchase = /\b(sunaar|invoice|bill|bought|buy|purchased|purchase|khareeda|kharida|liya|li hai|from sunaar|sunaar se)\b/.test(text);
+  if (isSunaarPurchase) {
+    return language === 'hinglish'
+      ? 'Haan, Sunaar se khareedi jewellery exchange/evaluation ke liye showroom par check ho sakti hai. Please original bill/invoice aur certificate saath le aayein; final exchange value jewellery type, purity, weight, condition, current rate, invoice date, aur company policy par depend karegi. Accurate confirmation ke liye call/WhatsApp karein: +91 7028970289.'
+      : 'Yes, jewellery purchased from Sunaar can be checked for exchange/evaluation at the showroom. Please carry the original bill/invoice and certificate; the final exchange value depends on jewellery type, purity, weight, condition, current rate, invoice date, and company policy. For accurate confirmation, call/WhatsApp: +91 7028970289.';
+  }
+  return language === 'hinglish'
+    ? 'Purana sona exchange/evaluation purity, weight, condition, current rate, aur company policy par depend karta hai. Accurate value ke liye jewellery showroom par le jayein ya pehle WhatsApp/call par details share karein: +91 7028970289.'
+    : 'Old gold exchange/evaluation depends on purity, weight, condition, current rate, and company policy. For accurate value, please bring the jewellery to the showroom or share details first on WhatsApp/call: +91 7028970289.';
 }
 
 function formatBranch(branch: typeof showroomData[BranchKey], language: LanguageMode, panchkulaSide = false) {
