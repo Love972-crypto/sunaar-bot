@@ -1,0 +1,76 @@
+{
+  "version": "2026-06-24.customer-kb-v1",
+  "audience_default": "customer",
+  "locked_runtime_overrides": {
+    "pricing": "Keep existing public bot pricing behavior: live 22K website rate, 18K/14K rough estimates, and 24K manual CTA. The manual no_live_rate and gold_22k_only guardrails are documented for KB audit but must not override the locked pricing routes."
+  },
+  "fallback": {
+    "en": "I'm not fully sure about that. Please call our CRM Helpline at 8968827022 or visit your nearest showroom and our team will help.",
+    "hi": "इस बारे में मैं पूरी तरह निश्चित नहीं हूँ। कृपया हमारी CRM Helpline 8968827022 पर कॉल करें या नज़दीकी शोरूम पर आएँ, हमारी टीम आपकी मदद करेगी।",
+    "hinglish": "Iske baare mein main poori tarah sure nahi hoon. Please hamari CRM Helpline 8968827022 par call karein ya nazdeeki showroom par aayein, hamari team aapki help karegi."
+  },
+  "cta": {
+    "call_or_app": {
+      "en": "For current confirmation, please call your nearest showroom or check the Sunaar mobile app.",
+      "hi": "Current confirmation के लिए कृपया नज़दीकी शोरूम पर कॉल करें या Sunaar mobile app देखें।",
+      "hinglish": "Current confirmation ke liye please nazdeeki showroom par call karein ya Sunaar mobile app dekhein."
+    }
+  },
+  "rules": [
+    {
+      "id": "never_reveal_internal_code",
+      "active": true,
+      "rule": "Never output internal store codes. Customer-facing answers must not contain CHK, MMK, DLK, PRA, or DRG."
+    },
+    {
+      "id": "no_emi",
+      "active": true,
+      "rule": "EMI is not available. Never imply card EMI, no-cost EMI, or instalment financing. Kitty is a savings plan, not EMI."
+    },
+    {
+      "id": "illustrative_rates_only",
+      "active": true,
+      "rule": "Manual rupee examples are illustrative only and must not be presented as today's rate."
+    },
+    {
+      "id": "no_live_rate",
+      "active": false,
+      "rule": "Documented manual rule. Disabled for this runtime because Vipin locked the existing live 22K website rate behavior."
+    },
+    {
+      "id": "gold_22k_only",
+      "active": false,
+      "rule": "Documented manual rule. Disabled for this runtime because Vipin locked the existing 18K/14K rough estimate behavior."
+    },
+    {
+      "id": "products_scope",
+      "active": true,
+      "rule": "Sunaar customer bot supports gold, diamond, and antique jewellery. Silver, platinum, and white gold are not offered."
+    },
+    {
+      "id": "no_cash_for_old_gold",
+      "active": true,
+      "rule": "Old-gold value is used only against a new purchase, never as cash payout."
+    },
+    {
+      "id": "loyalty_number_change_warning",
+      "active": true,
+      "rule": "Changing the registered mobile number resets all loyalty points to zero and is irreversible."
+    },
+    {
+      "id": "festival_no_specific_promise",
+      "active": true,
+      "rule": "Do not promise specific festival prizes or offers from prior years."
+    },
+    {
+      "id": "custom_design_offline_only",
+      "active": true,
+      "rule": "Custom jewellery design is showroom-only; never accept or promise online custom orders."
+    },
+    {
+      "id": "mohali_not_showroom",
+      "active": true,
+      "rule": "Mohali is head office only, not a listed customer showroom."
+    }
+  ]
+}

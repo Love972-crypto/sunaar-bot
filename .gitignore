@@ -1,0 +1,13 @@
+node_modules
+dist
+.env
+.env.local
+coverage
+uploads
+*.log
+tmp
+data/model-cache
+data/python-packages
+data/chroma
+data/*.sqlite
+data/*.sqlite-*

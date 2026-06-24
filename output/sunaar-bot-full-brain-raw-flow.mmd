@@ -1,0 +1,197 @@
+flowchart TD
+  A["User message from Web Chat or API"] --> B["POST /chat"]
+  B --> C["chatService.handleChat()"]
+  C --> D["ensureSession(): create or reuse chat session"]
+  D --> E{"mode == public?"}
+
+  E -- "No, internal" --> IR["answerWithRag(input)"]
+  E -- "Yes, public" --> P1["rewritePublicTemplateFollowUp()"]
+
+  P1 --> P1A["Branch correction resolver: I asked Chandigarh, only Rajouri"]
+  P1A --> P1B["Gold follow-up resolver: aur 18kt mein, 14kt ka batao"]
+  P1B --> P2["rewriteWithRecentContext() for ye/iska/uska/price/number/address"]
+  P2 --> P3["Save user message in SQLite chat_messages"]
+  P3 --> P4["publicFrontDoorAnswer()"]
+  P4 --> T0["answerWithPublicTemplateBrain()"]
+
+  T0 --> T1["extractPublicEntities()"]
+  T1 --> T1A["normalizeKnownDevanagari()"]
+  T1A --> T1B["normalize(): lowercase, alias and typo cleanup"]
+  T1B --> T1C["detectLanguage(): english or hinglish"]
+  T1C --> T1D["parse entities: pincode, branch, city, grams, purityKt, item, metal"]
+  T1D --> T1E["detect ask flags: price, stock, contact, showroom, nearest, directions"]
+  T1E --> T2["routePublicIntent()"]
+
+  T2 --> R0{"Template intent found?"}
+
+  R0 -- "prompt/injection" --> A0["prompt_deflection"]
+  R0 -- "greeting" --> A1["greeting"]
+  R0 -- "thanks/closing" --> A2["thanks_closing"]
+  R0 -- "bot name" --> A3["identity"]
+  R0 -- "capability" --> A4["capability"]
+  R0 -- "about Sunaar" --> A5["about"]
+  R0 -- "products offered" --> A6["products_offered"]
+  R0 -- "contact or WhatsApp" --> A7["contact"]
+  R0 -- "private/internal" --> A8["sensitive refusal"]
+  R0 -- "timing/open/close" --> A9["timing"]
+  R0 -- "directions/reach/route" --> A10["directions"]
+  R0 -- "visit booking" --> A11["visit_booking"]
+  R0 -- "showroom/address/location" --> A12["showroom"]
+  R0 -- "nearest or pincode" --> A13["nearest_showroom"]
+  R0 -- "purity education" --> A14["purity_education"]
+  R0 -- "hallmark/HUID/BIS" --> A15["hallmark_huid"]
+  R0 -- "exchange/old gold" --> A16["exchange"]
+  R0 -- "Bhandhan/kitty/scheme" --> A17["bhandhan"]
+  R0 -- "diamond quality/cert" --> A18["diamond_detail"]
+  R0 -- "diamond price/making" --> A19["diamond_price"]
+  R0 -- "gemstone/ruby/birthstone" --> A20["gemstone_detail"]
+  R0 -- "collection/design/daily wear/bridal/men" --> A21["collection"]
+  R0 -- "repair/resize/cleaning/care" --> A22["service_care"]
+  R0 -- "GST bill/invoice" --> A23["gst_bill"]
+  R0 -- "return/refund/payment/parking/online gaps" --> A24["policy_gap CTA"]
+  R0 -- "making charges" --> A25["making_charges"]
+  R0 -- "gold weight estimate" --> G1["goldWeightEstimateAnswer()"]
+  R0 -- "gold purity rate" --> G2["goldPurityRateAnswer()"]
+  R0 -- "gold rate" --> G3["goldRateAnswer()"]
+  R0 -- "silver/platinum/white gold" --> A26["not_sold_metal"]
+  R0 -- "stock/live product price" --> A27["stock_or_live_price CTA"]
+  R0 -- "offer" --> A28["offer"]
+  R0 -- "out of scope" --> A29["out_of_scope redirect"]
+
+  G1 --> GR["liveGoldRateService.getLiveGoldRate()"]
+  G2 --> GR
+  G3 --> GR
+  GR --> GR1["Fetch or use cached Sunaar website gold rate"]
+  GR1 --> GR2["Value sanity guard and LKG cache"]
+  GR2 --> GR3{"Rate usable?"}
+  GR3 -- "Yes" --> GC["Calculator / rate formatter"]
+  GR3 -- "No" --> GCTA["Safe contact CTA"]
+  GC --> GC1["22kt base live rate"]
+  GC --> GC2["18kt = 22kt * 18 / 22"]
+  GC --> GC3["14kt = 22kt * 14 / 22"]
+  GC --> GC4["24kt manual CTA only"]
+
+  A0 --> OUT1["Template RagAnswer"]
+  A1 --> OUT1
+  A2 --> OUT1
+  A3 --> OUT1
+  A4 --> OUT1
+  A5 --> OUT1
+  A6 --> OUT1
+  A7 --> OUT1
+  A8 --> OUT1
+  A9 --> OUT1
+  A10 --> OUT1
+  A11 --> OUT1
+  A12 --> OUT1
+  A13 --> OUT1
+  A14 --> OUT1
+  A15 --> OUT1
+  A16 --> OUT1
+  A17 --> OUT1
+  A18 --> OUT1
+  A19 --> OUT1
+  A20 --> OUT1
+  A21 --> OUT1
+  A22 --> OUT1
+  A23 --> OUT1
+  A24 --> OUT1
+  A25 --> OUT1
+  A26 --> OUT1
+  A27 --> OUT1
+  A28 --> OUT1
+  A29 --> OUT1
+  GC1 --> OUT1
+  GC2 --> OUT1
+  GC3 --> OUT1
+  GC4 --> OUT1
+  GCTA --> OUT1
+
+  OUT1 --> FINALPREP["Save assistant message in SQLite chat_messages"]
+
+  R0 -- "No template answer" --> KB0["answerWithCustomerKb()"]
+  KB0 --> KB1["Load data/sunaar_kb.jsonl"]
+  KB1 --> KB2["Load data/chroma/sunaar_kb_questions.json"]
+  KB2 --> KB3["detectKbLanguage(): en, hi, hinglish"]
+  KB3 --> KB4["embedText(query)"]
+  KB4 --> KB5["Hybrid score: dense embedding + sparse lexical"]
+  KB5 --> KB6{"top score >= KB_MIN_CONFIDENCE?"}
+  KB6 -- "No" --> RAG0["answerWithRag() fallback"]
+  KB6 -- "Yes" --> KB7["Find KB entry by entryId"]
+  KB7 --> KB8{"audience customer or both?"}
+  KB8 -- "No" --> RAG0
+  KB8 -- "Yes" --> KB9["applyCustomerGuardrails()"]
+  KB9 --> KB10{"safe answer exists?"}
+  KB10 -- "No" --> RAG0
+  KB10 -- "Yes" --> KB11["Return KB RagAnswer with source sunaar_kb.jsonl"]
+  KB11 --> FINALPREP
+
+  RAG0 --> RAG1["retrieveChunks()"]
+  IR --> RAG1
+  RAG1 --> RAG2["allowedAccessLevelsForUser()"]
+  RAG2 --> RAG3{"showroom list shortcut?"}
+  RAG3 -- "Yes" --> RAG4["showroomLocationChunks() from SQLite"]
+  RAG3 -- "No" --> RAG5["keywordSearch() in SQLite chunks"]
+  RAG5 --> RAG6["topicSearch() in SQLite chunks"]
+  RAG6 --> RAG7["embedText(query)"]
+  RAG7 --> RAG8["searchVectors() in JSON vector DB"]
+  RAG8 --> RAG9["Filter vectors by active, access, provider, model, dimensions"]
+  RAG9 --> RAG10["chunksByIds() from SQLite document_chunks"]
+  RAG10 --> RAG11["rerankChunks(): lexical + business boost + topic score"]
+  RAG4 --> RAG11
+  RAG11 --> RAG12["calculateConfidence()"]
+  RAG12 --> RAG13{"confidence >= RAG_MIN_CONFIDENCE?"}
+  RAG13 -- "No" --> RAG14["publicLowConfidenceAnswer(): safe CTA/refusal"]
+  RAG13 -- "Yes" --> RAG15["buildContext(top chunks + citations)"]
+  RAG15 --> RAG16["generateChatCompletion(): verified context only"]
+  RAG16 --> RAG17["formatAnswer(): answer + citations"]
+  RAG14 --> FINALPREP
+  RAG17 --> FINALPREP
+
+  FINALPREP --> FINAL["publicResponse(): sessionId, messageId, answer, suggestions, lead flag, WhatsApp flag, sources, confidence"]
+
+  subgraph DATA["Data Stores"]
+    D1["SQLite: documents, document_chunks, chat_sessions, chat_messages, users, leads, feedback"]
+    D2["JSON vector DB: data/chroma/sunaar_document_chunks.json"]
+    D3["Customer KB: data/sunaar_kb.jsonl"]
+    D4["Customer KB index: data/chroma/sunaar_kb_questions.json"]
+    D5["Gold-rate cache / last-known-good"]
+  end
+
+  subgraph INGEST["Training / Ingestion Flow"]
+    U1["Admin uploads verified document"] --> U2["createAndIngestDocument()"]
+    U2 --> U3["extractFile()"]
+    U3 --> U4["chunkText()"]
+    U4 --> U5["embedText(chunk)"]
+    U5 --> U6["insert document_chunks in SQLite"]
+    U6 --> U7["upsertChunkVector() in JSON vector collection"]
+    U7 --> U8["auditLog(document.ingested)"]
+  end
+
+  subgraph EMB["Embedding Path"]
+    E1["config.EMBEDDING_PROVIDER"] --> E2{"provider"}
+    E2 -- "transformers" --> E3["Local HuggingFace transformer embedding"]
+    E2 -- "ollama" --> E4["Ollama embedding path"]
+    E2 -- "openai + key" --> E5["OpenAI embedding path"]
+    E2 -- "deterministic" --> E6["localEmbedding deterministic hash"]
+  end
+
+  subgraph HEALTH["Health / Observability"]
+    H1["/health"] --> H2["embedding metadata"]
+    H1 --> H3["vector canary"]
+    H1 --> H4["active vector count"]
+    H1 --> H5["gold-rate sanity status"]
+  end
+
+  D1 -.-> RAG5
+  D1 -.-> RAG6
+  D1 -.-> RAG10
+  D2 -.-> RAG8
+  D3 -.-> KB1
+  D4 -.-> KB2
+  D5 -.-> GR2
+  U7 -.-> D2
+  U6 -.-> D1
+  E3 -.-> KB4
+  E3 -.-> RAG7
+  E3 -.-> U5

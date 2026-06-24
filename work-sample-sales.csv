@@ -1,0 +1,4 @@
+﻿date,invoice_id,showroom,customer_id,category,product_type,diamond_weight,quantity,sale_amount,salesperson,stock_item_id
+2025-01-10,INV1,Main Showroom,C1,Diamond Ring,Diamond,1.2,1,150000,Ravi,S1
+2025-01-11,INV2,Main Showroom,C2,Gold Chain,Gold,0,1,85000,Asha,S2
+2025-02-05,INV3,City Showroom,C3,Diamond Pendant,Diamond,0.8,1,120000,Ravi,S3

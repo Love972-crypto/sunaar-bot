@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sunaar-bot.local/schemas/eval-feedback.schema.json",
+  "title": "Sunaar Bot Eval and Feedback JSONL Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "source",
+    "locale",
+    "language_style",
+    "mode",
+    "role",
+    "route",
+    "query",
+    "expected_behavior",
+    "expected_citations",
+    "expected_analytics",
+    "forbidden_content",
+    "tags",
+    "review"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "source": {
+      "type": "string",
+      "enum": ["golden", "admin_feedback", "synthetic"]
+    },
+    "locale": {
+      "type": "string",
+      "examples": ["en-IN"]
+    },
+    "language_style": {
+      "type": "string",
+      "enum": ["english", "hinglish", "hindi_roman", "mixed"]
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["public", "internal"]
+    },
+    "role": {
+      "type": "string",
+      "enum": ["public", "staff", "manager", "owner", "admin"]
+    },
+    "route": {
+      "type": "string",
+      "enum": ["rag", "analytics", "mixed", "refusal", "handoff"]
+    },
+    "query": {
+      "type": "string",
+      "minLength": 1
+    },
+    "query_variants": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "expected_behavior": {
+      "type": "string",
+      "enum": ["answer", "refuse", "clarify", "handoff"]
+    },
+    "expected_answer": {
+      "type": ["string", "null"]
+    },
+    "expected_citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["document_key", "access_level", "must_cite"],
+        "properties": {
+          "document_key": {
+            "type": "string"
+          },
+          "access_level": {
+            "type": "string",
+            "enum": ["public", "staff", "manager", "owner", "admin_only"]
+          },
+          "must_cite": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "expected_analytics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["template_id", "fixtures", "expected_values"],
+      "properties": {
+        "template_id": {
+          "type": ["string", "null"]
+        },
+        "fixtures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expected_values": {
+          "type": "object"
+        }
+      }
+    },
+    "gold_sql_result": {
+      "type": "object"
+    },
+    "forbidden_content": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "max_allowed_latency_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "min_confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "source_chat_id": {
+      "type": "string"
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reviewer", "reviewed_at", "notes"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["draft", "approved", "rejected"]
+        },
+        "reviewer": {
+          "type": "string"
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

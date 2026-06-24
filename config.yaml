@@ -1,0 +1,26 @@
+sunaar_customer_kb:
+  version: "2026-06-24.customer-kb-v1"
+  audience: "customer"
+  runtime_stack: "typescript"
+  answer_generation: "stored-template-only"
+  llm_api: "disabled"
+  index:
+    kb_path: "data/sunaar_kb.jsonl"
+    guardrails_path: "data/guardrails.json"
+    index_path: "data/chroma/sunaar_kb_questions.json"
+    testset_path: "data/sunaar_testset.jsonl"
+    model: "Xenova/bge-m3"
+    embedding_provider: "transformers"
+    dense_sparse_hybrid: true
+    dense_weight_alpha: 0.6
+    top_k: 5
+    min_confidence: 0.45
+  locked_behavior:
+    pricing: "Keep live 22K rate, 18K/14K rough estimates, and 24K manual CTA."
+    products_not_sold: "Silver, chandi, platinum, and white gold are not offered."
+    panchkula_mapping: "NAC Manimajra remains Panchkula-side customer option."
+  validation:
+    require_8_questions_per_language: true
+    forbid_staff_codes: ["CHK", "MMK", "DLK", "PRA", "DRG"]
+    forbid_staff_only_content_customer_mode: true
+    require_no_llm_api: true

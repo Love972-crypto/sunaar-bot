@@ -1,0 +1,52 @@
+export type AccessLevel = 'public' | 'staff' | 'manager' | 'owner' | 'admin_only';
+
+export type UserRole =
+  | 'super_admin'
+  | 'owner'
+  | 'manager'
+  | 'showroom_manager'
+  | 'sales_staff'
+  | 'marketing_team'
+  | 'hr_team'
+  | 'vendor_team'
+  | 'customer_support';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  accessRank: number;
+}
+
+export interface RetrievedChunk {
+  id: string;
+  documentId: string;
+  content: string;
+  score: number;
+  sourceFileName: string;
+  documentCategory: string;
+  businessArea: string;
+  accessLevel: AccessLevel;
+  pageNumber?: number | null;
+  rowNumber?: number | null;
+}
+
+export interface RagAnswer {
+  answer: string;
+  key_points?: string[];
+  source_documents: Array<{
+    document_id: string;
+    chunk_id: string;
+    source_file_name: string;
+    document_category: string;
+    page_number?: number | null;
+    row_number?: number | null;
+  }>;
+  confidence: number;
+  assumptions: string[];
+  recommended_next_action?: string;
+  suggested_questions?: string[];
+  lead_capture_required?: boolean;
+  whatsapp_handoff_available?: boolean;
+}

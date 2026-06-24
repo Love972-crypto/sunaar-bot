@@ -1,0 +1,227 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { query } from '../db.js';
+
+vi.mock('../db.js', () => ({
+  query: vi.fn()
+}));
+
+const cacheKey = 'live_gold_rate_cache';
+const sanityKey = 'live_gold_rate_sanity';
+const suspiciousKey = 'live_gold_rate_suspicious_candidate';
+
+beforeEach(() => {
+  vi.mocked(query).mockReset();
+  vi.unstubAllGlobals();
+});
+
+function mockStaleCachedRate() {
+  const staleFetchedAt = new Date(Date.now() - 11 * 60 * 1000).toISOString();
+  const cachedValue = JSON.stringify({
+    text: "Today's Gold Rate: Rs.93,500/- (10g) 22kt",
+    sourceUrl: 'https://sunaarbystj.com/',
+    fetchedAt: staleFetchedAt,
+    rate22ktPerGram: 9350
+  });
+
+  vi.mocked(query).mockImplementation(async (_text, params = []) => {
+    if (params[0] === cacheKey) {
+      return { rows: [{ value: cachedValue }], rowCount: 1 } as never;
+    }
+    if (params[0] === suspiciousKey) {
+      return { rows: [], rowCount: 0 } as never;
+    }
+    return { rows: [], rowCount: 0 } as never;
+  });
+}
+
+function mockFetchHtml(html: string) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () => html
+    })
+  );
+}
+
+function lastWrittenSetting(key: string) {
+  const settingWrites = vi.mocked(query).mock.calls.filter(([, params]) => Array.isArray(params) && params[0] === key);
+  const lastParams = settingWrites.at(-1)?.[1] as unknown[] | undefined;
+  return lastParams ? JSON.parse(String(lastParams[1])) : null;
+}
+
+describe('live gold rate parser', () => {
+  it('extracts a valid Sunaar gold rate from page text', async () => {
+    const { extractGoldRate, extractGoldRateDetails } = await import('../services/liveGoldRateService.js');
+    const html = `<main>Today's Gold Rate: Rs.93,500/- (10g) 22kt</main>`;
+
+    expect(extractGoldRate(html)).toBe("Today's Gold Rate: Rs.93,500/- (10g) 22kt");
+    expect(extractGoldRateDetails(html)?.rate22ktPerGram).toBe(9350);
+  });
+
+  it('rejects values outside the sane 10g gold-rate range', async () => {
+    const { extractGoldRate } = await import('../services/liveGoldRateService.js');
+    expect(extractGoldRate(`Today's Gold Rate: Rs.7028970289/- (10g) 22kt`)).toBeNull();
+    expect(extractGoldRate(`Today's Gold Rate: Rs.2024/- (10g) 22kt`)).toBeNull();
+  });
+
+  it('requires explicit 22kt purity before labeling the scrape as 22kt', async () => {
+    const { extractGoldRate } = await import('../services/liveGoldRateService.js');
+
+    expect(extractGoldRate(`Today's Gold Rate: Rs.93,500/- (10g)`)).toBeNull();
+  });
+
+  it('does not parse a generic phone number as gold rate', async () => {
+    const { extractGoldRate } = await import('../services/liveGoldRateService.js');
+    const html = `<body>Call +91 7028970289 for gold rate and showroom details.</body>`;
+
+    expect(extractGoldRate(html)).toBeNull();
+  });
+
+  it('rejects too-low sanity candidates', async () => {
+    const { assessGoldRateCandidate } = await import('../services/liveGoldRateService.js');
+
+    expect(
+      assessGoldRateCandidate(
+        {
+          text: "Today's Gold Rate: Rs.79,990/- (10g) 22kt",
+          sourceUrl: 'https://sunaarbystj.com/',
+          fetchedAt: '2026-06-20T00:00:00.000Z',
+          rate22ktPerGram: 7999
+        },
+        null
+      )
+    ).toEqual({ status: 'band_rejected', valueSanityFail: true });
+  });
+
+  it('falls back to cache and records a band rejection for a too-low scrape', async () => {
+    mockStaleCachedRate();
+    mockFetchHtml(`<main>Today's Gold Rate: Rs.79,990/- (10g) 22kt</main>`);
+
+    const { getSunaarLiveGoldRate } = await import('../services/liveGoldRateService.js');
+    const rate = await getSunaarLiveGoldRate();
+
+    expect(rate).toMatchObject({
+      fromCache: true,
+      stale: true,
+      rate22ktPerGram: 9350,
+      sanityStatus: 'band_rejected',
+      valueSanityFail: true
+    });
+    expect(lastWrittenSetting(sanityKey)).toMatchObject({
+      status: 'band_rejected',
+      valueSanityFail: true
+    });
+  });
+
+  it('rejects too-high sanity candidates', async () => {
+    const { assessGoldRateCandidate } = await import('../services/liveGoldRateService.js');
+
+    expect(
+      assessGoldRateCandidate(
+        {
+          text: "Today's Gold Rate: Rs.2,00,010/- (10g) 22kt",
+          sourceUrl: 'https://sunaarbystj.com/',
+          fetchedAt: '2026-06-20T00:00:00.000Z',
+          rate22ktPerGram: 20001
+        },
+        null
+      )
+    ).toEqual({ status: 'band_rejected', valueSanityFail: true });
+  });
+
+  it('falls back to cache and records a band rejection for a too-high scrape', async () => {
+    mockStaleCachedRate();
+    mockFetchHtml(`<main>Today's Gold Rate: Rs.2,00,010/- (10g) 22kt</main>`);
+
+    const { getSunaarLiveGoldRate } = await import('../services/liveGoldRateService.js');
+    const rate = await getSunaarLiveGoldRate();
+
+    expect(rate).toMatchObject({
+      fromCache: true,
+      stale: true,
+      rate22ktPerGram: 9350,
+      sanityStatus: 'band_rejected',
+      valueSanityFail: true
+    });
+    expect(lastWrittenSetting(sanityKey)).toMatchObject({
+      status: 'band_rejected',
+      valueSanityFail: true
+    });
+  });
+
+  it('rejects suspicious deviation from last-known-good until confirmed twice', async () => {
+    const { assessGoldRateCandidate } = await import('../services/liveGoldRateService.js');
+
+    expect(
+      assessGoldRateCandidate(
+        {
+          text: "Today's Gold Rate: Rs.1,12,500/- (10g) 22kt",
+          sourceUrl: 'https://sunaarbystj.com/',
+          fetchedAt: '2026-06-20T00:00:00.000Z',
+          rate22ktPerGram: 11250
+        },
+        { rate22ktPerGram: 9350 }
+      )
+    ).toEqual({ status: 'deviation_rejected', valueSanityFail: true });
+
+    expect(
+      assessGoldRateCandidate(
+        {
+          text: "Today's Gold Rate: Rs.98,000/- (10g) 22kt",
+          sourceUrl: 'https://sunaarbystj.com/',
+          fetchedAt: '2026-06-20T00:00:00.000Z',
+          rate22ktPerGram: 9800
+        },
+        { rate22ktPerGram: 9350 }
+      )
+    ).toEqual({ status: 'accepted', valueSanityFail: false });
+  });
+
+  it('falls back to cache and records a deviation rejection for the first >10% jump', async () => {
+    mockStaleCachedRate();
+    mockFetchHtml(`<main>Today's Gold Rate: Rs.1,12,500/- (10g) 22kt</main>`);
+
+    const { getSunaarLiveGoldRate } = await import('../services/liveGoldRateService.js');
+    const rate = await getSunaarLiveGoldRate();
+
+    expect(rate).toMatchObject({
+      fromCache: true,
+      stale: true,
+      rate22ktPerGram: 9350,
+      sanityStatus: 'deviation_rejected',
+      valueSanityFail: true
+    });
+    expect(lastWrittenSetting(suspiciousKey)).toMatchObject({
+      rate22ktPerGram: 11250,
+      count: 1
+    });
+    expect(lastWrittenSetting(sanityKey)).toMatchObject({
+      status: 'deviation_rejected',
+      valueSanityFail: true,
+      rate22ktPerGram: 11250
+    });
+  });
+
+  it('marks a fresh cached website rate as non-stale', async () => {
+    vi.mocked(query).mockResolvedValueOnce({
+      rows: [
+        {
+          value: JSON.stringify({
+            text: "Today's Gold Rate: Rs.93,500/- (10g) 22kt",
+            sourceUrl: 'https://sunaarbystj.com/',
+            fetchedAt: new Date().toISOString()
+          })
+        }
+      ]
+    } as never);
+
+    const { getSunaarLiveGoldRate } = await import('../services/liveGoldRateService.js');
+    const rate = await getSunaarLiveGoldRate();
+
+    expect(rate?.fromCache).toBe(true);
+    expect(rate?.stale).toBe(false);
+    expect(rate?.rate22ktPerGram).toBe(9350);
+    expect(rate?.sanityStatus).toBe('cached_fresh');
+  });
+});
