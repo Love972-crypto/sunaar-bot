@@ -865,12 +865,12 @@ function outOfNetworkCityAnswer(cityLabel: string, city: CityKey | null, languag
   const nearby = isNearbyNorthCity(city);
   if (language === 'hinglish') {
     return nearby
-      ? `${cityLabel} me Sunaar ka showroom nahi hai. Aapke area ke liye current network me practical options Chandigarh showroom aur NAC Manimajra/Panchkula-side showroom hain.\n\n${formatBranchList(['chandigarh', 'manimajra'])}\n\nVisit se pehle call/WhatsApp kar lein: +91 7028970289.`
-      : `${cityLabel} me Sunaar ka showroom nahi hai. Abhi Sunaar sirf Chandigarh, NAC Manimajra/Panchkula-side, aur Delhi showrooms (Lajpat Nagar, Rajouri Garden, Pitampura) me listed hai. Current details ke liye call/WhatsApp karein: +91 7028970289.`;
+      ? `${cityLabel} me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga. Aapke side ke liye usual options Chandigarh showroom aur NAC Manimajra/Panchkula-side showroom hain.\n\n${formatBranchList(['chandigarh', 'manimajra'])}\n\nVisit se pehle call/WhatsApp kar lein: +91 7028970289.`
+      : `${cityLabel} me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga. Abhi Sunaar sirf Chandigarh, NAC Manimajra/Panchkula-side, aur Delhi showrooms (Lajpat Nagar, Rajouri Garden, Pitampura) me listed hai.`;
   }
   return nearby
-    ? `Sunaar does not have a showroom in ${cityLabel}. For your area, the practical current-network options are Chandigarh showroom and NAC Manimajra/Panchkula-side showroom.\n\n${formatBranchList(['chandigarh', 'manimajra'])}\n\nPlease call/WhatsApp +91 7028970289 before visiting.`
-    : `Sunaar does not have a showroom in ${cityLabel}. Sunaar is currently listed only in Chandigarh, NAC Manimajra/Panchkula-side, and Delhi showrooms (Lajpat Nagar, Rajouri Garden, Pitampura). For current details, please call/WhatsApp +91 7028970289.`;
+    ? `Sunaar does not have a showroom in ${cityLabel}. Please share your area or pincode and I will suggest the nearest practical showroom in the current Sunaar network. For your side, the usual options are Chandigarh showroom and NAC Manimajra/Panchkula-side showroom.\n\n${formatBranchList(['chandigarh', 'manimajra'])}\n\nPlease call/WhatsApp +91 7028970289 before visiting.`
+    : `Sunaar does not have a showroom in ${cityLabel}. Please share your area or pincode and I will suggest the nearest practical showroom in the current Sunaar network. Sunaar is currently listed only in Chandigarh, NAC Manimajra/Panchkula-side, and Delhi showrooms (Lajpat Nagar, Rajouri Garden, Pitampura).`;
 }
 
 function cityLabelFor(city: CityKey | null) {

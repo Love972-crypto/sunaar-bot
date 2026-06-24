@@ -311,6 +311,15 @@ describe('public template brain', () => {
     expect(answer?.answer).not.toContain('New Delhi Pitampura showroom\nAddress');
   });
 
+  it('asks for area or pincode after an out-of-network nearest-showroom query', async () => {
+    const answer = await answerWithPublicTemplateBrain('nearest showroom from jaipur');
+
+    expect(answer?.answer).toContain('Sunaar does not have a showroom in Jaipur');
+    expect(answer?.answer).toContain('Please share your area or pincode');
+    expect(answer?.answer).toContain('nearest practical showroom');
+    expect(answer?.answer).not.toContain('For current details, please call');
+  });
+
   it.each([
     ['1.5 gram 916 hallmark kangan', '1.5g 22kt', 'Rs.14,025'],
     ['11 gram 585 anklet', '11g 14kt', 'Rs.65,450'],
