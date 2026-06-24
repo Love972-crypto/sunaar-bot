@@ -327,7 +327,7 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
   exchange: {
     confidence: 0.94,
     leadCaptureRequired: true,
-    sourceDocuments: jewelleryFaqSourceDocument(),
+    sourceDocuments: manualExchangeSourceDocument(),
     render: {
       hinglish: ({ entities }) => exchangeAnswer(entities, 'hinglish'),
       english: ({ entities }) => exchangeAnswer(entities, 'english')
@@ -545,9 +545,9 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (entities.asksDirections) return 'directions';
   if (isStoreTimingQuestion(text)) return 'timing';
   if (isVisitBookingQuestion(text)) return 'visit_booking';
+  if (isExchangeQuestion(text)) return 'exchange';
   if (isDiamondSpecificPricingQuestion(text)) return 'diamond_price';
   if (isDiamondDetailQuestion(text)) return 'diamond_detail';
-  if (isExchangeQuestion(text)) return 'exchange';
   if (isServiceCareQuestion(text)) return 'service_care';
   if (isMakingChargesQuestion(text)) return 'making_charges';
   if (isProductsOfferedQuestion(text)) return 'products_offered';
@@ -950,15 +950,21 @@ function collectionAnswer(entities: PublicEntities, language: LanguageMode) {
 
 function exchangeAnswer(entities: PublicEntities, language: LanguageMode) {
   const text = entities.normalized;
+  const isDiamondExchange = entities.metal === 'diamond' || /\b(diamond|diamonds|heera|heere)\b/.test(text);
+  if (isDiamondExchange) {
+    return language === 'hinglish'
+      ? 'Diamond jewellery exchange ke liye original invoice aur IGI certificate zaroor saath le aayein. Manual ke hisaab se har diamond piece IGI certificate ke saath aata hai; exchange/return ke time certificate missing ho to SEP ke according extra 10% deduction apply hota hai. Diamond valuation me diamond value 100% returned, gold today ke rate par, making 50% returned, aur GST fully deducted hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.'
+      : 'For diamond jewellery exchange, please carry the original invoice and IGI certificate. As per the manual, every diamond piece comes with an IGI certificate; if the certificate is missing during exchange/return, an extra 10% deduction applies under SEP. In diamond valuation, diamond value is returned 100%, gold is calculated at today\'s rate, making is returned 50%, and GST is fully deducted. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.';
+  }
   const isSunaarPurchase = /\b(sunaar|invoice|bill|bought|buy|purchased|purchase|khareeda|kharida|liya|li hai|from sunaar|sunaar se)\b/.test(text);
   if (isSunaarPurchase) {
     return language === 'hinglish'
-      ? 'Haan, Sunaar se khareedi jewellery exchange/evaluation ke liye showroom par check ho sakti hai. Please original bill/invoice aur certificate saath le aayein; final exchange value jewellery type, purity, weight, condition, current rate, invoice date, aur company policy par depend karegi. Accurate confirmation ke liye call/WhatsApp karein: +91 7028970289.'
-      : 'Yes, jewellery purchased from Sunaar can be checked for exchange/evaluation at the showroom. Please carry the original bill/invoice and certificate; the final exchange value depends on jewellery type, purity, weight, condition, current rate, invoice date, and company policy. For accurate confirmation, call/WhatsApp: +91 7028970289.';
+      ? 'Haan, Sunaar se khareedi jewellery exchange/evaluation ke liye showroom par check ho sakti hai. Original bill/invoice aur certificate saath le aayein. Manual ke hisaab se GRN invoice se 7 days ke andar original invoice value par ZERO deductions hota hai; 7 days ke baad SEP me original invoice/certificate required hote hain. Plain gold me exchange 3% aur refund 5% deduction rule apply hota hai. Final confirmation jewellery check karke showroom par milegi: +91 7028970289.'
+      : 'Yes, jewellery purchased from Sunaar can be checked for exchange/evaluation at the showroom. Please carry the original bill/invoice and certificate. As per the manual, GRN within 7 days from invoice has ZERO deductions on original invoice value; after 7 days, SEP requires the original invoice/certificate. For plain gold, exchange has a 3% deduction and refund has a 5% deduction. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.';
   }
   return language === 'hinglish'
-    ? 'Purana sona exchange/evaluation purity, weight, condition, current rate, aur company policy par depend karta hai. Accurate value ke liye jewellery showroom par le jayein ya pehle WhatsApp/call par details share karein: +91 7028970289.'
-    : 'Old gold exchange/evaluation depends on purity, weight, condition, current rate, and company policy. For accurate value, please bring the jewellery to the showroom or share details first on WhatsApp/call: +91 7028970289.';
+    ? 'Purana sona exchange customer ke saamne hota hai: consent letter, melting, certified Karatmeter par purity test, purity ke hisaab se rate, aur value = Weight x rate. Manual ke hisaab se 100% value with ZERO deductions milti hai. Ye value sirf new purchase ke against use hoti hai; cash payout nahi hota. Showroom par jewellery le aayein ya pehle WhatsApp/call par details share karein: +91 7028970289.'
+    : 'Old-gold exchange is done in front of the customer: consent letter, melting, purity test on a certified Karatmeter, rate by purity, and value = Weight x rate. As per the manual, 100% value with ZERO deductions is given. The value is used against a new purchase only; cash payout is not available. Please bring the jewellery to the showroom or share details first on WhatsApp/call: +91 7028970289.';
 }
 
 function formatBranch(branch: typeof showroomData[BranchKey], language: LanguageMode, panchkulaSide = false) {
@@ -1383,7 +1389,7 @@ function isPurityEducationQuestion(entities: PublicEntities) {
 }
 
 function isExchangeQuestion(text: string) {
-  return /\b(exchange|buyback|old gold|purana sona|purane sone|purane gehne|old jewellery|old jewelry|sona badal|sone badal|purana sona badal|purane gehne badal|old gold exchange|dekar naya|dekar naye)\b/.test(text);
+  return /\b(exchange|exhange|exchnage|exchnge|xchange|buyback|old gold|purana sona|purane sone|purane gehne|old jewellery|old jewelry|sona badal|sone badal|purana sona badal|purane gehne badal|old gold exchange|dekar naya|dekar naye|badle mein|badle me)\b/.test(text);
 }
 
 function isBhandhanSchemeQuestion(text: string) {
@@ -1544,6 +1550,19 @@ function jewelleryFaqSourceDocument(): RagAnswer['source_documents'] {
       chunk_id: 'public-jewellery-faq',
       source_file_name: 'sunaar-public-jewellery-faq-seed.txt',
       document_category: 'Customer FAQs',
+      page_number: null,
+      row_number: null
+    }
+  ];
+}
+
+function manualExchangeSourceDocument(): RagAnswer['source_documents'] {
+  return [
+    {
+      document_id: 'sunaar-customer-kb-manual',
+      chunk_id: 'exchange.old_gold-policy.exchange_return-diamond.certificate',
+      source_file_name: 'data/sunaar_kb.jsonl',
+      document_category: 'Customer manual exchange and return policy',
       page_number: null,
       row_number: null
     }

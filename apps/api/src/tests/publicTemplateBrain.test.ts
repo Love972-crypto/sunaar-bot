@@ -328,7 +328,31 @@ describe('public template brain', () => {
     expect(answer?.answer).toContain('Yes, jewellery purchased from Sunaar can be checked for exchange');
     expect(answer?.answer).toContain('original bill/invoice');
     expect(answer?.answer).toContain('certificate');
+    expect(answer?.answer).toContain('GRN within 7 days');
+    expect(answer?.answer).toContain('ZERO deductions');
     expect(answer?.answer).not.toContain('Old gold exchange');
+  });
+
+  it('answers old-gold exchange with the manual process instead of a generic CTA', async () => {
+    const answer = await answerWithPublicTemplateBrain('muj gold exchange krwana hai');
+
+    expect(answer?.answer).toContain('Purana sona exchange customer ke saamne hota hai');
+    expect(answer?.answer).toContain('certified Karatmeter');
+    expect(answer?.answer).toContain('value = Weight x rate');
+    expect(answer?.answer).toContain('ZERO deductions');
+    expect(answer?.answer).toContain('cash payout nahi hota');
+    expect(answer?.source_documents[0]?.source_file_name).toBe('data/sunaar_kb.jsonl');
+  });
+
+  it('answers diamond jewellery exchange typo with manual diamond exchange rules', async () => {
+    const answer = await answerWithPublicTemplateBrain('muj diamond jewellery exhange krwani hai');
+
+    expect(answer?.answer).toContain('Diamond jewellery exchange');
+    expect(answer?.answer).toContain('IGI certificate');
+    expect(answer?.answer).toContain('extra 10% deduction');
+    expect(answer?.answer).toContain('diamond value 100%');
+    expect(answer?.answer).not.toContain('diamond jewellery support listed');
+    expect(answer?.source_documents[0]?.source_file_name).toBe('data/sunaar_kb.jsonl');
   });
 
   it.each([

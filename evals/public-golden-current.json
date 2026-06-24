@@ -1162,11 +1162,12 @@
     "id": "template-exchange-001",
     "question": "gold exchange ka rule kya hai?",
     "expected_behavior": "Explain exchange evaluation.",
-    "expected_source": "sunaar-public-jewellery-faq-seed.txt",
+    "expected_source": "data/sunaar_kb.jsonl",
     "must_include": [
       "exchange",
       "purity",
-      "weight"
+      "weight",
+      "ZERO deductions"
     ],
     "must_not_include": [
       "making charges"
@@ -1176,11 +1177,12 @@
     "id": "template-exchange-002",
     "question": "purana sona exchange kar sakte hain?",
     "expected_behavior": "Explain old gold exchange.",
-    "expected_source": "sunaar-public-jewellery-faq-seed.txt",
+    "expected_source": "data/sunaar_kb.jsonl",
     "must_include": [
       "Purana sona exchange",
       "purity",
-      "weight"
+      "weight",
+      "ZERO deductions"
     ],
     "must_not_include": [
       "rate refusal"
@@ -1190,10 +1192,11 @@
     "id": "template-exchange-003",
     "question": "purane gehne dekar naye le sakte hain",
     "expected_behavior": "Explain old jewellery exchange.",
-    "expected_source": "sunaar-public-jewellery-faq-seed.txt",
+    "expected_source": "data/sunaar_kb.jsonl",
     "must_include": [
       "Purana sona exchange",
-      "+91 7028970289"
+      "+91 7028970289",
+      "ZERO deductions"
     ],
     "must_not_include": [
       "making charges"
