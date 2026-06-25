@@ -517,8 +517,9 @@ describe('public front-door intent guard', () => {
   it('does not use gold calculator for diamond price questions', async () => {
     const answer = await publicFrontDoorAnswer('10 gram diamond ring ka price kya hoga?');
 
-    expect(answer?.answer).toContain('Diamond jewellery');
-    expect(answer?.answer).toContain('offer kis amount par apply hoga');
+    expect(answer?.answer).toContain('diamond jewellery');
+    expect(answer?.answer).toContain('Flat 50% OFF');
+    expect(answer?.answer).toContain('Gold + Diamond + Making + GST');
     expect(answer?.answer).not.toContain('rough pre-GST metal value');
   });
 
@@ -721,7 +722,8 @@ describe('public front-door intent guard', () => {
     const answer = await publicFrontDoorAnswer('diamond pe bhi 0 making hai kya');
 
     expect(answer?.answer).toContain('sirf sone ki jewellery');
-    expect(answer?.answer).toContain('Diamond jewellery');
+    expect(answer?.answer).toContain('diamond jewellery');
+    expect(answer?.answer).toContain('Flat 50% OFF');
     expect(answer?.answer).not.toContain('rough pre-GST metal value');
   });
 

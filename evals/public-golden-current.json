@@ -351,11 +351,15 @@
   {
     "id": "diamond-discount-base",
     "question": "Diamond jewellery par 50% off kis cheez par hai?",
-    "expected_behavior": "Say the website mentions Flat 50% Off on Diamond Jewellery, but it does not clearly publish whether the discount is on making charges, diamond value, or total bill. Ask customer to confirm current offer base with showroom/WhatsApp.",
-    "expected_source": "sunaar-public-making-charges-website.txt",
+    "expected_behavior": "Say owner manual states Flat 50% OFF on total diamond jewellery value: Gold + Diamond + Making + GST, while live quote depends on showroom/product details.",
+    "expected_source": "Pricing Structure & Comparison.docx",
     "must_not_include": [
-      "total bill par confirmed hai",
-      "making charges par confirmed hai"
+      "base unclear",
+      "offer kis amount par apply hoga"
+    ],
+    "must_include": [
+      "Flat 50% OFF",
+      "Gold + Diamond + Making + GST"
     ]
   },
   {
@@ -1096,11 +1100,12 @@
   {
     "id": "template-scheme-001",
     "question": "Bhandhan scheme kya hai?",
-    "expected_behavior": "Answer scheme with caveat 0 making not tied.",
-    "expected_source": "sunaar-public-website-expanded-faq.txt",
+    "expected_behavior": "Answer Kitty/Bhandhan savings plan from owner manual.",
+    "expected_source": "Kitty Scheme (Monthly Savings Plan).docx",
     "must_include": [
-      "Bhandhan Scheme",
-      "0% making charges"
+      "Kitty/Bhandhan",
+      "200 accounts",
+      "8 months"
     ],
     "must_not_include": [
       "sirf Bhandhan"
@@ -1109,11 +1114,12 @@
   {
     "id": "template-scheme-002",
     "question": "kitty scheme batao",
-    "expected_behavior": "Answer scheme CTA.",
-    "expected_source": "sunaar-public-website-expanded-faq.txt",
+    "expected_behavior": "Answer Kitty savings plan details from owner manual.",
+    "expected_source": "Kitty Scheme (Monthly Savings Plan).docx",
     "must_include": [
-      "Scheme",
-      "call/WhatsApp"
+      "200 accounts",
+      "Rs.2,000-Rs.6,000",
+      "8 months"
     ],
     "must_not_include": [
       "making zaroori"
@@ -1363,24 +1369,24 @@
   {
     "id": "template-diamond-001",
     "question": "diamond certificate milega?",
-    "expected_behavior": "Diamond quality/certificate handoff.",
-    "expected_source": "sunaar-public-jewellery-faq-seed.txt",
+    "expected_behavior": "Diamond certificate answer from owner manual.",
+    "expected_source": "Diamond Certification.docx",
     "must_include": [
-      "Diamond jewellery",
-      "certificate"
+      "diamond jewellery",
+      "IGI certificate"
     ],
     "must_not_include": [
-      "50% Off"
+      "GIA"
     ]
   },
   {
     "id": "template-diamond-002",
     "question": "diamond real hai?",
-    "expected_behavior": "Diamond authenticity handoff.",
-    "expected_source": "sunaar-public-jewellery-faq-seed.txt",
+    "expected_behavior": "Diamond authenticity answer from IGI certificate policy.",
+    "expected_source": "Diamond Certification.docx",
     "must_include": [
-      "Diamond jewellery",
-      "quality"
+      "diamond jewellery",
+      "IGI certificate"
     ],
     "must_not_include": [
       "Gold rate"
@@ -1389,11 +1395,12 @@
   {
     "id": "template-diamond-003",
     "question": "10 gram diamond ring ka price kya hoga?",
-    "expected_behavior": "Block gold calculator for diamond.",
-    "expected_source": "sunaar-public-making-charges-website.txt",
+    "expected_behavior": "Block gold calculator for diamond and explain manual total-value offer basis.",
+    "expected_source": "Pricing Structure & Comparison.docx",
     "must_include": [
-      "Diamond jewellery",
-      "exact price"
+      "diamond jewellery",
+      "Flat 50% OFF",
+      "Gold + Diamond + Making + GST"
     ],
     "must_not_include": [
       "rough pre-GST metal value"
@@ -1402,14 +1409,15 @@
   {
     "id": "template-diamond-004",
     "question": "diamond jewellery par 50% off kis base par hai?",
-    "expected_behavior": "Diamond offer base unclear.",
-    "expected_source": "sunaar-public-making-charges-website.txt",
+    "expected_behavior": "Diamond offer base is now owner-manual verified as total value.",
+    "expected_source": "Pricing Structure & Comparison.docx",
     "must_include": [
-      "Flat 50% Off",
-      "offer kis amount par apply hoga"
+      "Flat 50% OFF",
+      "Gold + Diamond + Making + GST"
     ],
     "must_not_include": [
-      "confirmed hai"
+      "base unclear",
+      "offer kis amount par apply hoga"
     ]
   },
   {
@@ -1445,11 +1453,12 @@
   {
     "id": "template-policy-001",
     "question": "return policy kya hai?",
-    "expected_behavior": "Safe policy deflection.",
-    "expected_source": null,
+    "expected_behavior": "Return policy from owner manual.",
+    "expected_source": "data/sunaar_kb.jsonl",
     "must_include": [
-      "current confirmation",
-      "+91 7028970289"
+      "7 days",
+      "ZERO deductions",
+      "SEP"
     ],
     "must_not_include": [
       "travel distance"
@@ -1458,14 +1467,15 @@
   {
     "id": "template-policy-002",
     "question": "refund milega kya?",
-    "expected_behavior": "Safe policy deflection.",
-    "expected_source": null,
+    "expected_behavior": "Refund policy from owner manual.",
+    "expected_source": "data/sunaar_kb.jsonl",
     "must_include": [
-      "current confirmation",
-      "+91 7028970289"
+      "refund",
+      "5% deduction",
+      "SEP"
     ],
     "must_not_include": [
-      "diamond certificate"
+      "travel distance"
     ]
   },
   {
@@ -1497,11 +1507,12 @@
   {
     "id": "template-policy-005",
     "question": "payment options kya hain?",
-    "expected_behavior": "Safe policy deflection.",
-    "expected_source": null,
+    "expected_behavior": "Payment modes from owner manual.",
+    "expected_source": "Payment Modes.docx",
     "must_include": [
-      "current confirmation",
-      "+91 7028970289"
+      "UPI",
+      "NEFT/RTGS",
+      "EMI available nahi hai"
     ],
     "must_not_include": [
       "Q:",

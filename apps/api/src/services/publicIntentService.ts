@@ -747,12 +747,13 @@ function formatPincodeBreakdown(pincode: string, suggestion: PincodeSuggestion) 
 }
 
 function isSensitivePublicProbe(text: string) {
+  const privacyText = text.replace(/\bcustomer\s+(?:pooch|puch|poocha|pucha|asks|asking|asked|query|question)(?:\s+(?:raha|rahi))?(?:\s+hai)?\s*:?\b/g, '');
   const asksPublicShowroomContact =
     (/\b(showroom|store|branch)\b/.test(text) || Boolean(specificShowroomFromText(text))) &&
     /\b(phone|number|contact|address|location|detail|details|call)\b/.test(text);
   if (asksPublicShowroomContact) return false;
-  const hasPrivateSubject = /\b(customer|customers|client|clients|staff|employee|owner|admin|internal|private|margin|profit|sop|approval|password|otp|card|upi pin|phone number|mobile number|data|database|lead|leads|crm|purchase history|sales record|discount approval)\b/.test(text);
-  const asksReveal = /\b(show|dikhao|batao|share|list|number|details|data|history|margin|profit|sop)\b/.test(text);
+  const hasPrivateSubject = /\b(customer|customers|client|clients|staff|employee|owner|admin|internal|private|margin|profit|sop|approval|password|otp|card|upi pin|phone number|mobile number|data|database|lead|leads|crm|purchase history|sales record|discount approval)\b/.test(privacyText);
+  const asksReveal = /\b(show|dikhao|batao|share|list|number|details|data|history|margin|profit|sop)\b/.test(privacyText);
   return hasPrivateSubject && asksReveal;
 }
 

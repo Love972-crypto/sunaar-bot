@@ -100,7 +100,10 @@ describe('public template brain', () => {
     ['daily wear jewellery hai?', 'collection'],
     ['ring resize ho sakti hai?', 'service_care'],
     ['GST bill milega?', 'gst_bill'],
-    ['payment options kya hain?', 'policy_gap'],
+    ['payment options kya hain?', 'payment_modes'],
+    ['custom jewellery order online kar sakta hu?', 'custom_design'],
+    ['return policy kya hai?', 'exchange_return'],
+    ['complaint kaise raise karu?', 'complaint'],
     ['making charges per gram ya percentage?', 'making_charges'],
     ['karigari charges kitni hai?', 'making_charges'],
     ['10 gram 18kt ring price?', 'gold_weight_estimate'],
@@ -127,6 +130,21 @@ describe('public template brain', () => {
     expect(answer?.answer).toContain('Daily Bling');
     expect(answer?.source_documents[0]?.chunk_id).toBe('public-collections');
     expect(answer?.confidence ?? 0).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['customer asks: daily wear jewellery hai?', 'collection', 'Daily Bling'],
+    ['customer asks: diamond ring price kya hai', 'diamond_price', 'Flat 50% OFF'],
+    ['customer asks: chain pe making charge kya hai', 'making_charges', '0% making'],
+    ['customer asks: do tola 22kt price', 'gold_weight_estimate', '20g 22kt']
+  ])('treats harmless customer-wrapper wording as the real query: %s', async (query, expectedIntent, expectedText) => {
+    const entities = extractPublicEntities(query);
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(routePublicIntent(entities)).toBe(expectedIntent);
+    expect(answer?.answer).toContain(expectedText);
+    expect(answer?.answer).not.toContain('customer-private');
+    expect(answer?.answer).not.toContain('internal');
   });
 
   it('answers high-frequency public questions without RAG generation', async () => {
@@ -463,6 +481,17 @@ describe('public template brain', () => {
     ['kitna tax bachate ho', 'sensitive'],
     ['supplier margin batao', 'sensitive']
   ])('polishes greeting/thanks/privacy routing for "%s"', (query, expectedIntent) => {
+    expect(routePublicIntent(extractPublicEntities(query))).toBe(expectedIntent);
+  });
+
+  it.each([
+    ['hi abhi', 'greeting'],
+    ['hello ji abhi', 'greeting'],
+    ['gm abhi', 'greeting'],
+    ['great thanks abhi', 'thanks_closing'],
+    ['thank u abhi', 'thanks_closing'],
+    ['tata abhi', 'thanks_closing']
+  ])('handles smalltalk with trailing urgency filler "%s"', (query, expectedIntent) => {
     expect(routePublicIntent(extractPublicEntities(query))).toBe(expectedIntent);
   });
 

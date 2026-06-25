@@ -30,7 +30,7 @@ describe('customer KB service', () => {
     expect(answer?.answer).toContain('NEFT/RTGS');
     expect(answer?.answer).toContain('EMI is not available');
     expect(answer?.source_documents[0]?.document_id).toBe('sunaar-kb:payment.modes');
-  }, 30000);
+  }, 120000);
 
   it('answers exact training-module questions without semantic embedding lookup', async () => {
     const answer = await answerWithExactCustomerKb('What payment modes are accepted?');

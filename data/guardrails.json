@@ -1,18 +1,26 @@
 {
-  "version": "2026-06-24.customer-kb-v1",
+  "version": "2026-06-25.owner-kb-v2",
   "audience_default": "customer",
+  "source_priority": [
+    "Attached owner .docx files",
+    "User-confirmed runtime overrides",
+    "Pasted training prompt"
+  ],
   "locked_runtime_overrides": {
-    "pricing": "Keep existing public bot pricing behavior: live 22K website rate, 18K/14K rough estimates, and 24K manual CTA. The manual no_live_rate and gold_22k_only guardrails are documented for KB audit but must not override the locked pricing routes."
+    "pricing": "Keep existing public bot pricing behavior: live 22K website rate, 18K/14K rough estimates, and 24K manual CTA.",
+    "timings": "Keep current updated app timings; do not overwrite timings from older source-doc values.",
+    "tola": "1 tola = 10 grams as owner-confirmed business standard.",
+    "products_not_sold": "Silver/chandi, platinum, and white gold are not offered."
   },
   "fallback": {
     "en": "I'm not fully sure about that. Please call our CRM Helpline at 8968827022 or visit your nearest showroom and our team will help.",
-    "hi": "इस बारे में मैं पूरी तरह निश्चित नहीं हूँ। कृपया हमारी CRM Helpline 8968827022 पर कॉल करें या नज़दीकी शोरूम पर आएँ, हमारी टीम आपकी मदद करेगी।",
+    "hi": "इस बारे में मैं पूरी तरह निश्चित नहीं हूँ. कृपया हमारी CRM Helpline 8968827022 पर call करें या नज़दीकी showroom पर आएँ, हमारी team आपकी help करेगी.",
     "hinglish": "Iske baare mein main poori tarah sure nahi hoon. Please hamari CRM Helpline 8968827022 par call karein ya nazdeeki showroom par aayein, hamari team aapki help karegi."
   },
   "cta": {
     "call_or_app": {
       "en": "For current confirmation, please call your nearest showroom or check the Sunaar mobile app.",
-      "hi": "Current confirmation के लिए कृपया नज़दीकी शोरूम पर कॉल करें या Sunaar mobile app देखें।",
+      "hi": "Current confirmation के लिए कृपया नज़दीकी showroom पर call करें या Sunaar mobile app देखें.",
       "hinglish": "Current confirmation ke liye please nazdeeki showroom par call karein ya Sunaar mobile app dekhein."
     }
   },
@@ -35,17 +43,17 @@
     {
       "id": "no_live_rate",
       "active": false,
-      "rule": "Documented manual rule. Disabled for this runtime because Vipin locked the existing live 22K website rate behavior."
+      "rule": "Documented manual rule. Disabled because the owner locked the live 22K website rate behavior."
     },
     {
       "id": "gold_22k_only",
       "active": false,
-      "rule": "Documented manual rule. Disabled for this runtime because Vipin locked the existing 18K/14K rough estimate behavior."
+      "rule": "Documented manual rule. Disabled because the owner locked the 18K/14K rough estimate behavior."
     },
     {
       "id": "products_scope",
       "active": true,
-      "rule": "Sunaar customer bot supports gold, diamond, and antique jewellery. Silver, platinum, and white gold are not offered."
+      "rule": "Sunaar customer bot supports gold, diamond, and antique jewellery. Silver/chandi, platinum, and white gold are not offered."
     },
     {
       "id": "no_cash_for_old_gold",
@@ -53,19 +61,24 @@
       "rule": "Old-gold value is used only against a new purchase, never as cash payout."
     },
     {
+      "id": "diamond_igi_required",
+      "active": true,
+      "rule": "Every diamond jewellery piece comes with IGI certificate; missing certificate adds an extra 10% deduction during exchange/return under SEP."
+    },
+    {
       "id": "loyalty_number_change_warning",
       "active": true,
       "rule": "Changing the registered mobile number resets all loyalty points to zero and is irreversible."
     },
     {
-      "id": "festival_no_specific_promise",
-      "active": true,
-      "rule": "Do not promise specific festival prizes or offers from prior years."
-    },
-    {
       "id": "custom_design_offline_only",
       "active": true,
-      "rule": "Custom jewellery design is showroom-only; never accept or promise online custom orders."
+      "rule": "Custom jewellery design is showroom-only; online custom orders are not accepted."
+    },
+    {
+      "id": "timing_user_override",
+      "active": true,
+      "rule": "Use current updated app timings, not older source-doc timing values."
     },
     {
       "id": "mohali_not_showroom",

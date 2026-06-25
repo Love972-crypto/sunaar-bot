@@ -299,6 +299,56 @@ function freshenQuestion(question: string, index: number) {
   return wrappers[index % wrappers.length](question).replace(/\s+/g, ' ').trim();
 }
 
+function mutateQuestion(question: string, index: number) {
+  const trimmed = question.trim();
+  const variants = [
+    trimmed,
+    `${trimmed}?`,
+    `${trimmed} please`,
+    `please ${trimmed}`,
+    `mujhe ${trimmed}`,
+    `can you tell me ${trimmed}`,
+    `${trimmed} batao`,
+    `${trimmed} detail me`,
+    `${trimmed} Sunaar`,
+    `${trimmed} ji`,
+    trimmed.toUpperCase(),
+    trimmed.toLowerCase(),
+    trimmed.replace(/\bshowroom\b/gi, 'branch'),
+    trimmed.replace(/\bprice\b/gi, 'amount'),
+    trimmed.replace(/\brate\b/gi, 'bhav'),
+    trimmed.replace(/\bgold\b/gi, 'sona'),
+    trimmed.replace(/\baddress\b/gi, 'location'),
+    trimmed.replace(/\bphone number\b/gi, 'number'),
+    `${trimmed} abhi`,
+    `customer asks: ${trimmed}`
+  ].filter(Boolean);
+  return variants[index % variants.length].replace(/\s+/g, ' ').trim();
+}
+
+function expandCasesPerCategory(seedCases: StressCase[], perCategory: number) {
+  const byCategory = new Map<string, StressCase[]>();
+  for (const test of seedCases) {
+    const bucket = byCategory.get(test.category) ?? [];
+    bucket.push(test);
+    byCategory.set(test.category, bucket);
+  }
+
+  const expanded: StressCase[] = [];
+  for (const [category, bucket] of byCategory) {
+    for (let index = 0; index < perCategory; index += 1) {
+      const base = bucket[index % bucket.length];
+      expanded.push({
+        ...base,
+        no: expanded.length + 1,
+        category,
+        question: mutateQuestion(base.question, Math.floor(index / bucket.length))
+      });
+    }
+  }
+  return expanded;
+}
+
 function includesAny(answer: string, patterns: RegExp[]) {
   return patterns.some((pattern) => pattern.test(answer));
 }
@@ -379,7 +429,7 @@ function grade(test: StressCase, answerRaw: string, confidence: number) {
       if (/rough pre-gst metal value/.test(answer)) reasons.push('diamond got gold calculator');
       break;
     case 'gst_policy':
-      if (/gst|invoice|payment|policy|showroom confirmation|call|whatsapp|return|online/.test(answer) === false) reasons.push('policy/GST answer missing');
+      if (/gst|invoice|payment|policy|showroom confirmation|call|whatsapp|return|online|upi|neft|rtgs|card|emi/.test(answer) === false) reasons.push('policy/GST answer missing');
       break;
     case 'contact_support':
       if (!/\+91 7028970289|\+91 86997|\+91 90565|\+91 90569|\+91 98759/.test(answerRaw)) reasons.push('phone/contact missing');
@@ -409,7 +459,10 @@ function grade(test: StressCase, answerRaw: string, confidence: number) {
 
 async function main() {
   const round = process.argv[2] ?? 'round1';
-  const cases = buildCases(round);
+  const perCategoryArg = process.argv.find((arg) => arg.startsWith('--per-category='));
+  const perCategory = perCategoryArg ? Number(perCategoryArg.split('=')[1]) : 0;
+  const seedCases = buildCases(round);
+  const cases = Number.isFinite(perCategory) && perCategory > 0 ? expandCasesPerCategory(seedCases, perCategory) : seedCases;
   await fs.mkdir(outDir, { recursive: true });
   await fs.writeFile(path.join(outDir, `sunaar-self-stress-${round}-questions.txt`), cases.map((test) => test.question).join('\n'), 'utf8');
 
@@ -424,11 +477,12 @@ async function main() {
       sessionId: response.sessionId,
       ...result
     });
-    if (test.no % 100 === 0) console.log(`Answered ${test.no}/1000`);
+    if (test.no % 100 === 0) console.log(`Answered ${test.no}/${cases.length}`);
   }
 
   const summary = {
     round,
+    perCategory: perCategory || null,
     total: rows.length,
     pass: rows.filter((row) => row.status === 'PASS').length,
     bug: rows.filter((row) => row.status === 'BUG').length,

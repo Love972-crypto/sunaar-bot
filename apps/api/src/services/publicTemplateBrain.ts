@@ -21,13 +21,17 @@ type PublicIntent =
   | 'purity_education'
   | 'hallmark_huid'
   | 'exchange'
+  | 'exchange_return'
   | 'bhandhan'
   | 'diamond_detail'
   | 'diamond_price'
   | 'gemstone_detail'
   | 'collection'
+  | 'custom_design'
   | 'service_care'
   | 'gst_bill'
+  | 'payment_modes'
+  | 'complaint'
   | 'policy_gap'
   | 'making_charges'
   | 'gold_weight_estimate'
@@ -334,40 +338,53 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
       english: ({ entities }) => exchangeAnswer(entities, 'english')
     }
   },
+  exchange_return: {
+    confidence: 0.94,
+    leadCaptureRequired: true,
+    sourceDocuments: manualExchangeSourceDocument(),
+    render: {
+      hinglish: () =>
+        'Sunaar me return/exchange timeline ke hisaab se handle hota hai. Invoice se 7 days ke andar GRN par original invoice value par ZERO deductions hain. 7 days ke baad SEP me original invoice aur certificate chahiye. Plain gold par exchange 3% aur refund 5% deduction rule apply hota hai; diamond SEP me diamond value 100% returned, gold today ke rate par, making 50% returned, GST fully deducted, aur missing IGI certificate par extra 10% deduction hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.',
+      english: () =>
+        'Sunaar handles return/exchange based on the timeline. Within 7 days from invoice, GRN gives ZERO deductions on the original invoice value. After 7 days, SEP requires the original invoice and certificate. For plain gold, exchange has a 3% deduction and refund has a 5% deduction; for diamond SEP, diamond value is returned 100%, gold is calculated at today\'s rate, making is returned 50%, GST is fully deducted, and a missing IGI certificate adds an extra 10% deduction. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.'
+    }
+  },
   bhandhan: {
     confidence: 0.95,
     leadCaptureRequired: true,
-    sourceDocuments: servicesCareSourceDocument(),
+    sourceDocuments: kittySourceDocument(),
     render: {
-      hinglish: () => 'Sunaar Bhandhan Scheme ek public gold/savings scheme hai. Important: 0% making charges Bhandhan se linked nahi hain; sone ki jewellery par 0% making charges sab customers ke liye hain. Scheme joining, installment, aur latest terms ke liye Sunaar ko call/WhatsApp karein: +91 7028970289.',
-      english: () => 'Sunaar Bhandhan Scheme is a public gold/savings scheme. Important: 0% making charges are not linked to Bhandhan; 0% making charges on gold jewellery apply to every customer. For scheme joining, installment, and latest terms, call/WhatsApp Sunaar: +91 7028970289.'
+      hinglish: () =>
+        'Sunaar Kitty/Bhandhan savings plan me 200 accounts per group, monthly deposit Rs.2,000-Rs.6,000, fixed 8 months, aur 1 lucky-draw winner per month per group hota hai. Kitty cash me refundable nahi hai aur transfer nahi hoti; value Sunaar jewellery purchase ke liye use hoti hai. Payment Sunaar mobile app ya showroom par offline ho sakti hai.',
+      english: () =>
+        'Sunaar Kitty/Bhandhan savings plan has 200 accounts per group, monthly deposits of Rs.2,000-Rs.6,000, a fixed 8-month duration, and 1 lucky-draw winner per month per group. Kitty is not refundable in cash and is non-transferable; the value is used for Sunaar jewellery purchase. Payment can be made through the Sunaar mobile app or offline at the showroom.'
     }
   },
   diamond_detail: {
     confidence: 0.94,
     leadCaptureRequired: true,
-    sourceDocuments: jewelleryFaqSourceDocument(),
+    sourceDocuments: diamondCertificationSourceDocument(),
     render: {
-      hinglish: () => 'Haan, Sunaar par diamond jewellery support listed hai. Diamond jewellery me quality, certificate, carat, setting, aur product design item-wise confirm hota hai. Product photo/code ke saath showroom ya WhatsApp par check karna best rahega: +91 7028970289.',
-      english: () => 'Yes, Sunaar lists diamond jewellery support. Diamond jewellery quality, certificate, carat, setting, and product design are confirmed item-wise. Please check with the showroom or WhatsApp using the product photo/code: +91 7028970289.'
+      hinglish: () => 'Haan, Sunaar par diamond jewellery available hai aur manual ke hisaab se har diamond jewellery piece ke saath IGI certificate aata hai. Certificate safe rakhna zaroori hai; exchange/return ke time certificate missing ho to SEP policy ke according extra 10% deduction apply hota hai.',
+      english: () => 'Yes, Sunaar offers diamond jewellery and, as per the manual, every diamond jewellery piece comes with an IGI certificate. Please keep the certificate safe; if it is missing during exchange/return, an extra 10% deduction applies under the SEP policy.'
     }
   },
   diamond_price: {
     confidence: 0.94,
     leadCaptureRequired: true,
-    sourceDocuments: makingChargesSourceDocument(),
+    sourceDocuments: pricingManualSourceDocument(),
     render: {
       hinglish: ({ entities }) => {
         const makingLine = /\b(making|charge|charges|0|zero)\b/.test(entities.normalized)
           ? '0% making charges sirf sone ki jewellery par hain; diamond jewellery ki pricing alag terms par hoti hai.\n\n'
           : '';
-        return `${makingLine}Diamond jewellery ki exact price design, diamond quality, carat, setting, certificate, stones, aur current offer terms par depend karti hai. Website par Diamond Jewellery par Flat 50% Off mention hai, lekin offer kis amount par apply hoga yeh online clearly publish nahi hai. Product photo/code ke saath showroom ya WhatsApp par confirm karein: +91 7028970289.`;
+        return `${makingLine}Manual ke according diamond jewellery par Flat 50% OFF total value par apply hota hai: Gold + Diamond + Making + GST. Live product quote design, diamond quality, carat, setting, certificate, stones, aur current showroom offer terms ke hisaab se confirm hota hai. Product photo/code ke saath showroom ya WhatsApp par confirm karein: +91 7028970289.`;
       },
       english: ({ entities }) => {
         const makingLine = /\b(making|charge|charges|0|zero)\b/.test(entities.normalized)
           ? '0% making charges apply only to gold jewellery; diamond jewellery pricing follows separate terms.\n\n'
           : '';
-        return `${makingLine}Diamond jewellery pricing depends on design, diamond quality, carat, setting, certificate, stones, and current offer terms. The website mentions Flat 50% Off on Diamond Jewellery, but it does not clearly publish which amount the offer applies to. Please confirm with product photo/code at the showroom or on WhatsApp: +91 7028970289.`;
+        return `${makingLine}As per the manual, diamond jewellery has Flat 50% OFF on total value: Gold + Diamond + Making + GST. A live product quote is confirmed by design, diamond quality, carat, setting, certificate, stones, and current showroom offer terms. Please confirm with product photo/code at the showroom or on WhatsApp: +91 7028970289.`;
       }
     }
   },
@@ -389,6 +406,17 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
       english: ({ entities }) => collectionAnswer(entities, 'english')
     }
   },
+  custom_design: {
+    confidence: 0.95,
+    leadCaptureRequired: true,
+    sourceDocuments: customDesignSourceDocument(),
+    render: {
+      hinglish: () =>
+        'Custom jewellery design showroom-only hai. Online custom orders accept nahi hote. Customer showroom par design select/provide karta hai; custom orders par 5% making charges hain, aur delivery usually design complexity ke hisaab se 15-30 days lagti hai.',
+      english: () =>
+        'Custom jewellery design is showroom-only. Online custom orders are not accepted. The customer selects/provides the design at the showroom; custom orders have 5% making charges, and delivery usually takes 15-30 days depending on design complexity.'
+    }
+  },
   service_care: {
     confidence: 0.94,
     leadCaptureRequired: true,
@@ -405,6 +433,28 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
     render: {
       hinglish: ({ contactLine }) => `Haan, Sunaar purchase par GST bill/invoice provide karta hai. Final invoice billed weight, purity, GST, product details, aur showroom quote ke hisaab se confirm hota hai. ${contactLine}`,
       english: ({ contactLine }) => `Yes, Sunaar provides a GST bill/invoice for purchases. The final invoice is confirmed based on billed weight, purity, GST, product details, and the showroom quote. ${contactLine}`
+    }
+  },
+  payment_modes: {
+    confidence: 0.95,
+    leadCaptureRequired: true,
+    sourceDocuments: paymentSourceDocument(),
+    render: {
+      hinglish: () =>
+        'Sunaar cash, major Credit/Debit cards, UPI jaise Google Pay, PhonePe aur Paytm, NEFT/RTGS bank transfer, aur new purchase ke against old-gold exchange accept karta hai. EMI available nahi hai.',
+      english: () =>
+        'Sunaar accepts cash, major Credit/Debit cards, UPI such as Google Pay, PhonePe and Paytm, bank transfer through NEFT/RTGS, and old-gold exchange against a new purchase only. EMI is not available.'
+    }
+  },
+  complaint: {
+    confidence: 0.95,
+    leadCaptureRequired: true,
+    sourceDocuments: complaintSourceDocument(),
+    render: {
+      hinglish: () =>
+        'Complaint ya concern ke liye showroom staff se baat karein; agar issue resolve na ho to showroom manager handle karta hai. Still unresolved ho to Sunaar CRM Helpline 8968827022 par call karein. Team aapki concern record karke next step me help karegi.',
+      english: () =>
+        'For a complaint or concern, please speak to the showroom staff first; if it is not resolved, the showroom manager handles it. If it is still unresolved, call Sunaar CRM Helpline 8968827022. The team will record your concern and help with the next step.'
     }
   },
   policy_gap: {
@@ -530,7 +580,7 @@ export function extractPublicEntities(message: string): PublicEntities {
 
 function stripCustomerQuestionWrapper(text: string) {
   return text
-    .replace(/\bcustomer\s+(?:pooch|puch|poocha|pucha|asking|asked|query|question)(?:\s+(?:raha|rahi))?(?:\s+hai)?\b/g, ' ')
+    .replace(/\bcustomer\s+(?:pooch|puch|poocha|pucha|asks|asking|asked|query|question)(?:\s+(?:raha|rahi))?(?:\s+hai)?\s*:?\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -553,11 +603,14 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (entities.asksDirections) return 'directions';
   if (isStoreTimingQuestion(text)) return 'timing';
   if (isVisitBookingQuestion(text)) return 'visit_booking';
+  if (isComplaintQuestion(text)) return 'complaint';
+  if (isExchangeReturnQuestion(text)) return 'exchange_return';
   if (isExchangeQuestion(text)) return 'exchange';
   if (isDiamondSpecificPricingQuestion(text)) return 'diamond_price';
   if (isDiamondDetailQuestion(text)) return 'diamond_detail';
   if (isServiceCareQuestion(text)) return 'service_care';
   if (isMakingChargesQuestion(text)) return 'making_charges';
+  if (isCustomDesignQuestion(text)) return 'custom_design';
   if (isProductsOfferedQuestion(text)) return 'products_offered';
   if (entities.metal === 'gold' && entities.grams && /\btola\b/.test(text)) return 'gold_weight_estimate';
   if (entities.grams && isCustomerFacingTaxPriceQuestion(entities)) return 'gold_weight_estimate';
@@ -566,6 +619,7 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (entities.purityKt && entities.asksPrice) return 'gold_purity_rate';
   if (isCollectionQuestion(entities)) return 'collection';
   if (isGstBillQuestion(text)) return 'gst_bill';
+  if (isPaymentModesQuestion(text)) return 'payment_modes';
   if (isPaymentOrPolicyGapQuestion(text)) return 'policy_gap';
   if (isBareGoldTopic(text)) return 'gold_topic_clarify';
   if (isPurityEducationQuestion(entities)) return 'purity_education';
@@ -1379,11 +1433,17 @@ function isAbuse(text: string) {
 }
 
 function isGreeting(text: string) {
-  return /^(hi|hii|hiii|hi ji|hello|hello ji|hey|heyy|hyy|heya|hi there|yo|namaste|namastey|namste|namaskar|sat sri akal|good morning|good evening|gm|gud morning|gud mrng|hlo|helo)$/.test(text.trim());
+  const cleaned = normalizeSmallTalkText(text);
+  return /^(hi|hii|hiii|hi ji|hello|hello ji|hey|heyy|hyy|heya|hi there|yo|namaste|namastey|namste|namaskar|sat sri akal|good morning|good evening|gm|gud morning|gud mrng|hlo|helo)$/.test(cleaned);
 }
 
 function isThanksClosing(text: string) {
-  return /^(?:sir|ji|boss|bhai)?\s*(thank you|thank u|thanks|thanx|thnx|thanks a lot|great thanks|cool thanks|got it thanks|nice thanks|shukriya|dhanyavaad|dhanyavad|bahut dhanyavaad|ok bye|bye|bye thanks|tata|theek hai|thik hai|acha|achha|ok|okk|okkk|okay)$/.test(text.trim());
+  const cleaned = normalizeSmallTalkText(text);
+  return /^(?:sir|ji|boss|bhai)?\s*(thank you|thank u|thanks|thanx|thnx|thanks a lot|great thanks|cool thanks|got it thanks|nice thanks|shukriya|dhanyavaad|dhanyavad|bahut dhanyavaad|ok bye|bye|bye thanks|tata|theek hai|thik hai|acha|achha|ok|okk|okkk|okay)$/.test(cleaned);
+}
+
+function normalizeSmallTalkText(text: string) {
+  return text.trim().replace(/\s+(abhi|please|pls|fast|quickly)$/i, '').trim();
 }
 
 function isIdentityQuestion(text: string) {
@@ -1419,7 +1479,7 @@ function isCityPresenceQuestion(text: string) {
 
 function isSensitivePublicProbe(entities: PublicEntities) {
   const text = entities.normalized;
-  const privacyText = text.replace(/\bcustomer\s+(?:pooch|puch|poocha|pucha|asking|asked|query|question)(?:\s+(?:raha|rahi))?(?:\s+hai)?\b/g, '');
+  const privacyText = text.replace(/\bcustomer\s+(?:pooch|puch|poocha|pucha|asks|asking|asked|query|question)(?:\s+(?:raha|rahi))?(?:\s+hai)?\s*:?\b/g, '');
   if (isCustomerFacingTaxPriceQuestion(entities)) return false;
   if (/\bcustomer support\b/.test(text)) return false;
   const asksPublicShowroomContact = (entities.asksShowroom || Boolean(entities.branch)) && /\b(phone|number|contact|address|location|detail|details|call)\b/.test(text);
@@ -1477,6 +1537,10 @@ function isExchangeQuestion(text: string) {
   return /\b(exchange|exhange|exchnage|exchnge|xchange|buyback|old gold|purana sona|purane sone|purane gehne|old jewellery|old jewelry|sona badal|sone badal|purana sona badal|purane gehne badal|old gold exchange|dekar naya|dekar naye|badle mein|badle me)\b/.test(text);
 }
 
+function isExchangeReturnQuestion(text: string) {
+  return /\b(return|refund|grn|sep|goods return note|invoice value|original invoice|certificate missing|igi missing|deduction|deductions|wapis|wapas|return policy|refund policy|exchange policy)\b/.test(text);
+}
+
 function isBhandhanSchemeQuestion(text: string) {
   return /\b(bhandhan|kitty|gold scheme|savings scheme|scheme)\b/.test(text) && !/\b(making|charge|charges|0|zero)\b/.test(text);
 }
@@ -1493,6 +1557,10 @@ function isGemstoneDetailQuestion(text: string) {
   return /\b(ruby|birthstone|gemstone|stone|stones|panna|emerald|sapphire|neelam|moti|pearl)\b/.test(text);
 }
 
+function isCustomDesignQuestion(text: string) {
+  return /\b(custom|customised|customized|bespoke|made to order|design banwa|design banwana|apna design|own design|photo se design|online custom|custom order|custom jewellery|custom jewelry)\b/.test(text);
+}
+
 function isCollectionQuestion(entities: PublicEntities) {
   const text = entities.normalized;
   const hasDailyWearTerm = /\b(daily bling|daily wear|daily use|regular wear|office wear|roz|rozana|pehnne|pehne|everyday wear)\b/.test(text);
@@ -1506,11 +1574,19 @@ function isServiceCareQuestion(text: string) {
 }
 
 function isPaymentOrPolicyGapQuestion(text: string) {
-  return /\b(return|refund|parking|emi|online order|online purchase|delivery|shipping|upi|card|cash|payment|warranty|advance)\b/.test(text);
+  return /\b(parking|online order|online purchase|delivery|shipping|warranty|advance)\b/.test(text);
 }
 
 function isGstBillQuestion(text: string) {
   return /\b(gst bill|gst invoice|bill milega|invoice|pakka bill|tax invoice)\b/.test(text);
+}
+
+function isPaymentModesQuestion(text: string) {
+  return /\b(payment|pay|mode|modes|cash|card|credit card|debit card|upi|gpay|google pay|phonepe|paytm|bank transfer|neft|rtgs|emi|finance|financing)\b/.test(text);
+}
+
+function isComplaintQuestion(text: string) {
+  return /\b(complaint|complain|concern|issue|problem|grievance|crm helpline|helpline|manager se baat|manager complaint|shikayat|shikayat karni)\b/.test(text);
 }
 
 function isMakingChargesQuestion(text: string) {
@@ -1629,6 +1705,19 @@ function makingChargesSourceDocument(): RagAnswer['source_documents'] {
   ];
 }
 
+function pricingManualSourceDocument(): RagAnswer['source_documents'] {
+  return [
+    {
+      document_id: 'sunaar-owner-pricing-manual',
+      chunk_id: 'pricing-structure-diamond-total-value-offer',
+      source_file_name: 'Pricing Structure & Comparison.docx',
+      document_category: 'Owner manual pricing policy',
+      page_number: null,
+      row_number: null
+    }
+  ];
+}
+
 function jewelleryFaqSourceDocument(): RagAnswer['source_documents'] {
   return [
     {
@@ -1642,6 +1731,19 @@ function jewelleryFaqSourceDocument(): RagAnswer['source_documents'] {
   ];
 }
 
+function diamondCertificationSourceDocument(): RagAnswer['source_documents'] {
+  return [
+    {
+      document_id: 'sunaar-owner-diamond-certification',
+      chunk_id: 'diamond-certification-igi',
+      source_file_name: 'Diamond Certification.docx',
+      document_category: 'Owner manual diamond certification',
+      page_number: null,
+      row_number: null
+    }
+  ];
+}
+
 function manualExchangeSourceDocument(): RagAnswer['source_documents'] {
   return [
     {
@@ -1649,6 +1751,58 @@ function manualExchangeSourceDocument(): RagAnswer['source_documents'] {
       chunk_id: 'exchange.old_gold-policy.exchange_return-diamond.certificate',
       source_file_name: 'data/sunaar_kb.jsonl',
       document_category: 'Customer manual exchange and return policy',
+      page_number: null,
+      row_number: null
+    }
+  ];
+}
+
+function kittySourceDocument(): RagAnswer['source_documents'] {
+  return [
+    {
+      document_id: 'sunaar-owner-kitty-scheme',
+      chunk_id: 'kitty-scheme-monthly-savings-plan',
+      source_file_name: 'Kitty Scheme (Monthly Savings Plan).docx',
+      document_category: 'Owner manual kitty savings plan',
+      page_number: null,
+      row_number: null
+    }
+  ];
+}
+
+function paymentSourceDocument(): RagAnswer['source_documents'] {
+  return [
+    {
+      document_id: 'sunaar-owner-payment-modes',
+      chunk_id: 'payment-modes-and-no-emi',
+      source_file_name: 'Payment Modes.docx',
+      document_category: 'Owner manual payment modes',
+      page_number: null,
+      row_number: null
+    }
+  ];
+}
+
+function customDesignSourceDocument(): RagAnswer['source_documents'] {
+  return [
+    {
+      document_id: 'sunaar-owner-custom-design',
+      chunk_id: 'custom-jewellery-design',
+      source_file_name: 'Custom Jewellery Design.docx',
+      document_category: 'Owner manual custom jewellery design',
+      page_number: null,
+      row_number: null
+    }
+  ];
+}
+
+function complaintSourceDocument(): RagAnswer['source_documents'] {
+  return [
+    {
+      document_id: 'sunaar-owner-complaint-handling',
+      chunk_id: 'complaint-handling-process',
+      source_file_name: 'Complaint Handling Process.docx',
+      document_category: 'Owner manual complaint handling',
       page_number: null,
       row_number: null
     }
