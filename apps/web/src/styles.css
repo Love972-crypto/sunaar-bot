@@ -716,6 +716,142 @@ select:focus-visible {
   background: #f0e8dd;
 }
 
+.activity-panel {
+  gap: 14px;
+}
+
+.activity-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.activity-head svg {
+  color: #916a31;
+  flex: 0 0 auto;
+}
+
+.activity-head h2 {
+  margin: 0;
+}
+
+.activity-head span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.activity-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.activity-metrics div {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid rgba(28, 25, 21, 0.08);
+  border-radius: 8px;
+  background: #fbf6ed;
+  color: #3d342a;
+  font-size: 12px;
+  font-weight: 680;
+}
+
+.activity-metrics svg {
+  color: #98713a;
+  flex: 0 0 auto;
+}
+
+.activity-metrics span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.activity-steps {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.activity-step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid rgba(28, 25, 21, 0.08);
+  border-radius: 8px;
+  background: #fffdf8;
+}
+
+.activity-step.active {
+  border-color: rgba(201, 154, 69, 0.48);
+  background: #fff6e5;
+}
+
+.activity-step.skipped {
+  opacity: 0.68;
+  background: #f6efe5;
+}
+
+.activity-dot {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  color: #9a7339;
+}
+
+.activity-step.completed .activity-dot {
+  color: #177245;
+}
+
+.activity-step strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.activity-step small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.activity-empty {
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding: 22px;
+  border: 1px dashed rgba(28, 25, 21, 0.14);
+  border-radius: 8px;
+  background: #fbf6ed;
+  color: var(--muted);
+  text-align: center;
+}
+
+.activity-empty p {
+  max-width: 340px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .compact-list {
   display: grid;
   gap: 8px;
@@ -828,6 +964,10 @@ pre {
   }
 
   .signal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .activity-metrics {
     grid-template-columns: 1fr;
   }
 

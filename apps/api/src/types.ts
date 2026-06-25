@@ -49,4 +49,23 @@ export interface RagAnswer {
   suggested_questions?: string[];
   lead_capture_required?: boolean;
   whatsapp_handoff_available?: boolean;
+  background_activity?: BackgroundActivity;
+}
+
+export interface BackgroundActivityStep {
+  id: string;
+  label: string;
+  status: 'completed' | 'active' | 'skipped';
+  detail?: string;
+}
+
+export interface BackgroundActivity {
+  mode: 'public' | 'internal';
+  route: string;
+  answer_source: string;
+  confidence: number;
+  started_at: string;
+  finished_at: string;
+  elapsed_ms: number;
+  steps: BackgroundActivityStep[];
 }

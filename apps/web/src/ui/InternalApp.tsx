@@ -1,6 +1,24 @@
 import { FormEvent, useState } from 'react';
-import { BarChart3, FileUp, Lock, Send } from 'lucide-react';
+import { Activity, BarChart3, CheckCircle2, Circle, FileUp, GitBranch, Lock, Send, Timer } from 'lucide-react';
 import { api } from '../api';
+
+type BackgroundActivityStep = {
+  id: string;
+  label: string;
+  status: 'completed' | 'active' | 'skipped';
+  detail?: string;
+};
+
+type BackgroundActivity = {
+  mode: 'public' | 'internal';
+  route: string;
+  answer_source: string;
+  confidence: number;
+  started_at: string;
+  finished_at: string;
+  elapsed_ms: number;
+  steps: BackgroundActivityStep[];
+};
 
 export function AdminApp() {
   const [token, setToken] = useState(localStorage.getItem('sunaar_token') ?? '');
@@ -8,6 +26,7 @@ export function AdminApp() {
   const [password, setPassword] = useState('ChangeMe123!');
   const [message, setMessage] = useState('');
   const [answer, setAnswer] = useState<any>();
+  const [activity, setActivity] = useState<BackgroundActivity | null>(null);
   const [summary, setSummary] = useState<any>();
   const [documents, setDocuments] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
@@ -30,8 +49,23 @@ export function AdminApp() {
 
   async function ask(event: FormEvent) {
     event.preventDefault();
+    if (!message.trim()) return;
+    setActivity({
+      mode: 'internal',
+      route: 'processing',
+      answer_source: 'API Brain',
+      confidence: 0,
+      started_at: new Date().toISOString(),
+      finished_at: new Date().toISOString(),
+      elapsed_ms: 0,
+      steps: [
+        { id: 'capture', label: 'Question captured', status: 'completed', detail: message.slice(0, 140) },
+        { id: 'api', label: 'Calling Sunaar API brain', status: 'active', detail: 'Waiting for route, retrieval, and answer formatting.' }
+      ]
+    });
     const response = await api<any>('/api/internal/chat', { method: 'POST', body: JSON.stringify({ message }) }, token);
     setAnswer(response);
+    setActivity(response.background_activity ?? null);
   }
 
   async function upload(event: FormEvent<HTMLFormElement>) {
@@ -100,6 +134,52 @@ export function AdminApp() {
                 <li key={source.chunk_id}>{source.source_file_name}</li>
               ))}
             </ul>
+          </div>
+        )}
+      </div>
+
+      <div className="panel activity-panel">
+        <div className="activity-head">
+          <Activity size={20} />
+          <div>
+            <h2>Background Activity</h2>
+            <span>Live bot-brain process for the latest question</span>
+          </div>
+        </div>
+        {activity ? (
+          <>
+            <div className="activity-metrics">
+              <div>
+                <GitBranch size={15} />
+                <span>{activity.route.replace(/_/g, ' ')}</span>
+              </div>
+              <div>
+                <Timer size={15} />
+                <span>{activity.elapsed_ms ? `${activity.elapsed_ms} ms` : 'running'}</span>
+              </div>
+              <div>
+                <CheckCircle2 size={15} />
+                <span>{activity.confidence ? `${Math.round(activity.confidence * 100)}% confidence` : 'processing'}</span>
+              </div>
+            </div>
+            <ol className="activity-steps">
+              {activity.steps.map((step) => (
+                <li className={`activity-step ${step.status}`} key={step.id}>
+                  <span className="activity-dot" aria-hidden="true">
+                    {step.status === 'completed' ? <CheckCircle2 size={15} /> : <Circle size={15} />}
+                  </span>
+                  <div>
+                    <strong>{step.label}</strong>
+                    {step.detail && <small>{step.detail}</small>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <div className="activity-empty">
+            <Activity size={28} />
+            <p>Ask a question from Internal Intelligence to see route selection, retrieval, confidence, and answer formatting here.</p>
           </div>
         )}
       </div>

@@ -1,5 +1,5 @@
 import { query } from '../db.js';
-import type { AuthUser, RagAnswer } from '../types.js';
+import type { AuthUser, BackgroundActivityStep, RagAnswer } from '../types.js';
 import { answerWithCustomerKb, answerWithExactCustomerKb } from './customerKbService.js';
 import { publicFrontDoorAnswer } from './publicIntentService.js';
 import { answerWithRag } from './ragService.js';
@@ -10,6 +10,8 @@ export async function handleChat(input: {
   user?: AuthUser;
   sessionId?: string;
 }) {
+  const startedAt = new Date();
+  const startedMs = Date.now();
   const sessionId = await ensureSession(input.mode, input.user?.id, input.sessionId, input.message);
   const messageForTemplate =
     input.mode === 'public' ? await rewritePublicTemplateFollowUp(input.message, sessionId) : input.message;
@@ -21,13 +23,21 @@ export async function handleChat(input: {
     input.message
   ]);
 
-  const answer =
+  const { answer, route, answerSource, steps } =
     input.mode === 'public'
-      ? ((await answerWithExactCustomerKb(messageForTemplate)) ??
-        (await publicFrontDoorAnswer(messageForTemplate)) ??
-        (await answerWithCustomerKb(messageForAnswer)) ??
-        (await answerWithRag({ ...input, message: messageForAnswer, sessionId })))
-      : await answerWithRag(input);
+      ? await answerPublicWithTrace({
+          message: input.message,
+          mode: 'public',
+          sessionId,
+          messageForTemplate,
+          messageForAnswer
+        })
+      : {
+          answer: await answerWithRag(input),
+          route: 'internal_rag',
+          answerSource: 'Internal RAG',
+          steps: internalActivitySteps(input.message)
+        };
   const assistant = await query<{ id: string }>(
     `INSERT INTO chat_messages(session_id, role, content, citations, confidence)
      VALUES ($1, $2, $3, $4, $5)
@@ -38,7 +48,149 @@ export async function handleChat(input: {
   return {
     sessionId,
     messageId: assistant.rows[0].id,
-    ...answer
+    ...answer,
+    background_activity: buildBackgroundActivity({
+      mode: input.mode,
+      route,
+      answerSource,
+      confidence: answer.confidence,
+      startedAt,
+      startedMs,
+      steps
+    })
+  };
+}
+
+async function answerPublicWithTrace(input: {
+  message: string;
+  mode: 'public';
+  sessionId: string;
+  messageForTemplate: string;
+  messageForAnswer: string;
+}) {
+  const steps: BackgroundActivityStep[] = [
+    {
+      id: 'receive',
+      label: 'Question received',
+      status: 'completed',
+      detail: input.message.slice(0, 140)
+    },
+    {
+      id: 'session',
+      label: 'Session and recent context checked',
+      status: 'completed',
+      detail: input.messageForTemplate !== input.message ? 'Follow-up was rewritten for a clearer branch or item question.' : 'No follow-up rewrite needed.'
+    },
+    {
+      id: 'language',
+      label: 'Language and entities detected',
+      status: 'completed',
+      detail: input.messageForAnswer !== input.messageForTemplate ? 'Recent chat context was attached for resolution.' : 'Standalone query detected.'
+    }
+  ];
+
+  const exactKb = await answerWithExactCustomerKb(input.messageForTemplate);
+  if (exactKb) {
+    return {
+      answer: exactKb,
+      route: 'exact_customer_kb',
+      answerSource: 'Exact Customer KB',
+      steps: [
+        ...steps,
+        step('exact-kb', 'Exact customer KB match', 'completed', 'Matched a verified customer-training entry.'),
+        step('front-door', 'Template intent guard', 'skipped', 'Exact KB already produced the answer.'),
+        step('rag', 'Vector/RAG fallback', 'skipped', 'Fallback not needed.'),
+        step('format', 'Response formatted with source and confidence', 'completed')
+      ]
+    };
+  }
+
+  const frontDoor = await publicFrontDoorAnswer(input.messageForTemplate);
+  if (frontDoor) {
+    return {
+      answer: frontDoor,
+      route: 'public_template_brain',
+      answerSource: 'Template Brain',
+      steps: [
+        ...steps,
+        step('exact-kb', 'Exact customer KB match', 'skipped', 'No exact KB answer was selected.'),
+        step('front-door', 'Template intent guard', 'completed', 'A direct public route answered this query.'),
+        step('rag', 'Vector/RAG fallback', 'skipped', 'Fallback not needed.'),
+        step('format', 'Response formatted with source and confidence', 'completed')
+      ]
+    };
+  }
+
+  const customerKb = await answerWithCustomerKb(input.messageForAnswer);
+  if (customerKb) {
+    return {
+      answer: customerKb,
+      route: 'customer_kb_hybrid',
+      answerSource: 'Customer KB Hybrid Retrieval',
+      steps: [
+        ...steps,
+        step('exact-kb', 'Exact customer KB match', 'skipped', 'No exact KB answer was selected.'),
+        step('front-door', 'Template intent guard', 'skipped', 'No direct route was selected.'),
+        step('customer-kb', 'Customer KB semantic/keyword retrieval', 'completed', 'Verified customer KB produced the answer.'),
+        step('rag', 'Vector/RAG fallback', 'skipped', 'Fallback not needed.'),
+        step('format', 'Response formatted with source and confidence', 'completed')
+      ]
+    };
+  }
+
+  const rag = await answerWithRag({ ...input, message: input.messageForAnswer, sessionId: input.sessionId });
+  return {
+    answer: rag,
+    route: 'rag_fallback',
+    answerSource: 'RAG Fallback',
+    steps: [
+      ...steps,
+      step('exact-kb', 'Exact customer KB match', 'skipped', 'No exact KB answer was selected.'),
+      step('front-door', 'Template intent guard', 'skipped', 'No direct route was selected.'),
+      step('customer-kb', 'Customer KB semantic/keyword retrieval', 'skipped', 'No customer KB answer met the threshold.'),
+      step('rag', 'Vector/RAG fallback', 'completed', 'Retrieved verified chunks and applied confidence guard.'),
+      step('format', 'Response formatted with source and confidence', 'completed')
+    ]
+  };
+}
+
+function step(
+  id: string,
+  label: string,
+  status: BackgroundActivityStep['status'],
+  detail?: string
+): BackgroundActivityStep {
+  return { id, label, status, ...(detail ? { detail } : {}) };
+}
+
+function internalActivitySteps(message: string): BackgroundActivityStep[] {
+  return [
+    { id: 'receive', label: 'Internal question received', status: 'completed', detail: message.slice(0, 140) },
+    { id: 'access', label: 'User role and access level checked', status: 'completed' },
+    { id: 'rag', label: 'Internal RAG retrieval', status: 'completed', detail: 'Searched allowed knowledge for the logged-in user.' },
+    { id: 'format', label: 'Answer saved with citations and confidence', status: 'completed' }
+  ];
+}
+
+function buildBackgroundActivity(input: {
+  mode: 'public' | 'internal';
+  route: string;
+  answerSource: string;
+  confidence: number;
+  startedAt: Date;
+  startedMs: number;
+  steps: BackgroundActivityStep[];
+}) {
+  const finishedAt = new Date();
+  return {
+    mode: input.mode,
+    route: input.route,
+    answer_source: input.answerSource,
+    confidence: input.confidence,
+    started_at: input.startedAt.toISOString(),
+    finished_at: finishedAt.toISOString(),
+    elapsed_ms: Date.now() - input.startedMs,
+    steps: input.steps
   };
 }
 
@@ -233,6 +385,7 @@ export function publicResponse(answer: RagAnswer & { sessionId: string; messageI
     lead_capture_required: answer.lead_capture_required,
     whatsapp_handoff_available: answer.whatsapp_handoff_available,
     source_documents: answer.source_documents,
-    confidence: answer.confidence
+    confidence: answer.confidence,
+    background_activity: answer.background_activity
   };
 }
