@@ -1,6 +1,11 @@
 import fs from 'node:fs/promises';
 import { z } from 'zod';
-import { answerWithCustomerKb, buildCustomerKbIndex, loadCustomerKbEntries } from '../services/customerKbService.js';
+import {
+  answerWithCustomerKb,
+  buildCustomerKbIndex,
+  loadCustomerKbEntries,
+  loadCustomerKbIndex
+} from '../services/customerKbService.js';
 import { resolveProjectPath } from '../utils/paths.js';
 
 const EvalCase = z.object({
@@ -18,7 +23,8 @@ const reportPath = resolveProjectPath('qa_report.md');
 const failures: string[] = [];
 const rows: string[] = [];
 const entries = await loadCustomerKbEntries();
-await buildCustomerKbIndex();
+const existingIndex = await loadCustomerKbIndex();
+if (!existingIndex) await buildCustomerKbIndex();
 const entryPayload = JSON.stringify(entries);
 for (const code of ['CHK', 'MMK', 'DLK', 'PRA', 'DRG']) {
   if (entryPayload.includes(code)) failures.push(`static: customer KB leaks internal code ${code}`);

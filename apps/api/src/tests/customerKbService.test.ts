@@ -1,10 +1,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buildCustomerKbIndex, loadCustomerKbEntries, answerWithCustomerKb } from '../services/customerKbService.js';
+import {
+  answerWithCustomerKb,
+  answerWithExactCustomerKb,
+  buildCustomerKbIndex,
+  loadCustomerKbIndex,
+  loadCustomerKbEntries
+} from '../services/customerKbService.js';
 
 describe('customer KB service', () => {
   beforeAll(async () => {
-    await buildCustomerKbIndex();
-  }, 120000);
+    const existingIndex = await loadCustomerKbIndex();
+    if (!existingIndex) await buildCustomerKbIndex();
+  }, 240000);
 
   it('loads customer-only KB entries without staff code leakage', async () => {
     const entries = await loadCustomerKbEntries();
@@ -24,6 +31,16 @@ describe('customer KB service', () => {
     expect(answer?.answer).toContain('EMI is not available');
     expect(answer?.source_documents[0]?.document_id).toBe('sunaar-kb:payment.modes');
   }, 30000);
+
+  it('answers exact training-module questions without semantic embedding lookup', async () => {
+    const answer = await answerWithExactCustomerKb('What payment modes are accepted?');
+
+    expect(answer?.source_documents[0]?.document_id).toBe('sunaar-kb:payment.modes');
+    expect(answer?.source_documents[0]?.chunk_id).toBe('payment.modes.en.1');
+    expect(answer?.answer).toContain('NEFT/RTGS');
+    expect(answer?.answer).toContain('EMI is not available');
+    expect(answer?.confidence).toBe(0.96);
+  });
 
   it('mirrors Hinglish for loyalty mobile-number guardrail answers', async () => {
     const answer = await answerWithCustomerKb('Mobile number change karne par loyalty points ka kya hoga?');

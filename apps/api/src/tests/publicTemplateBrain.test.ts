@@ -336,7 +336,7 @@ describe('public template brain', () => {
   it('answers old-gold exchange with the manual process instead of a generic CTA', async () => {
     const answer = await answerWithPublicTemplateBrain('muj gold exchange krwana hai');
 
-    expect(answer?.answer).toContain('Purana sona exchange customer ke saamne hota hai');
+    expect(answer?.answer).toContain('Purana sona exchange/evaluation customer ke saamne hota hai');
     expect(answer?.answer).toContain('certified Karatmeter');
     expect(answer?.answer).toContain('value = Weight x rate');
     expect(answer?.answer).toContain('ZERO deductions');

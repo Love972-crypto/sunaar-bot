@@ -1,0 +1,1716 @@
+[
+  {
+    "type": "paragraph",
+    "index": 5,
+    "style": "Normal",
+    "text": "SUNAAR THE JEWELLER"
+  },
+  {
+    "type": "paragraph",
+    "index": 7,
+    "style": "Normal",
+    "text": "STAFF TRAINING MANUAL"
+  },
+  {
+    "type": "paragraph",
+    "index": 8,
+    "style": "Normal",
+    "text": "Comprehensive Guide for All Staff Levels"
+  },
+  {
+    "type": "paragraph",
+    "index": 9,
+    "style": "Normal",
+    "text": "CONFIDENTIAL - FOR INTERNAL USE ONLY"
+  },
+  {
+    "type": "paragraph",
+    "index": 10,
+    "style": "Normal",
+    "text": "Version 1.0 | February 2026"
+  },
+  {
+    "type": "paragraph",
+    "index": 12,
+    "style": "Heading 1",
+    "text": "Table of Contents"
+  },
+  {
+    "type": "paragraph",
+    "index": 14,
+    "style": "Heading 1",
+    "text": "1. Company Overview"
+  },
+  {
+    "type": "paragraph",
+    "index": 15,
+    "style": "Normal",
+    "text": "Sunaar The Jeweller is a trusted and growing jewellery brand established in 2022, specializing in Gold, Diamond, and Antique (Kundan/Stone) jewellery. With three showrooms across Chandigarh and Delhi, and a team of approximately 150 dedicated staff members, we are committed to delivering an exceptional customer experience with transparent pricing and world-class service."
+  },
+  {
+    "type": "paragraph",
+    "index": 16,
+    "style": "Normal",
+    "text": "Brand Name: Sunaar The Jeweller"
+  },
+  {
+    "type": "paragraph",
+    "index": 17,
+    "style": "Normal",
+    "text": "Established: 2022"
+  },
+  {
+    "type": "paragraph",
+    "index": 18,
+    "style": "Normal",
+    "text": "Total Staff: Approximately 150"
+  },
+  {
+    "type": "paragraph",
+    "index": 19,
+    "style": "Normal",
+    "text": "Product Categories: Gold (Plain), Diamond (Studded), Antique (Kundan,, Stone)"
+  },
+  {
+    "type": "paragraph",
+    "index": 20,
+    "style": "Normal",
+    "text": "Target Audience: Age group 20 and above"
+  },
+  {
+    "type": "paragraph",
+    "index": 21,
+    "style": "Heading 1",
+    "text": "2. Showroom Locations"
+  },
+  {
+    "type": "paragraph",
+    "index": 22,
+    "style": "Normal",
+    "text": "We currently operate Four showrooms. Staff must know the details of all locations to assist customers effectively."
+  },
+  {
+    "type": "paragraph",
+    "index": 23,
+    "style": "Heading 2",
+    "text": "2.1 Showroom 1: Sector 22, Chandigarh"
+  },
+  {
+    "type": "paragraph",
+    "index": 24,
+    "style": "Normal",
+    "text": "IMPORTANT: Internal Code: CHK - DO NOT disclose to customers."
+  },
+  {
+    "type": "paragraph",
+    "index": 25,
+    "style": "Heading 2",
+    "text": "2.2 Showroom 2: Panchkula Manimajra"
+  },
+  {
+    "type": "paragraph",
+    "index": 26,
+    "style": "Normal",
+    "text": "IMPORTANT: Internal Code: MMK - DO NOT disclose to customers."
+  },
+  {
+    "type": "paragraph",
+    "index": 27,
+    "style": "Heading 2",
+    "text": "2.3 Showroom 3: Lajpat Nagar, Delhi"
+  },
+  {
+    "type": "paragraph",
+    "index": 28,
+    "style": "Normal",
+    "text": "IMPORTANT: Internal Code: DLK - DO NOT disclose to customers."
+  },
+  {
+    "type": "paragraph",
+    "index": 29,
+    "style": "Heading 2",
+    "text": "2.4 Showroom 4: Pitampura, Delhi"
+  },
+  {
+    "type": "paragraph",
+    "index": 30,
+    "style": "Normal",
+    "text": "IMPORTANT: Internal Code: PRA- DO NOT disclose to customers."
+  },
+  {
+    "type": "paragraph",
+    "index": 31,
+    "style": "Heading 2",
+    "text": "2.5 Showroom 5: Rajouri Garden, Delhi"
+  },
+  {
+    "type": "paragraph",
+    "index": 32,
+    "style": "Normal",
+    "text": "IMPORTANT: Internal Code: DRG- DO NOT disclose to customers."
+  },
+  {
+    "type": "paragraph",
+    "index": 33,
+    "style": "Heading 1",
+    "text": "3. Customer Welcome Process"
+  },
+  {
+    "type": "paragraph",
+    "index": 34,
+    "style": "Normal",
+    "text": "First impressions matter. Every customer who enters our showroom must feel valued and respected. Follow this 4-step process:"
+  },
+  {
+    "type": "paragraph",
+    "index": 35,
+    "style": "Heading 2",
+    "text": "Step 1: Warm Welcome (At Entry)"
+  },
+  {
+    "type": "paragraph",
+    "index": 36,
+    "style": "Normal",
+    "text": "As soon as a customer enters, stand up with a warm smile and greet them:"
+  },
+  {
+    "type": "paragraph",
+    "index": 37,
+    "style": "Normal",
+    "text": "\"Namaste! Sunaar The Jeweller mein aapka swagat hai. Please aayiye, baithiye.\""
+  },
+  {
+    "type": "paragraph",
+    "index": 38,
+    "style": "Heading 2",
+    "text": "Step 2: Seating & Comfort"
+  },
+  {
+    "type": "paragraph",
+    "index": 39,
+    "style": "Normal",
+    "text": "Guide the customer to the seated area and offer refreshments:"
+  },
+  {
+    "type": "paragraph",
+    "index": 40,
+    "style": "Normal",
+    "text": "\"Aap kya lenge - paani, chai ya coffee?\""
+  },
+  {
+    "type": "paragraph",
+    "index": 41,
+    "style": "Heading 2",
+    "text": "Step 3: Understand Requirements"
+  },
+  {
+    "type": "paragraph",
+    "index": 42,
+    "style": "Normal",
+    "text": "Do not show products immediately. First, softly understand their needs:"
+  },
+  {
+    "type": "paragraph",
+    "index": 43,
+    "style": "Normal",
+    "text": "\"Aap kisi special occasion ke liye dekh rahe hain ya apne liye kuch pasand karna hai?\""
+  },
+  {
+    "type": "paragraph",
+    "index": 44,
+    "style": "Normal",
+    "text": "\"Gold mein dekhna hai, Diamond mein, ya kuch specific mind mein hai?\""
+  },
+  {
+    "type": "paragraph",
+    "index": 45,
+    "style": "Heading 2",
+    "text": "Step 4: Personalized Assistance"
+  },
+  {
+    "type": "paragraph",
+    "index": 46,
+    "style": "Normal",
+    "text": "Based on the customer's requirement, guide them to the relevant section. Assign one dedicated staff member who stays with the customer throughout their visit."
+  },
+  {
+    "type": "paragraph",
+    "index": 47,
+    "style": "Heading 1",
+    "text": "4. Handling \"Just Looking\" Customers"
+  },
+  {
+    "type": "paragraph",
+    "index": 48,
+    "style": "Normal",
+    "text": "Many customers enter saying \"Bas dekhne aaya hoon\" or \"Abhi lena nahi hai.\" These customers are potential future buyers. Handle them with care using these 5 rules:"
+  },
+  {
+    "type": "paragraph",
+    "index": 49,
+    "style": "Heading 2",
+    "text": "Rule 1: Never Ignore"
+  },
+  {
+    "type": "paragraph",
+    "index": 50,
+    "style": "Normal",
+    "text": "A \"just looking\" customer today is a buyer tomorrow. Every visitor deserves attention and respect."
+  },
+  {
+    "type": "paragraph",
+    "index": 51,
+    "style": "Heading 2",
+    "text": "Rule 2: Give Comfort, Not Pressure"
+  },
+  {
+    "type": "paragraph",
+    "index": 52,
+    "style": "Normal",
+    "text": "Respond with a welcoming tone:"
+  },
+  {
+    "type": "paragraph",
+    "index": 53,
+    "style": "Normal",
+    "text": "\"Bilkul Sir/Ma'am, aaram se dekhiye. Main yahi hoon, kuch bhi pasand aaye ya koi sawaal ho toh zaroor boliye.\""
+  },
+  {
+    "type": "paragraph",
+    "index": 54,
+    "style": "Heading 2",
+    "text": "Rule 3: Softly Engage After 2-3 Minutes"
+  },
+  {
+    "type": "paragraph",
+    "index": 55,
+    "style": "Normal",
+    "text": "Give them a moment, then casually engage:"
+  },
+  {
+    "type": "paragraph",
+    "index": 56,
+    "style": "Normal",
+    "text": "\"Yeh humara new collection aaya hai, ek nazar daal lijiye - bahut pasand aa raha hai logon ko.\""
+  },
+  {
+    "type": "paragraph",
+    "index": 57,
+    "style": "Normal",
+    "text": "\"Aap kisi occasion ke liye dekh rahe hain? Shaadi, birthday, anniversary?\""
+  },
+  {
+    "type": "paragraph",
+    "index": 58,
+    "style": "Heading 2",
+    "text": "Rule 4: Leave a Great Last Impression"
+  },
+  {
+    "type": "paragraph",
+    "index": 59,
+    "style": "Normal",
+    "text": "Even if the customer leaves without purchasing, always smile and say:"
+  },
+  {
+    "type": "paragraph",
+    "index": 60,
+    "style": "Normal",
+    "text": "\"Thank you for visiting Sunaar The Jeweller! Jab bhi aayein, hume khushi hogi. Yeh humara card hai, kabhi bhi call kar sakte hain.\""
+  },
+  {
+    "type": "paragraph",
+    "index": 61,
+    "style": "Normal",
+    "text": "IMPORTANT: Always give a visiting card before the customer leaves."
+  },
+  {
+    "type": "paragraph",
+    "index": 62,
+    "style": "Heading 2",
+    "text": "Rule 5: Collect Contact (Optional)"
+  },
+  {
+    "type": "paragraph",
+    "index": 63,
+    "style": "Normal",
+    "text": "Politely ask for their contact:"
+  },
+  {
+    "type": "paragraph",
+    "index": 64,
+    "style": "Normal",
+    "text": "\"Agar aap chaahein toh apna number de dijiye, jab bhi koi naya collection aaye ya koi offer ho, hum aapko inform kar denge.\""
+  },
+  {
+    "type": "paragraph",
+    "index": 65,
+    "style": "Heading 1",
+    "text": "5. Pricing Structure & Comparison"
+  },
+  {
+    "type": "paragraph",
+    "index": 66,
+    "style": "Normal",
+    "text": "Our pricing is one of our biggest USPs. We offer the most transparent and competitive pricing in the market. Staff must understand and confidently explain this to every customer."
+  },
+  {
+    "type": "paragraph",
+    "index": 67,
+    "style": "Heading 2",
+    "text": "5.1 Gold Jewellery - 0% Making Charges"
+  },
+  {
+    "type": "paragraph",
+    "index": 68,
+    "style": "Normal",
+    "text": "At Sunaar The Jeweller, we charge ZERO making charges on all gold jewellery. Other jewellers typically charge 10% or more."
+  },
+  {
+    "type": "paragraph",
+    "index": 69,
+    "style": "Normal",
+    "text": "Example: 10gm Gold Jewellery (Rate: Rs.7,000/gm)"
+  },
+  {
+    "type": "paragraph",
+    "index": 70,
+    "style": "Heading 2",
+    "text": "5.2 Diamond Jewellery - Flat 50% OFF on Total Value"
+  },
+  {
+    "type": "paragraph",
+    "index": 71,
+    "style": "Normal",
+    "text": "We offer a Flat 50% discount on the TOTAL value (Gold + Diamond + Making + GST). Other jewellers only offer discounts on the diamond value."
+  },
+  {
+    "type": "paragraph",
+    "index": 72,
+    "style": "Normal",
+    "text": "Example: Diamond Jewellery"
+  },
+  {
+    "type": "paragraph",
+    "index": 73,
+    "style": "Heading 2",
+    "text": "5.3 Antique Jewellery - 0% Making + 0% Stone Charges"
+  },
+  {
+    "type": "paragraph",
+    "index": 74,
+    "style": "Normal",
+    "text": "For Antique (Kundan/Polki/Stone) jewellery, we charge ZERO making charges and ZERO stone charges. The customer only pays: Net Gold Weight x Gold Rate + 3% GST."
+  },
+  {
+    "type": "paragraph",
+    "index": 75,
+    "style": "Normal",
+    "text": "Example: 10gm Antique Jewellery (Rate: Rs.7,000/gm)"
+  },
+  {
+    "type": "paragraph",
+    "index": 76,
+    "style": "Heading 1",
+    "text": "6. Payment Modes"
+  },
+  {
+    "type": "paragraph",
+    "index": 77,
+    "style": "Normal",
+    "text": "We accept the following payment modes. Staff must be familiar with all options and guide customers accordingly."
+  },
+  {
+    "type": "paragraph",
+    "index": 78,
+    "style": "Normal",
+    "text": "IMPORTANT: EMI option is NOT available. Do not offer or promise EMI to any customer."
+  },
+  {
+    "type": "paragraph",
+    "index": 79,
+    "style": "Heading 1",
+    "text": "7. Old Gold Exchange Process"
+  },
+  {
+    "type": "paragraph",
+    "index": 80,
+    "style": "Normal",
+    "text": "Our gold exchange process is 100% transparent. The entire process is done in front of the customer. We give 100% value with ZERO deductions."
+  },
+  {
+    "type": "paragraph",
+    "index": 81,
+    "style": "Heading 2",
+    "text": "Step-by-Step Process"
+  },
+  {
+    "type": "paragraph",
+    "index": 82,
+    "style": "Heading 2",
+    "text": "Rate Calculation Formula"
+  },
+  {
+    "type": "paragraph",
+    "index": 83,
+    "style": "Normal",
+    "text": "Per Carat Value = Today's 24K Gold Rate / 24"
+  },
+  {
+    "type": "paragraph",
+    "index": 84,
+    "style": "Normal",
+    "text": "Customer Rate = Per Carat Value x Purity (in Karats)"
+  },
+  {
+    "type": "paragraph",
+    "index": 85,
+    "style": "Normal",
+    "text": "Example: 10gm Old Gold, Purity 22K, Today's 24K Rate Rs.10,000/gm"
+  },
+  {
+    "type": "paragraph",
+    "index": 86,
+    "style": "Normal",
+    "text": "IMPORTANT: We do NOT give cash for old gold. The value can ONLY be used for purchasing new jewellery from Sunaar The Jeweller."
+  },
+  {
+    "type": "paragraph",
+    "index": 87,
+    "style": "Heading 1",
+    "text": "8. Gold Purity & Hallmark"
+  },
+  {
+    "type": "paragraph",
+    "index": 88,
+    "style": "Normal",
+    "text": "Gold Purity Offered: 22 Karat"
+  },
+  {
+    "type": "paragraph",
+    "index": 89,
+    "style": "Normal",
+    "text": "Hallmark: Every piece of jewellery has a BIS Hallmark with a unique HUID number."
+  },
+  {
+    "type": "paragraph",
+    "index": 90,
+    "style": "Normal",
+    "text": "Certification: We do not issue a separate BIS certificate. Customers can verify their HUID number on the official BIS website (https://bis.gov.in)."
+  },
+  {
+    "type": "paragraph",
+    "index": 91,
+    "style": "Normal",
+    "text": "TIP: If a customer asks about hallmark verification, guide them to check their HUID number on the BIS website. This builds trust through government-backed transparency."
+  },
+  {
+    "type": "paragraph",
+    "index": 92,
+    "style": "Heading 1",
+    "text": "9. Diamond Certification"
+  },
+  {
+    "type": "paragraph",
+    "index": 93,
+    "style": "Normal",
+    "text": "Certification: IGI (International Gemological Institute) Certificate"
+  },
+  {
+    "type": "paragraph",
+    "index": 94,
+    "style": "Normal",
+    "text": "Coverage: Every diamond jewellery piece comes with an IGI Certificate."
+  },
+  {
+    "type": "paragraph",
+    "index": 95,
+    "style": "Normal",
+    "text": "IMPORTANT: Customers must keep their IGI Certificate safe. If the certificate is missing during exchange/return, an extra 10% deduction will apply as per the SEP policy."
+  },
+  {
+    "type": "paragraph",
+    "index": 96,
+    "style": "Heading 1",
+    "text": "10. Kitty Scheme (Monthly Savings Plan)"
+  },
+  {
+    "type": "paragraph",
+    "index": 97,
+    "style": "Normal",
+    "text": "Our Kitty Scheme is a popular savings plan that allows customers to save monthly and purchase jewellery at maturity with added benefits."
+  },
+  {
+    "type": "paragraph",
+    "index": 98,
+    "style": "Heading 2",
+    "text": "Scheme Details"
+  },
+  {
+    "type": "paragraph",
+    "index": 99,
+    "style": "Heading 2",
+    "text": "Case A: Lucky Draw Winner (Name Drawn Early)"
+  },
+  {
+    "type": "paragraph",
+    "index": 100,
+    "style": "Normal",
+    "text": "If a customer's name is drawn in the monthly lucky draw, they immediately stop paying further installments but still receive the FULL maturity value in jewellery."
+  },
+  {
+    "type": "paragraph",
+    "index": 101,
+    "style": "Normal",
+    "text": "Example: Rs.5,000/month plan, name drawn in Month 3"
+  },
+  {
+    "type": "paragraph",
+    "index": 102,
+    "style": "Heading 2",
+    "text": "Case B: Regular Completion (No Lucky Draw Win)"
+  },
+  {
+    "type": "paragraph",
+    "index": 103,
+    "style": "Normal",
+    "text": "If the customer completes all 8 months, they receive the full value in jewellery with 0% making charges."
+  },
+  {
+    "type": "paragraph",
+    "index": 104,
+    "style": "Normal",
+    "text": "Example: Rs.5,000/month plan, all 8 months completed"
+  },
+  {
+    "type": "paragraph",
+    "index": 105,
+    "style": "Heading 2",
+    "text": "Payment Methods for Kitty"
+  },
+  {
+    "type": "paragraph",
+    "index": 106,
+    "style": "Normal",
+    "text": "Online (Via Sunaar Mobile App - Available on iOS & Android):"
+  },
+  {
+    "type": "paragraph",
+    "index": 107,
+    "style": "Normal",
+    "text": "Google Pay, Paytm, PhonePe, Credit Card, Debit Card"
+  },
+  {
+    "type": "paragraph",
+    "index": 108,
+    "style": "Normal",
+    "text": "Offline:"
+  },
+  {
+    "type": "paragraph",
+    "index": 109,
+    "style": "Normal",
+    "text": "Cash at showroom, Card payment at counter"
+  },
+  {
+    "type": "paragraph",
+    "index": 110,
+    "style": "Normal",
+    "text": "TIP: Encourage customers to download the Sunaar Mobile App for easy payments, tracking installments, viewing deposit history, and checking live gold rates."
+  },
+  {
+    "type": "paragraph",
+    "index": 111,
+    "style": "Heading 1",
+    "text": "11. Exchange & Return Policies"
+  },
+  {
+    "type": "paragraph",
+    "index": 112,
+    "style": "Normal",
+    "text": "We have two policies based on the timeline of exchange/return:"
+  },
+  {
+    "type": "paragraph",
+    "index": 113,
+    "style": "Heading 2",
+    "text": "11.1 GRN (Goods Return Note) - Within 7 Days"
+  },
+  {
+    "type": "paragraph",
+    "index": 114,
+    "style": "Heading 2",
+    "text": "11.2 SEP (Sunaar Exchange Policy) - After 7 Days"
+  },
+  {
+    "type": "paragraph",
+    "index": 115,
+    "style": "Normal",
+    "text": "Required Documents: Original Invoice + Original Certificate"
+  },
+  {
+    "type": "paragraph",
+    "index": 116,
+    "style": "Normal",
+    "text": "Products accepted in ANY condition, even broken."
+  },
+  {
+    "type": "paragraph",
+    "index": 117,
+    "style": "Normal",
+    "text": "SEP Deduction Chart"
+  },
+  {
+    "type": "paragraph",
+    "index": 118,
+    "style": "Normal",
+    "text": "*PJWS deduction rates apply for invoices after 24th November 2024."
+  },
+  {
+    "type": "paragraph",
+    "index": 119,
+    "style": "Normal",
+    "text": "Diamond Jewellery (Studded) - SEP Rules"
+  },
+  {
+    "type": "paragraph",
+    "index": 120,
+    "style": "Normal",
+    "text": "IMPORTANT: Diamond refund without IGI Certificate = 20% total deduction (10% refund + 10% missing certificate). Always advise customers to keep their IGI Certificate safe."
+  },
+  {
+    "type": "paragraph",
+    "index": 121,
+    "style": "Heading 1",
+    "text": "12. Loyalty Badge Program"
+  },
+  {
+    "type": "paragraph",
+    "index": 122,
+    "style": "Normal",
+    "text": "Our loyalty program rewards customers with points on every purchase. Points are calculated on the product value BEFORE GST (not on the bill value including GST).\nPoints can be redeemed only on Diamond Jewellery purchases."
+  },
+  {
+    "type": "paragraph",
+    "index": 123,
+    "style": "Heading 2",
+    "text": "Badge Tiers & Points Rates"
+  },
+  {
+    "type": "paragraph",
+    "index": 124,
+    "style": "Heading 2",
+    "text": "Important Loyalty Program Rules"
+  },
+  {
+    "type": "paragraph",
+    "index": 125,
+    "style": "Normal",
+    "text": "Badge Validity: 2 years (re-qualification needed after expiry)"
+  },
+  {
+    "type": "paragraph",
+    "index": 126,
+    "style": "Normal",
+    "text": "Points Validity: 12 months from credit date"
+  },
+  {
+    "type": "paragraph",
+    "index": 127,
+    "style": "Normal",
+    "text": "Points Redeemable: 24 hours after being credited"
+  },
+  {
+    "type": "paragraph",
+    "index": 128,
+    "style": "Normal",
+    "text": "Points Calculated On: Product value AFTER discounts, BEFORE GST"
+  },
+  {
+    "type": "paragraph",
+    "index": 129,
+    "style": "Normal",
+    "text": "Mobile Number: 10-digit valid mobile number is mandatory; points are linked to mobile number"
+  },
+  {
+    "type": "paragraph",
+    "index": 130,
+    "style": "Normal",
+    "text": "IMPORTANT: If a customer changes their mobile number, ALL loyalty points will be RESET TO ZERO. This is irreversible. Always warn customers before making any number changes."
+  },
+  {
+    "type": "paragraph",
+    "index": 131,
+    "style": "Heading 1",
+    "text": "13. Custom Jewellery Design"
+  },
+  {
+    "type": "paragraph",
+    "index": 132,
+    "style": "Normal",
+    "text": "IMPORTANT: Custom design orders are NOT accepted online. Customer must visit the showroom in person."
+  },
+  {
+    "type": "paragraph",
+    "index": 133,
+    "style": "Heading 1",
+    "text": "14. Complaint Handling Process"
+  },
+  {
+    "type": "paragraph",
+    "index": 134,
+    "style": "Normal",
+    "text": "Customer complaints must be taken seriously and resolved promptly. Follow this escalation process:"
+  },
+  {
+    "type": "paragraph",
+    "index": 135,
+    "style": "Heading 2",
+    "text": "Escalation Flow"
+  },
+  {
+    "type": "paragraph",
+    "index": 136,
+    "style": "Normal",
+    "text": "Step 1: Customer approaches Showroom Staff with complaint."
+  },
+  {
+    "type": "paragraph",
+    "index": 137,
+    "style": "Normal",
+    "text": "Step 2: Staff tries to resolve at their level. If unable, escalate to Showroom Manager."
+  },
+  {
+    "type": "paragraph",
+    "index": 138,
+    "style": "Normal",
+    "text": "Step 3: Showroom Manager handles the complaint."
+  },
+  {
+    "type": "paragraph",
+    "index": 139,
+    "style": "Normal",
+    "text": "Step 4: If still unresolved, customer is directed to the CRM Helpline."
+  },
+  {
+    "type": "paragraph",
+    "index": 140,
+    "style": "Normal",
+    "text": "CRM Helpline Number: 8968827022"
+  },
+  {
+    "type": "paragraph",
+    "index": 141,
+    "style": "Normal",
+    "text": "IMPORTANT: Never ignore a customer complaint. Always acknowledge the issue, listen patiently, and assure the customer that their concern will be addressed."
+  },
+  {
+    "type": "paragraph",
+    "index": 142,
+    "style": "Heading 1",
+    "text": "15. Birthday & Anniversary Celebrations"
+  },
+  {
+    "type": "paragraph",
+    "index": 143,
+    "style": "Normal",
+    "text": "We celebrate our customers' special days to build lasting relationships and create a personal bond."
+  },
+  {
+    "type": "paragraph",
+    "index": 144,
+    "style": "Heading 2",
+    "text": "Process"
+  },
+  {
+    "type": "paragraph",
+    "index": 145,
+    "style": "Normal",
+    "text": "Data Collection: Customer's birthday and anniversary dates are collected at billing time when creating their profile."
+  },
+  {
+    "type": "paragraph",
+    "index": 146,
+    "style": "Normal",
+    "text": "Invitation: Customers are invited via Call, WhatsApp, and SMS."
+  },
+  {
+    "type": "paragraph",
+    "index": 147,
+    "style": "Normal",
+    "text": "Celebration: Cake cutting ceremony at the showroom with the customer."
+  },
+  {
+    "type": "paragraph",
+    "index": 148,
+    "style": "Normal",
+    "text": "Memories: Photos and videos are taken during the celebration."
+  },
+  {
+    "type": "paragraph",
+    "index": 149,
+    "style": "Normal",
+    "text": "TIP: This personal touch makes customers feel valued and increases brand loyalty. Always ensure the celebration is warm and genuine."
+  },
+  {
+    "type": "paragraph",
+    "index": 150,
+    "style": "Heading 1",
+    "text": "16. Festival Offers & Lucky Draw"
+  },
+  {
+    "type": "paragraph",
+    "index": 151,
+    "style": "Normal",
+    "text": "During major festivals like Diwali, Dhanteras, Akshaya Tritiya, and Karwa Chauth, we run special promotional campaigns."
+  },
+  {
+    "type": "paragraph",
+    "index": 152,
+    "style": "Normal",
+    "text": "Lucky Draw Coupons: Customers receive lucky draw coupons with purchases during festive periods."
+  },
+  {
+    "type": "paragraph",
+    "index": 153,
+    "style": "Normal",
+    "text": "Prizes: Grand prizes such as cars, mobile phones, washing machines, and more."
+  },
+  {
+    "type": "paragraph",
+    "index": 154,
+    "style": "Normal",
+    "text": "Note: Prizes and offers change every year based on the seasonal campaign."
+  },
+  {
+    "type": "paragraph",
+    "index": 155,
+    "style": "Normal",
+    "text": "TIP: When informing customers about festival offers, always check with management for the current year's offers and prizes. Do not promise specific prizes from previous years."
+  },
+  {
+    "type": "paragraph",
+    "index": 156,
+    "style": "Heading 1",
+    "text": "17. Dress Code & Grooming Standards"
+  },
+  {
+    "type": "paragraph",
+    "index": 157,
+    "style": "Normal",
+    "text": "Professional appearance is mandatory for all staff members. Our showroom represents a premium brand, and staff must look the part."
+  },
+  {
+    "type": "paragraph",
+    "index": 158,
+    "style": "Heading 2",
+    "text": "General Requirements"
+  },
+  {
+    "type": "paragraph",
+    "index": 159,
+    "style": "Normal",
+    "text": "Uniform: Company-provided uniform is mandatory for all staff."
+  },
+  {
+    "type": "paragraph",
+    "index": 160,
+    "style": "Normal",
+    "text": "ID Card: Must be worn at all times during showroom hours."
+  },
+  {
+    "type": "paragraph",
+    "index": 161,
+    "style": "Heading 2",
+    "text": "Male Staff Grooming"
+  },
+  {
+    "type": "paragraph",
+    "index": 162,
+    "style": "Heading 2",
+    "text": "Female Staff Grooming"
+  },
+  {
+    "type": "paragraph",
+    "index": 163,
+    "style": "Heading 1",
+    "text": "18. Staff DOs and DON'Ts"
+  },
+  {
+    "type": "paragraph",
+    "index": 164,
+    "style": "Heading 2",
+    "text": "DOs (Must Follow)"
+  },
+  {
+    "type": "paragraph",
+    "index": 165,
+    "style": "Heading 2",
+    "text": "DON'Ts (Strictly Prohibited)"
+  },
+  {
+    "type": "table",
+    "index": 1,
+    "rows": [
+      [
+        "Full Name",
+        "Sector 22 Chandigarh Showroom"
+      ],
+      [
+        "Address",
+        "SCF 22, Sector 22D, Chandigarh"
+      ],
+      [
+        "Pin Code",
+        "160022 (Provide only if customer asks)"
+      ],
+      [
+        "Phone",
+        "8699777022"
+      ],
+      [
+        "Timings",
+        "10:00 AM to 8:00 PM (Daily)"
+      ],
+      [
+        "Google Maps",
+        "https://maps.app.goo.gl/sJ3y1EwTMkKDiEc76"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 2,
+    "rows": [
+      [
+        "Full Name",
+        "Panchkula Manimajra Showroom"
+      ],
+      [
+        "Address",
+        "SCO 821, Sector 13, Chandigarh"
+      ],
+      [
+        "Pin Code",
+        "160101 (Provide only if customer asks)"
+      ],
+      [
+        "Phone",
+        "9056555022"
+      ],
+      [
+        "Timings",
+        "10:00 AM to 8:00 PM (Daily)"
+      ],
+      [
+        "Google Maps",
+        "https://maps.app.goo.gl/L2GmBjRsdo3o8ksP6"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 3,
+    "rows": [
+      [
+        "Full Name",
+        "Lajpat Nagar Showroom, Delhi"
+      ],
+      [
+        "Address",
+        "E 23 A, Central Market, Lajpat Nagar II, Delhi"
+      ],
+      [
+        "Pin Code",
+        "110024 (Provide only if customer asks)"
+      ],
+      [
+        "Phone",
+        "9056904615"
+      ],
+      [
+        "Timings",
+        "10:30 AM to 8:30 PM (Daily)"
+      ],
+      [
+        "Google Maps",
+        "https://maps.app.goo.gl/h4FwG132VyCEdUuR8"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 4,
+    "rows": [
+      [
+        "Full Name",
+        "Pitampura Showroom, Delhi"
+      ],
+      [
+        "Address",
+        "Metro Piller 334, North EX, Pitampura, 35, Nishant Kunj, Pitampura, New Delhi, Delhi"
+      ],
+      [
+        "Pin Code",
+        "110034 (Provide only if customer asks)"
+      ],
+      [
+        "Phone",
+        "9056905222"
+      ],
+      [
+        "Timings",
+        "10:30 AM to 8:30 PM (Daily)"
+      ],
+      [
+        "Google Maps",
+        "https://maps.app.goo.gl/4aZj8JLsa1wRLquv5"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 5,
+    "rows": [
+      [
+        "Full Name",
+        "Rajouri Garden Showroom, Delhi"
+      ],
+      [
+        "Address",
+        "A-21, Block D, Vishal Enclave, Rajouri Garden, New Delhi, Delhi, 110027"
+      ],
+      [
+        "Pin Code",
+        "110027 (Provide only if customer asks)"
+      ],
+      [
+        "Phone",
+        "9875929296"
+      ],
+      [
+        "Timings",
+        "10:30 AM to 8:30 PM (Daily)"
+      ],
+      [
+        "Google Maps",
+        "https://maps.app.goo.gl/4aZj8JLsa1wRLquv5"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 6,
+    "rows": [
+      [
+        "Component",
+        "Sunaar The Jeweller",
+        "Other Jewellers"
+      ],
+      [
+        "Gold Value (10gm)",
+        "Rs.70,000",
+        "Rs.70,000"
+      ],
+      [
+        "Making Charges",
+        "0% = Rs.0",
+        "10% = Rs.7,000"
+      ],
+      [
+        "Subtotal",
+        "Rs.70,000",
+        "Rs.77,000"
+      ],
+      [
+        "GST (3%)",
+        "Rs.2,100",
+        "Rs.2,310"
+      ],
+      [
+        "FINAL PRICE",
+        "Rs.72,100",
+        "Rs.79,310"
+      ],
+      [
+        "CUSTOMER SAVES",
+        "Rs.7,210",
+        "-"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 7,
+    "rows": [
+      [
+        "Component",
+        "Sunaar The Jeweller",
+        "Other Jewellers"
+      ],
+      [
+        "Gold Value",
+        "Rs.1,00,000",
+        "Rs.1,00,000"
+      ],
+      [
+        "Diamond Value",
+        "Rs.1,00,000",
+        "Rs.1,00,000"
+      ],
+      [
+        "Making (10%)",
+        "Rs.20,000",
+        "Rs.20,000"
+      ],
+      [
+        "Subtotal",
+        "Rs.2,20,000",
+        "Rs.2,20,000"
+      ],
+      [
+        "GST (3%)",
+        "Rs.6,600",
+        "Rs.6,600"
+      ],
+      [
+        "Total Value",
+        "Rs.2,26,600",
+        "Rs.2,26,600"
+      ],
+      [
+        "Discount Applied",
+        "50% on TOTAL = Rs.1,13,300",
+        "50% on Diamond only = Rs.50,000"
+      ],
+      [
+        "FINAL PRICE",
+        "Rs.1,13,300",
+        "Rs.1,76,600"
+      ],
+      [
+        "CUSTOMER SAVES",
+        "Rs.63,300",
+        "-"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 8,
+    "rows": [
+      [
+        "Component",
+        "Sunaar The Jeweller",
+        "Other Jewellers"
+      ],
+      [
+        "Gold Value (10gm)",
+        "Rs.70,000",
+        "Rs.70,000"
+      ],
+      [
+        "Making Charges",
+        "0% = Rs.0",
+        "10% = Rs.7,000"
+      ],
+      [
+        "Stone Charges",
+        "Rs.0",
+        "Rs.5,000"
+      ],
+      [
+        "Subtotal",
+        "Rs.70,000",
+        "Rs.82,000"
+      ],
+      [
+        "GST (3%)",
+        "Rs.2,100",
+        "Rs.2,460"
+      ],
+      [
+        "FINAL PRICE",
+        "Rs.72,100",
+        "Rs.84,460"
+      ],
+      [
+        "CUSTOMER SAVES",
+        "Rs.12,360",
+        "-"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 9,
+    "rows": [
+      [
+        "Payment Mode",
+        "Details"
+      ],
+      [
+        "Cash",
+        "Accepted at all showrooms"
+      ],
+      [
+        "Credit / Debit Card",
+        "All major cards accepted"
+      ],
+      [
+        "UPI",
+        "Google Pay, PhonePe, Paytm"
+      ],
+      [
+        "Bank Transfer",
+        "NEFT / RTGS"
+      ],
+      [
+        "Old Gold Exchange",
+        "Against new jewellery purchase only (No cash payout)"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 10,
+    "rows": [
+      [
+        "Step",
+        "Action"
+      ],
+      [
+        "Step 1",
+        "Customer signs a Consent Letter"
+      ],
+      [
+        "Step 2",
+        "Jewellery is melted IN FRONT of the customer"
+      ],
+      [
+        "Step 3",
+        "Purity is tested using a certified Karatmeter machine"
+      ],
+      [
+        "Step 4",
+        "Rate calculated based on purity (see formula below)"
+      ],
+      [
+        "Step 5",
+        "Value calculated: Weight x Calculated Rate"
+      ],
+      [
+        "Step 6",
+        "100% value given - ZERO deductions"
+      ],
+      [
+        "Step 7",
+        "Value is used for new jewellery purchase"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 11,
+    "rows": [
+      [
+        "Parameter",
+        "Value"
+      ],
+      [
+        "Gold Weight",
+        "10 gm"
+      ],
+      [
+        "Karatmeter Purity",
+        "22K"
+      ],
+      [
+        "Today's 24K Rate",
+        "Rs.10,000/gm"
+      ],
+      [
+        "Per Carat Value",
+        "Rs.10,000 / 24 = Rs.416.67"
+      ],
+      [
+        "22K Rate per gm",
+        "Rs.416.67 x 22 = Rs.9,166.66"
+      ],
+      [
+        "Total Value",
+        "10 x Rs.9,166.66 = Rs.91,666.60"
+      ],
+      [
+        "Deductions",
+        "Rs.0 (100% Value Given)"
+      ],
+      [
+        "Usage",
+        "New jewellery purchase only"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 12,
+    "rows": [
+      [
+        "Detail",
+        "Information"
+      ],
+      [
+        "Group Size",
+        "200 accounts per group"
+      ],
+      [
+        "Monthly Deposit Range",
+        "Rs.2,000 to Rs.6,000"
+      ],
+      [
+        "Duration",
+        "8 months (Fixed)"
+      ],
+      [
+        "Lucky Draw",
+        "1 winner per month per group"
+      ],
+      [
+        "Refund Policy",
+        "Strictly NON-REFUNDABLE in cash"
+      ],
+      [
+        "Usage",
+        "Jewellery purchase from Sunaar only"
+      ],
+      [
+        "Non-Transferable",
+        "Cannot be transferred to another person"
+      ],
+      [
+        "Loyalty Points",
+        "Rs.10 for every Rs.1,000 invested"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 13,
+    "rows": [
+      [
+        "Detail",
+        "Value"
+      ],
+      [
+        "Months Paid",
+        "3 months (Month 1, 2, 3)"
+      ],
+      [
+        "Amount Actually Paid",
+        "Rs.15,000"
+      ],
+      [
+        "Remaining 5 Months",
+        "No Payment Required"
+      ],
+      [
+        "Jewellery Value Received",
+        "Rs.40,000 (Full 8-month value)"
+      ],
+      [
+        "Customer Saving",
+        "Rs.25,000 (62.5% discount!)"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 14,
+    "rows": [
+      [
+        "Detail",
+        "Value"
+      ],
+      [
+        "Total Months Paid",
+        "8 months"
+      ],
+      [
+        "Total Amount Invested",
+        "Rs.40,000"
+      ],
+      [
+        "Jewellery Purchase Value",
+        "Rs.40,000"
+      ],
+      [
+        "Making Charges",
+        "0% (Normally 10%+ = Rs.4,000+ saved)"
+      ],
+      [
+        "GST",
+        "3% on gold value only"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 15,
+    "rows": [
+      [
+        "Parameter",
+        "Detail"
+      ],
+      [
+        "Applicable",
+        "Day 1 to Day 7 from invoice date"
+      ],
+      [
+        "Based On",
+        "Original Invoice Value"
+      ],
+      [
+        "Deductions",
+        "ZERO"
+      ],
+      [
+        "Gold Rate Changes",
+        "No effect on exchange value"
+      ],
+      [
+        "Credit Balance",
+        "If lower value item selected, remaining balance available for future purchase"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 16,
+    "rows": [
+      [
+        "Category",
+        "Exchange Deduction",
+        "Refund Deduction"
+      ],
+      [
+        "Plain Gold",
+        "3%",
+        "5%"
+      ],
+      [
+        "Antique (PJWS)*",
+        "3%",
+        "5%"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 17,
+    "rows": [
+      [
+        "Component",
+        "What Customer Gets"
+      ],
+      [
+        "Diamond Value",
+        "100% returned"
+      ],
+      [
+        "Gold Value",
+        "Today's rate (appreciation benefit given)"
+      ],
+      [
+        "Making Charges",
+        "50% returned (50% deducted)"
+      ],
+      [
+        "GST",
+        "Fully deducted (Rs.0 returned)"
+      ],
+      [
+        "Refund Extra Deduction",
+        "10% additional deduction"
+      ],
+      [
+        "IGI Certificate Missing",
+        "Extra 10% deduction"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 18,
+    "rows": [
+      [
+        "Badge",
+        "Volume",
+        "Plain Gold",
+        "PJWS",
+        "Studded",
+        "Kitty"
+      ],
+      [
+        "Bronze",
+        "Rs.0 - 4.99L",
+        "0.00025%",
+        "0.05%",
+        "0.10%",
+        "Rs.10/Rs.1000"
+      ],
+      [
+        "Silver",
+        "Rs.5L+",
+        "0.05%",
+        "0.25%",
+        "0.50%",
+        "Rs.10/Rs.1000"
+      ],
+      [
+        "Gold",
+        "Rs.15L+",
+        "0.05%",
+        "0.25%",
+        "0.50%",
+        "Rs.10/Rs.1000"
+      ],
+      [
+        "Platinum",
+        "Rs.25L+",
+        "0.05%",
+        "0.50%",
+        "1.00%",
+        "Rs.10/Rs.1000"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 19,
+    "rows": [
+      [
+        "Detail",
+        "Information"
+      ],
+      [
+        "Availability",
+        "Showroom visit only (No online orders)"
+      ],
+      [
+        "Process",
+        "Customer visits showroom and selects/provides design"
+      ],
+      [
+        "Making Charges",
+        "5% making charges on custom orders"
+      ],
+      [
+        "Delivery Time",
+        "15 to 30 days (depending on design complexity)"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 20,
+    "rows": [
+      [
+        "Requirement",
+        "Standard"
+      ],
+      [
+        "Facial Hair",
+        "Clean shave or small, neatly trimmed beard only"
+      ],
+      [
+        "Tie",
+        "Compulsory at all times"
+      ],
+      [
+        "Shoes",
+        "Black formal shoes, must be polished"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 21,
+    "rows": [
+      [
+        "Requirement",
+        "Standard"
+      ],
+      [
+        "Hair",
+        "Must be properly tied in a bun"
+      ],
+      [
+        "Hair Net",
+        "Compulsory"
+      ],
+      [
+        "Shoes",
+        "Black belly shoes"
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 22,
+    "rows": [
+      [
+        "1",
+        "Always use a professional and respectful tone with customers."
+      ],
+      [
+        "2",
+        "Use only the company-provided office phone for work communication."
+      ],
+      [
+        "3",
+        "Maintain discipline at all times on the showroom floor."
+      ],
+      [
+        "4",
+        "Wear the company uniform and ID card at all times."
+      ],
+      [
+        "5",
+        "Keep your workstation and display area clean and organized."
+      ],
+      [
+        "6",
+        "Greet every customer with a smile and follow the welcome process."
+      ]
+    ]
+  },
+  {
+    "type": "table",
+    "index": 23,
+    "rows": [
+      [
+        "1",
+        "DO NOT use personal mobile phones on the showroom floor."
+      ],
+      [
+        "2",
+        "DO NOT eat food in front of customers."
+      ],
+      [
+        "3",
+        "DO NOT engage in personal conversations on the showroom floor."
+      ],
+      [
+        "4",
+        "DO NOT break discipline or create disturbances."
+      ],
+      [
+        "5",
+        "DO NOT share internal codes (CHK, MMK, DLK) with customers."
+      ],
+      [
+        "6",
+        "DO NOT promise offers, EMI, or services that are not currently available."
+      ]
+    ]
+  }
+]

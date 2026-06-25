@@ -1,6 +1,6 @@
 import { query } from '../db.js';
 import type { AuthUser, RagAnswer } from '../types.js';
-import { answerWithCustomerKb } from './customerKbService.js';
+import { answerWithCustomerKb, answerWithExactCustomerKb } from './customerKbService.js';
 import { publicFrontDoorAnswer } from './publicIntentService.js';
 import { answerWithRag } from './ragService.js';
 
@@ -23,7 +23,8 @@ export async function handleChat(input: {
 
   const answer =
     input.mode === 'public'
-      ? ((await publicFrontDoorAnswer(messageForTemplate)) ??
+      ? ((await answerWithExactCustomerKb(messageForTemplate)) ??
+        (await publicFrontDoorAnswer(messageForTemplate)) ??
         (await answerWithCustomerKb(messageForAnswer)) ??
         (await answerWithRag({ ...input, message: messageForAnswer, sessionId })))
       : await answerWithRag(input);

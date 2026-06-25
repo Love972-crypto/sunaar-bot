@@ -444,7 +444,7 @@
     "id": "template-about-001",
     "question": "Tell me about Sunaar",
     "expected_behavior": "Give brand overview.",
-    "expected_source": "sunaar-public-website-showrooms.txt",
+    "expected_source": "data/sunaar_kb.jsonl",
     "must_include": [
       "Sunaar The Jeweller",
       "verified showrooms",
@@ -562,7 +562,7 @@
     "id": "template-showroom-003",
     "question": "Panchkula showroom details",
     "expected_behavior": "Map Panchkula to NAC Manimajra.",
-    "expected_source": "sunaar-public-website-showrooms.txt",
+    "expected_source": "data/sunaar_kb.jsonl",
     "must_include": [
       "NAC Manimajra showroom",
       "SCO 821",
@@ -1123,7 +1123,7 @@
     "id": "template-huid-001",
     "question": "HUID kya hota hai?",
     "expected_behavior": "Explain HUID.",
-    "expected_source": "sunaar-public-jewellery-faq-seed.txt",
+    "expected_source": "data/sunaar_kb.jsonl",
     "must_include": [
       "Hallmark Unique Identification",
       "purity"

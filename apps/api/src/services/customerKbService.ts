@@ -69,7 +69,45 @@ const forbiddenCustomerCodes = ['CHK', 'MMK', 'DLK', 'PRA', 'DRG'];
 let entriesPromise: Promise<CustomerKbEntry[]> | null = null;
 let indexPromise: Promise<CustomerKbIndex | null> | null = null;
 
+export async function answerWithExactCustomerKb(message: string): Promise<RagAnswer | null> {
+  const entries = await loadCustomerKbEntries();
+  const normalizedMessage = normalizeExactQuestion(message);
+  for (const entry of entries) {
+    if (entry.audience === 'staff') continue;
+    for (const language of ['en', 'hi', 'hinglish'] as const) {
+      const matchIndex = entry.questions[language].findIndex(
+        (question) => normalizeExactQuestion(question) === normalizedMessage
+      );
+      if (matchIndex === -1) continue;
+      const guardedAnswer = applyCustomerGuardrails(entry.answer[language]);
+      if (!guardedAnswer) return null;
+      return {
+        answer: guardedAnswer,
+        source_documents: [
+          {
+            document_id: `sunaar-kb:${entry.id}`,
+            chunk_id: `${entry.id}.${language}.${matchIndex + 1}`,
+            source_file_name: 'data/sunaar_kb.jsonl',
+            document_category: entry.category,
+            page_number: null,
+            row_number: null
+          }
+        ],
+        confidence: 0.96,
+        assumptions: [],
+        suggested_questions: publicSuggestedQuestions(),
+        lead_capture_required: Boolean(entry.cta),
+        whatsapp_handoff_available: true
+      };
+    }
+  }
+  return null;
+}
+
 export async function answerWithCustomerKb(message: string): Promise<RagAnswer | null> {
+  const exact = await answerWithExactCustomerKb(message);
+  if (exact) return exact;
+
   const entries = await loadCustomerKbEntries();
   if (!entries.length) return null;
   const index = await loadCustomerKbIndex();
@@ -109,7 +147,7 @@ export async function answerWithCustomerKb(message: string): Promise<RagAnswer |
       {
         document_id: `sunaar-kb:${entry.id}`,
         chunk_id: top.id,
-        source_file_name: 'sunaar_kb.jsonl',
+        source_file_name: 'data/sunaar_kb.jsonl',
         document_category: entry.category,
         page_number: null,
         row_number: null
@@ -222,6 +260,15 @@ async function writeEmbeddingCache(cache: EmbeddingCache) {
 
 function cacheKey(text: string) {
   return text.normalize('NFKC').trim();
+}
+
+function normalizeExactQuestion(text: string) {
+  return text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
 }
 
 export function detectKbLanguage(text: string): KbLanguage {
