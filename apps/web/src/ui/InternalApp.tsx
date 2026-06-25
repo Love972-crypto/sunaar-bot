@@ -162,7 +162,7 @@ export function AdminApp() {
                 <span>{activity.confidence ? `${Math.round(activity.confidence * 100)}% confidence` : 'processing'}</span>
               </div>
             </div>
-            <ol className="activity-steps">
+            <ol className="activity-steps activity-flowchart" aria-label="Background activity flowchart">
               {activity.steps.map((step) => (
                 <li className={`activity-step ${step.status}`} key={step.id}>
                   <span className="activity-dot" aria-hidden="true">

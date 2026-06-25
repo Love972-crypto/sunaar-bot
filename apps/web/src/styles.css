@@ -784,6 +784,10 @@ select:focus-visible {
   padding: 0;
 }
 
+.activity-flowchart {
+  gap: 20px;
+}
+
 .activity-step {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
@@ -792,6 +796,36 @@ select:focus-visible {
   border: 1px solid rgba(28, 25, 21, 0.08);
   border-radius: 8px;
   background: #fffdf8;
+  position: relative;
+}
+
+.activity-flowchart .activity-step:not(:last-child)::after {
+  content: "↓";
+  position: absolute;
+  left: calc(12px + 10px);
+  bottom: -18px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(201, 154, 69, 0.26);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #8b6733;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  z-index: 1;
+}
+
+.activity-flowchart .activity-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: calc(12px + 18px);
+  bottom: -20px;
+  width: 1px;
+  height: 20px;
+  background: rgba(201, 154, 69, 0.28);
 }
 
 .activity-step.active {
@@ -870,16 +904,30 @@ select:focus-visible {
 }
 
 .public-activity-panel .activity-steps {
-  gap: 6px;
+  gap: 18px;
   max-height: 190px;
   overflow: auto;
-  padding-right: 2px;
+  padding: 2px 2px 4px;
 }
 
 .public-activity-panel .activity-step {
   grid-template-columns: 20px minmax(0, 1fr);
   gap: 7px;
   padding: 8px;
+}
+
+.public-activity-panel .activity-flowchart .activity-step:not(:last-child)::after {
+  left: 17px;
+  bottom: -16px;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+}
+
+.public-activity-panel .activity-flowchart .activity-step:not(:last-child)::before {
+  left: 25px;
+  bottom: -18px;
+  height: 18px;
 }
 
 .public-activity-panel .activity-dot {
