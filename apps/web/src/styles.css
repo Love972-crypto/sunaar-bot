@@ -852,6 +852,54 @@ select:focus-visible {
   line-height: 1.45;
 }
 
+.public-activity-panel {
+  gap: 10px;
+}
+
+.public-activity-panel .activity-head h2 {
+  font-size: 15px;
+}
+
+.public-activity-panel .activity-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.public-activity-panel .activity-metrics div {
+  padding: 7px 8px;
+  font-size: 11px;
+}
+
+.public-activity-panel .activity-steps {
+  gap: 6px;
+  max-height: 190px;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.public-activity-panel .activity-step {
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 7px;
+  padding: 8px;
+}
+
+.public-activity-panel .activity-dot {
+  width: 20px;
+  height: 20px;
+}
+
+.public-activity-panel .activity-step strong {
+  font-size: 12px;
+}
+
+.public-activity-panel .activity-step small {
+  font-size: 11px;
+}
+
+.public-activity-panel .activity-empty {
+  min-height: 92px;
+  padding: 14px;
+}
+
 .compact-list {
   display: grid;
   gap: 8px;

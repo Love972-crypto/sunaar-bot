@@ -1,8 +1,38 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { BadgePercent, Gem, MapPin, MessageCircle, PhoneCall, Send, ShieldCheck, Sparkles, Store, X } from 'lucide-react';
+import {
+  Activity,
+  BadgePercent,
+  CheckCircle2,
+  Circle,
+  Gem,
+  GitBranch,
+  MapPin,
+  MessageCircle,
+  PhoneCall,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Store,
+  Timer,
+  X
+} from 'lucide-react';
 import { api } from '../api';
 
 type Message = { role: 'user' | 'assistant'; content: string };
+type BackgroundActivityStep = {
+  id: string;
+  label: string;
+  status: 'completed' | 'active' | 'skipped';
+  detail?: string;
+};
+type BackgroundActivity = {
+  mode: 'public' | 'internal';
+  route: string;
+  answer_source: string;
+  confidence: number;
+  elapsed_ms: number;
+  steps: BackgroundActivityStep[];
+};
 type BotSettings = {
   brandName?: string;
   quickQuestions?: string[];
@@ -24,6 +54,7 @@ export function PublicWidget() {
   const [sessionId, setSessionId] = useState<string>();
   const [quickQuestions, setQuickQuestions] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
+  const [activity, setActivity] = useState<BackgroundActivity | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<Message[]>([
@@ -54,6 +85,17 @@ export function PublicWidget() {
     const userMessage = message;
     setMessage('');
     setSending(true);
+    setActivity({
+      mode: 'public',
+      route: 'processing',
+      answer_source: 'Sunaar Bot Brain',
+      confidence: 0,
+      elapsed_ms: 0,
+      steps: [
+        { id: 'capture', label: 'Question captured', status: 'completed', detail: userMessage.slice(0, 140) },
+        { id: 'api', label: 'Running public bot pipeline', status: 'active', detail: 'Intent, KB, template, and RAG routes are being checked.' }
+      ]
+    });
     setMessages((items) => [
       ...items,
       { role: 'user', content: userMessage },
@@ -66,8 +108,20 @@ export function PublicWidget() {
       });
       setSessionId(response.sessionId);
       if (response.suggested_questions?.length) setQuickQuestions(response.suggested_questions);
+      setActivity(response.background_activity ?? null);
       setMessages((items) => [...items.slice(0, -1), { role: 'assistant', content: response.answer }]);
     } catch {
+      setActivity({
+        mode: 'public',
+        route: 'connection_error',
+        answer_source: 'API connection',
+        confidence: 0,
+        elapsed_ms: 0,
+        steps: [
+          { id: 'capture', label: 'Question captured', status: 'completed', detail: userMessage.slice(0, 140) },
+          { id: 'api', label: 'API server did not respond', status: 'active', detail: 'Check http://127.0.0.1:4000/health.' }
+        ]
+      });
       setMessages((items) => [
         ...items.slice(0, -1),
         {
@@ -135,6 +189,7 @@ export function PublicWidget() {
             <span>Tricity and Delhi</span>
           </div>
         </div>
+        <ActivityPanel activity={activity} />
         <div className="branch-panel">
           <div className="section-label">
             <MapPin size={15} />
@@ -249,5 +304,55 @@ export function PublicWidget() {
         </form>
       </aside>
     </section>
+  );
+}
+
+function ActivityPanel({ activity }: { activity: BackgroundActivity | null }) {
+  return (
+    <div className="branch-panel activity-panel public-activity-panel">
+      <div className="activity-head">
+        <Activity size={18} />
+        <div>
+          <h2>Background Process</h2>
+          <span>Live route, retrieval, and answer flow</span>
+        </div>
+      </div>
+      {activity ? (
+        <>
+          <div className="activity-metrics">
+            <div>
+              <GitBranch size={15} />
+              <span>{activity.route.replace(/_/g, ' ')}</span>
+            </div>
+            <div>
+              <Timer size={15} />
+              <span>{activity.elapsed_ms ? `${activity.elapsed_ms} ms` : 'running'}</span>
+            </div>
+            <div>
+              <CheckCircle2 size={15} />
+              <span>{activity.confidence ? `${Math.round(activity.confidence * 100)}% confidence` : 'processing'}</span>
+            </div>
+          </div>
+          <ol className="activity-steps">
+            {activity.steps.slice(0, 5).map((step) => (
+              <li className={`activity-step ${step.status}`} key={step.id}>
+                <span className="activity-dot" aria-hidden="true">
+                  {step.status === 'completed' ? <CheckCircle2 size={15} /> : <Circle size={15} />}
+                </span>
+                <div>
+                  <strong>{step.label}</strong>
+                  {step.detail && <small>{step.detail}</small>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <div className="activity-empty">
+          <Activity size={24} />
+          <p>Ask a question to see how Sunaar Bot chooses template, KB, or RAG routes.</p>
+        </div>
+      )}
+    </div>
   );
 }
