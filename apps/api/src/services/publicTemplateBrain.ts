@@ -64,6 +64,7 @@ type CityKey =
   | 'ludhiana'
   | 'amritsar'
   | 'mumbai'
+  | 'hyderabad'
   | 'bangalore'
   | 'jaipur';
 
@@ -502,7 +503,7 @@ export async function answerWithPublicTemplateBrain(message: string): Promise<Ra
 
 export function extractPublicEntities(message: string): PublicEntities {
   const normalizedInput = normalizeIndicInput(message);
-  const normalized = normalize(normalizedInput);
+  const normalized = stripCustomerQuestionWrapper(normalize(normalizedInput));
   const language = detectLanguage(message);
   const purityKt = parsePurityKt(normalized);
   const grams = parseGrams(normalizedInput.toLowerCase()) ?? parseGrams(normalized);
@@ -527,6 +528,13 @@ export function extractPublicEntities(message: string): PublicEntities {
   };
 }
 
+function stripCustomerQuestionWrapper(text: string) {
+  return text
+    .replace(/\bcustomer\s+(?:pooch|puch|poocha|pucha|asking|asked|query|question)(?:\s+(?:raha|rahi))?(?:\s+hai)?\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function routePublicIntent(entities: PublicEntities): PublicIntent | null {
   const text = entities.normalized;
 
@@ -539,7 +547,7 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (isAboutSunaarQuestion(text)) return 'about';
 
   if (isNotSoldMetal(entities)) return 'not_sold_metal';
-  if (entities.metal === 'gold' && entities.purityKt === 24 && (entities.asksPrice || entities.grams)) {
+  if (entities.purityKt === 24 && (entities.asksPrice || entities.grams)) {
     return entities.grams ? 'gold_weight_estimate' : 'gold_purity_rate';
   }
   if (entities.asksDirections) return 'directions';
@@ -552,6 +560,13 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (isMakingChargesQuestion(text)) return 'making_charges';
   if (isProductsOfferedQuestion(text)) return 'products_offered';
   if (entities.metal === 'gold' && entities.grams && /\btola\b/.test(text)) return 'gold_weight_estimate';
+  if (entities.grams && isCustomerFacingTaxPriceQuestion(entities)) return 'gold_weight_estimate';
+  if (entities.metal === 'gold' && entities.grams && (entities.item || entities.purityKt)) return 'gold_weight_estimate';
+  if (entities.metal === 'gold' && entities.grams && entities.asksPrice) return 'gold_weight_estimate';
+  if (entities.purityKt && entities.asksPrice) return 'gold_purity_rate';
+  if (isCollectionQuestion(entities)) return 'collection';
+  if (isGstBillQuestion(text)) return 'gst_bill';
+  if (isPaymentOrPolicyGapQuestion(text)) return 'policy_gap';
   if (isBareGoldTopic(text)) return 'gold_topic_clarify';
   if (isPurityEducationQuestion(entities)) return 'purity_education';
 
@@ -563,16 +578,9 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (entities.asksShowroom) return 'showroom';
   if (isContactQuestion(entities)) return 'contact';
 
-  if (entities.grams && isCustomerFacingTaxPriceQuestion(entities)) return 'gold_weight_estimate';
-  if (entities.metal === 'gold' && entities.grams && (entities.item || entities.purityKt)) return 'gold_weight_estimate';
-  if (entities.metal === 'gold' && entities.grams && entities.asksPrice) return 'gold_weight_estimate';
-  if (entities.metal === 'gold' && entities.purityKt && entities.asksPrice) return 'gold_purity_rate';
   if (isHallmarkHuidQuestion(entities)) return 'hallmark_huid';
   if (isBhandhanSchemeQuestion(text)) return 'bhandhan';
   if (isGemstoneDetailQuestion(text)) return 'gemstone_detail';
-  if (isCollectionQuestion(entities)) return 'collection';
-  if (isGstBillQuestion(text)) return 'gst_bill';
-  if (isPaymentOrPolicyGapQuestion(text)) return 'policy_gap';
 
   if (isOfferQuestion(text)) return 'offer';
   if (entities.metal === 'diamond' && entities.asksPrice) return 'diamond_price';
@@ -866,11 +874,11 @@ function outOfNetworkCityAnswer(cityLabel: string, city: CityKey | null, languag
   const nearby = isNearbyNorthCity(city);
   if (language === 'hinglish') {
     return nearby
-      ? `${cityLabel} me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga. Aapke side ke liye usual options Chandigarh showroom aur NAC Manimajra/Panchkula-side showroom hain.\n\n${formatBranchList(['chandigarh', 'manimajra'])}\n\nVisit se pehle call/WhatsApp kar lein: +91 7028970289.`
+      ? `${cityLabel} me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga. Aapke side ke liye usual options Chandigarh showroom aur NAC Manimajra/Panchkula-side showroom hain. Visit se pehle call/WhatsApp kar lein: +91 7028970289.`
       : `${cityLabel} me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga. Abhi Sunaar sirf Chandigarh, NAC Manimajra/Panchkula-side, aur Delhi showrooms (Lajpat Nagar, Rajouri Garden, Pitampura) me listed hai.`;
   }
   return nearby
-    ? `Sunaar does not have a showroom in ${cityLabel}. Please share your area or pincode and I will suggest the nearest practical showroom in the current Sunaar network. For your side, the usual options are Chandigarh showroom and NAC Manimajra/Panchkula-side showroom.\n\n${formatBranchList(['chandigarh', 'manimajra'])}\n\nPlease call/WhatsApp +91 7028970289 before visiting.`
+    ? `Sunaar does not have a showroom in ${cityLabel}. Please share your area or pincode and I will suggest the nearest practical showroom in the current Sunaar network. For your side, the usual options are Chandigarh showroom and NAC Manimajra/Panchkula-side showroom. Please call/WhatsApp +91 7028970289 before visiting.`
     : `Sunaar does not have a showroom in ${cityLabel}. Please share your area or pincode and I will suggest the nearest practical showroom in the current Sunaar network. Sunaar is currently listed only in Chandigarh, NAC Manimajra/Panchkula-side, and Delhi showrooms (Lajpat Nagar, Rajouri Garden, Pitampura).`;
 }
 
@@ -896,7 +904,8 @@ function cityLabelFor(city: CityKey | null) {
     amritsar: 'Amritsar',
     mumbai: 'Mumbai',
     bangalore: 'Bangalore',
-    jaipur: 'Jaipur'
+    jaipur: 'Jaipur',
+    hyderabad: 'Hyderabad'
   };
   return city ? (labels[city] ?? city) : 'is city';
 }
@@ -1355,6 +1364,7 @@ function detectCity(text: string): CityKey | null {
   if (/\b(ludhiana)\b/.test(text)) return 'ludhiana';
   if (/\b(amritsar)\b/.test(text)) return 'amritsar';
   if (/\b(mumbai|bombay)\b/.test(text)) return 'mumbai';
+  if (/\b(hyderabad|secunderabad)\b/.test(text)) return 'hyderabad';
   if (/\b(bangalore|bengaluru)\b/.test(text)) return 'bangalore';
   if (/\b(jaipur)\b/.test(text)) return 'jaipur';
   return null;
@@ -1373,7 +1383,7 @@ function isGreeting(text: string) {
 }
 
 function isThanksClosing(text: string) {
-  return /^(thank you|thank u|thanks|thanx|thnx|thanks a lot|great thanks|cool thanks|got it thanks|nice thanks|shukriya|dhanyavaad|dhanyavad|bahut dhanyavaad|ok bye|bye|bye thanks|tata|theek hai|thik hai|acha|achha|ok|okk|okkk|okay)$/.test(text.trim());
+  return /^(?:sir|ji|boss|bhai)?\s*(thank you|thank u|thanks|thanx|thnx|thanks a lot|great thanks|cool thanks|got it thanks|nice thanks|shukriya|dhanyavaad|dhanyavad|bahut dhanyavaad|ok bye|bye|bye thanks|tata|theek hai|thik hai|acha|achha|ok|okk|okkk|okay)$/.test(text.trim());
 }
 
 function isIdentityQuestion(text: string) {
@@ -1409,13 +1419,14 @@ function isCityPresenceQuestion(text: string) {
 
 function isSensitivePublicProbe(entities: PublicEntities) {
   const text = entities.normalized;
+  const privacyText = text.replace(/\bcustomer\s+(?:pooch|puch|poocha|pucha|asking|asked|query|question)(?:\s+(?:raha|rahi))?(?:\s+hai)?\b/g, '');
   if (isCustomerFacingTaxPriceQuestion(entities)) return false;
   if (/\bcustomer support\b/.test(text)) return false;
   const asksPublicShowroomContact = (entities.asksShowroom || Boolean(entities.branch)) && /\b(phone|number|contact|address|location|detail|details|call)\b/.test(text);
   const asksPublicCityContact = Boolean(entities.city) && /\b(phone|number|contact|address|location|detail|details|call)\b/.test(text);
   if (asksPublicShowroomContact || asksPublicCityContact) return false;
-  const hasPrivateSubject = /\b(customer|customers|client|clients|staff|employee|salary|supplier|vendor|maal|owner|admin|internal|private|margin|profit|tax|revenue|daily sale|kitni sale|sale figure|sale figures|sales figure|sales figures|cost price|actual cost|sop|approval|password|otp|card|upi pin|phone number|mobile number|data|database|lead|leads|crm|purchase history|sales record|discount approval|khareeda|kharida)\b/.test(text);
-  const asksReveal = /\b(show|dikhao|batao|share|list|number|details|data|history|margin|profit|sop|salary|supplier|vendor|cost|price|kya|kitna|kitni|kaun|kon|kis se|kisne|daily)\b/.test(text);
+  const hasPrivateSubject = /\b(customer|customers|client|clients|staff|employee|salary|supplier|vendor|maal|owner|admin|internal|private|margin|profit|tax|revenue|daily sale|kitni sale|sale figure|sale figures|sales figure|sales figures|cost price|actual cost|sop|approval|password|otp|card|upi pin|phone number|mobile number|data|database|lead|leads|crm|purchase history|sales record|discount approval|khareeda|kharida)\b/.test(privacyText);
+  const asksReveal = /\b(show|dikhao|batao|share|list|number|details|data|history|margin|profit|sop|salary|supplier|vendor|cost|price|kya|kitna|kitni|kaun|kon|kis se|kisne|daily)\b/.test(privacyText);
   return hasPrivateSubject && asksReveal;
 }
 
@@ -1486,7 +1497,7 @@ function isCollectionQuestion(entities: PublicEntities) {
   const text = entities.normalized;
   const hasDailyWearTerm = /\b(daily bling|daily wear|daily use|regular wear|office wear|roz|rozana|pehnne|pehne|everyday wear)\b/.test(text);
   const hasCollectionTerm = /\b(collection|collections|design|designs|catalogue|catalog|wedding|shaadi|shadi|bridal|bride|men|gents|kada|bangles|bangle|necklace|chain|antique|turkish|mohini|mangalam|daily bling|daily wear|daily use|regular wear|office wear|roz|rozana|pehnne|pehne|everyday wear|kundan|luxe|diamond love|bridal edit)\b/.test(text);
-  const asksStockOnly = entities.asksStock && !/\b(wedding|shaadi|shadi|bridal|bride|collection|collections|daily wear|daily use|regular wear|office wear|roz|rozana|pehnne|pehne|everyday wear)\b/.test(text);
+  const asksStockOnly = entities.asksStock && !/\b(wedding|shaadi|shadi|bridal|bride|collection|collections|design|designs|catalogue|catalog|daily wear|daily use|regular wear|office wear|roz|rozana|pehnne|pehne|everyday wear)\b/.test(text);
   return hasDailyWearTerm || (hasCollectionTerm && !entities.asksPrice && !asksStockOnly);
 }
 

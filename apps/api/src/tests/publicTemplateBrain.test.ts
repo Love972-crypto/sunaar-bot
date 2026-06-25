@@ -395,6 +395,8 @@ describe('public template brain', () => {
     ['1.5 gram 916 hallmark kangan', '1.5g 22kt', 'Rs.14,025'],
     ['11 gram 585 anklet', '11g 14kt', 'Rs.65,450'],
     ['2.5 gram 22ct earrings', '2.5g 22kt', 'Rs.23,375'],
+    ['cost of 1 gram 22kt bracelet please detail me', '1g 22kt', 'Rs.9,350'],
+    ['customer pooch raha hai: 9.5 gram 22kt chain ka approx amount kya hai', '9.5g 22kt', 'Rs.88,825'],
     ['cost of 25 gram 22kt chain please', '25g 22kt', 'Rs.2,33,750'],
     ['9.5 gram 22 carat pendant', '9.5g 22kt', 'Rs.88,825'],
     ['6 gram 22 carat necklace', '6g 22kt', 'Rs.56,100'],
@@ -405,6 +407,37 @@ describe('public template brain', () => {
     expect(answer?.answer).toContain(expectedLabel);
     expect(answer?.answer).toContain(expectedAmount);
     expect(answer?.answer).toContain('0% making');
+  });
+
+  it('keeps 24 ct rate questions on the manual 24kt route even with detail wording', async () => {
+    const answer = await answerWithPublicTemplateBrain('24 ct rate kya hai detail me');
+
+    expectManual24ktCta(answer);
+    expect(answer?.answer).not.toContain('Chandigarh showroom');
+  });
+
+  it('does not treat public "customer is asking" wrappers as private data by default', async () => {
+    const metal = await answerWithPublicTemplateBrain('customer pooch raha hai: 6 gram silver kada price');
+    const city = await answerWithPublicTemplateBrain('customer pooch raha hai: Ambala me showroom hai kya');
+    const exchange = await answerWithPublicTemplateBrain('customer pooch raha hai: gold exchange ki process batao');
+    const collection = await answerWithPublicTemplateBrain('customer pooch raha hai: bridal collection hai kya');
+
+    expectClearNotOfferedMetalAnswer(metal);
+    expect(city?.answer).toContain('Ambala');
+    expect(city?.answer).toMatch(/nahi hai|does not have/);
+    expect(exchange?.answer).toContain('exchange/evaluation');
+    expect(collection?.answer).toContain('Bridal Edit');
+  });
+
+  it('routes detail wording to policy or thanks instead of generic showroom/privacy answers', async () => {
+    const onlineOrder = await answerWithPublicTemplateBrain('online order possible hai? detail me');
+    const thanks = await answerWithPublicTemplateBrain('sir bahut dhanyavaad');
+    const wrappedGreeting = await answerWithPublicTemplateBrain('customer pooch raha hai: gm');
+
+    expect(onlineOrder?.answer).toContain('policy/payment detail');
+    expect(onlineOrder?.answer).not.toContain('verified showrooms');
+    expect(thanks?.answer).toContain('Khushi hui');
+    expect(wrappedGreeting?.answer).toContain('Namaste');
   });
 
   it.each([
