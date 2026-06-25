@@ -551,6 +551,7 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (isServiceCareQuestion(text)) return 'service_care';
   if (isMakingChargesQuestion(text)) return 'making_charges';
   if (isProductsOfferedQuestion(text)) return 'products_offered';
+  if (entities.metal === 'gold' && entities.grams && /\btola\b/.test(text)) return 'gold_weight_estimate';
   if (isBareGoldTopic(text)) return 'gold_topic_clarify';
   if (isPurityEducationQuestion(entities)) return 'purity_education';
 
@@ -1198,12 +1199,14 @@ function parsePincode(text: string) {
 
 function parseGrams(text: string) {
   const normalized = text.toLowerCase();
+  const tolaWeight = parseTolaWeightGrams(normalized);
+  if (tolaWeight) return tolaWeight;
+
   const wordWeight = parseWordWeightGrams(normalized);
   if (wordWeight) return wordWeight;
 
   const values = [
-    ...[...normalized.matchAll(/\b(\d+(?:\.\d+)?)\s*(?:g|gm|gram|grams|grm|grms)\b/g)].map((match) => Number(match[1])),
-    ...[...normalized.matchAll(/\b(\d+(?:\.\d+)?)\s*tola\b/g)].map((match) => Number(match[1]) * 11.66)
+    ...[...normalized.matchAll(/\b(\d+(?:\.\d+)?)\s*(?:g|gm|gram|grams|grm|grms)\b/g)].map((match) => Number(match[1]))
   ].filter((value) => Number.isFinite(value) && value > 0 && value <= 1000);
 
   if (!values.length) return null;
@@ -1231,6 +1234,77 @@ function parseWordWeightGrams(text: string) {
   if (/\b(dedh| डेढ़)\s*(?:g|gm|gram|grams|grm|grms)?\b/.test(text)) return 1.5;
   if (/\b(half|aadha|adha)\s*(?:g|gm|gram|grams|grm|grms)?\b/.test(text)) return 0.5;
   return null;
+}
+
+const TOLA_GRAMS = 10;
+
+function parseTolaWeightGrams(text: string) {
+  const values: number[] = [];
+
+  for (const match of text.matchAll(/\b(\d+(?:\.\d+)?)\s*tola\b/g)) {
+    values.push(Number(match[1]) * TOLA_GRAMS);
+  }
+
+  for (const match of text.matchAll(/\b((?:paune|sava|sawa)\s+(?:ek|do|teen|chaar|char|paanch|panch|das|dus|\d+(?:\.\d+)?)|aadha|adha|half|paune|sava|sawa|dedh|dhai|ek|do|teen|chaar|char|paanch|panch|das|dus)\s+tola\b/g)) {
+    const count = parseTolaCount(match[1]);
+    if (count) values.push(count * TOLA_GRAMS);
+  }
+
+  const filtered = values.filter((value) => Number.isFinite(value) && value > 0 && value <= 1000);
+  if (!filtered.length) return null;
+
+  const shouldSum = filtered.length > 1 && /\b(aur|and|plus|milake|mila ke|total|together|combined)\b/.test(text);
+  const grams = shouldSum ? filtered.reduce((sum, current) => sum + current, 0) : filtered[0];
+  return Number.isFinite(grams) && grams > 0 && grams <= 1000 ? roundGrams(grams) : null;
+}
+
+function parseTolaCount(value: string) {
+  const normalized = value.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (/\b(aadha|adha|half)\b/.test(normalized)) return 0.5;
+  if (normalized === 'paune') return 0.75;
+  if (normalized === 'sava' || normalized === 'sawa') return 1.25;
+  if (normalized === 'dedh') return 1.5;
+  if (normalized === 'dhai') return 2.5;
+
+  const paune = normalized.match(/^paune\s+(.+)$/);
+  if (paune) {
+    const base = parseHindiNumber(paune[1]);
+    return base && base > 1 ? base - 0.25 : 0.75;
+  }
+
+  const sava = normalized.match(/^(?:sava|sawa)\s+(.+)$/);
+  if (sava) {
+    const base = parseHindiNumber(sava[1]);
+    return base ? base + 0.25 : 1.25;
+  }
+
+  return parseHindiNumber(normalized);
+}
+
+function parseHindiNumber(value: string) {
+  const normalized = value.trim().toLowerCase();
+  const numeric = Number(normalized);
+  if (Number.isFinite(numeric) && numeric > 0) return numeric;
+
+  const map: Record<string, number> = {
+    ek: 1,
+    do: 2,
+    teen: 3,
+    chaar: 4,
+    char: 4,
+    paanch: 5,
+    panch: 5,
+    das: 10,
+    dus: 10,
+    dedh: 1.5,
+    dhai: 2.5
+  };
+
+  return map[normalized] ?? null;
+}
+
+function roundGrams(value: number) {
+  return Math.round(value * 100) / 100;
 }
 
 function detectMetal(text: string): PublicEntities['metal'] {
@@ -1487,7 +1561,8 @@ function formatInr(value: number) {
 }
 
 function formatNumber(value: number) {
-  return Number.isInteger(value) ? String(value) : String(value).replace(/\.0+$/, '');
+  const rounded = roundGrams(value);
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/\.?0+$/, '');
 }
 
 function formatRateTimestamp(isoTimestamp: string) {

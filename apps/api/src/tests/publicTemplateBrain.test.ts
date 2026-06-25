@@ -201,6 +201,42 @@ describe('public template brain', () => {
     expect(answer?.answer).not.toContain('24kt');
   });
 
+  it.each([
+    ['1 tola sona kitne ka', '10g 22kt', 'Rs.93,500'],
+    ['ek tola sona kitne ka', '10g 22kt', 'Rs.93,500'],
+    ['half tola gold', '5g 22kt', 'Rs.46,750'],
+    ['do tola 22kt price', '20g 22kt', 'Rs.1,87,000'],
+    ['5 tola sona', '50g 22kt', 'Rs.4,67,500'],
+    ['aadha tola sona kitne ka', '5g 22kt', 'Rs.46,750'],
+    ['paune tola sona', '7.5g 22kt', 'Rs.70,125'],
+    ['sava tola sona', '12.5g 22kt', 'Rs.1,16,875'],
+    ['dedh tola sona', '15g 22kt', 'Rs.1,40,250'],
+    ['dhai tola sona', '25g 22kt', 'Rs.2,33,750'],
+    ['paune do tola sona', '17.5g 22kt', 'Rs.1,63,625'],
+    ['sava do tola sona', '22.5g 22kt', 'Rs.2,10,375']
+  ])('uses Sunaar business tola conversion for "%s"', async (query, expectedLabel, expectedAmount) => {
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(answer?.answer).toContain(expectedLabel);
+    expect(answer?.answer).toContain(expectedAmount);
+    expect(answer?.answer).toContain('0% making');
+  });
+
+  it('extracts tola word and fraction weights before gold value routing', () => {
+    expect(extractPublicEntities('ek tola sona kitne ka').grams).toBe(10);
+    expect(extractPublicEntities('paune do tola sona').grams).toBe(17.5);
+    expect(routePublicIntent(extractPublicEntities('ek tola sona kitne ka'))).toBe('gold_weight_estimate');
+  });
+
+  it('keeps chandi-tola not-sold and 24kt-tola manual CTA behavior', async () => {
+    const chandi = await answerWithPublicTemplateBrain('chandi ka ek tola kitne ka');
+    expectClearNotOfferedMetalAnswer(chandi);
+
+    const pure = await answerWithPublicTemplateBrain('1 tola 24kt gold price');
+    expectManual24ktCta(pure);
+    expect(getSunaarLiveGoldRateMock).not.toHaveBeenCalled();
+  });
+
   it('handles generic showroom, Panchkula contact, visit booking, and Hinglish gold-rate wording', async () => {
     const showrooms = await answerWithPublicTemplateBrain('Showroom details');
     const delhiHindi = await answerWithPublicTemplateBrain('\u0926\u093f\u0932\u094d\u0932\u0940 me showroom kaha hai?');
