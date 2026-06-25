@@ -137,6 +137,7 @@ export function PublicWidget() {
   async function submitLead(event: FormEvent) {
     event.preventDefault();
     await api('/api/public/leads', { method: 'POST', body: JSON.stringify(lead) });
+    setLead({ name: '', phone: '', city: '', interest_category: '', consent_flag: true });
     setMessages((items) => [...items, { role: 'assistant', content: 'Thank you. Your details have been shared with the Sunaar team.' }]);
   }
 

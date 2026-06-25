@@ -886,6 +886,61 @@ select:focus-visible {
   line-height: 1.45;
 }
 
+.leads-panel {
+  gap: 12px;
+}
+
+.lead-status,
+.muted-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.lead-table {
+  display: grid;
+  gap: 8px;
+  max-height: 360px;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.lead-card {
+  display: grid;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid rgba(28, 25, 21, 0.08);
+  border-radius: 8px;
+  background: #fffdf8;
+}
+
+.lead-card div {
+  display: grid;
+  gap: 3px;
+}
+
+.lead-card strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.lead-card span,
+.lead-card small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.lead-card a {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #135b36;
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
 .public-activity-panel {
   gap: 10px;
 }

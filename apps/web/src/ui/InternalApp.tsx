@@ -1,5 +1,5 @@
-import { FormEvent, useState } from 'react';
-import { Activity, BarChart3, CheckCircle2, Circle, FileUp, GitBranch, Lock, Send, Timer } from 'lucide-react';
+import { FormEvent, useEffect, useState } from 'react';
+import { Activity, BarChart3, CheckCircle2, Circle, FileUp, GitBranch, Lock, PhoneCall, Send, Timer, Users } from 'lucide-react';
 import { api } from '../api';
 
 type BackgroundActivityStep = {
@@ -30,6 +30,7 @@ export function AdminApp() {
   const [summary, setSummary] = useState<any>();
   const [documents, setDocuments] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
+  const [leadStatus, setLeadStatus] = useState('');
   const [sessions, setSessions] = useState<any[]>([]);
   const [sessionMessages, setSessionMessages] = useState<any[]>([]);
   const [businessType, setBusinessType] = useState('sales');
@@ -46,6 +47,11 @@ export function AdminApp() {
     setToken(response.token);
     localStorage.setItem('sunaar_token', response.token);
   }
+
+  useEffect(() => {
+    if (!token) return;
+    refreshLeads().catch(() => setLeadStatus('Unable to load leads. Check API server.'));
+  }, [token]);
 
   async function ask(event: FormEvent) {
     event.preventDefault();
@@ -90,7 +96,14 @@ export function AdminApp() {
 
   async function refreshOps() {
     setSummary(await api('/api/internal/analytics/summary', {}, token));
-    setLeads(await api<any[]>('/api/internal/leads', {}, token));
+    await refreshLeads();
+  }
+
+  async function refreshLeads() {
+    setLeadStatus('Loading leads...');
+    const rows = await api<any[]>('/api/internal/leads', {}, token);
+    setLeads(rows);
+    setLeadStatus(rows.length ? `${rows.length} leads loaded` : 'No leads yet');
   }
 
   async function refreshChatHistory() {
@@ -215,6 +228,34 @@ export function AdminApp() {
           {leads.slice(0, 8).map((lead) => (
             <span key={lead.id}>{lead.name} · {lead.phone} · {lead.interest_category ?? 'general'}</span>
           ))}
+        </div>
+      </div>
+
+      <div className="panel leads-panel">
+        <div className="activity-head">
+          <Users size={20} />
+          <div>
+            <h2>Recent Leads</h2>
+            <span>Public callback form submissions</span>
+          </div>
+        </div>
+        <button type="button" onClick={refreshLeads}>Refresh Leads</button>
+        {leadStatus && <small className="lead-status">{leadStatus}</small>}
+        <div className="lead-table">
+          {leads.slice(0, 12).map((lead) => (
+            <article className="lead-card" key={lead.id}>
+              <div>
+                <strong>{lead.name || 'Unnamed lead'}</strong>
+                <span>{lead.city || 'city not set'} · {lead.interest_category || 'general interest'}</span>
+              </div>
+              <a href={`tel:${lead.phone}`} aria-label={`Call ${lead.phone}`}>
+                <PhoneCall size={14} />
+                {lead.phone}
+              </a>
+              <small>{lead.created_at ? new Date(lead.created_at).toLocaleString() : 'just now'}</small>
+            </article>
+          ))}
+          {!leads.length && <p className="muted-note">No callback leads loaded yet.</p>}
         </div>
       </div>
 
