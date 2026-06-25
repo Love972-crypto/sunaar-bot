@@ -461,10 +461,31 @@ async function main() {
   const round = process.argv[2] ?? 'round1';
   const perCategoryArg = process.argv.find((arg) => arg.startsWith('--per-category='));
   const perCategory = perCategoryArg ? Number(perCategoryArg.split('=')[1]) : 0;
+  const questionsOnly = process.argv.includes('--questions-only');
   const seedCases = buildCases(round);
   const cases = Number.isFinite(perCategory) && perCategory > 0 ? expandCasesPerCategory(seedCases, perCategory) : seedCases;
   await fs.mkdir(outDir, { recursive: true });
-  await fs.writeFile(path.join(outDir, `sunaar-self-stress-${round}-questions.txt`), cases.map((test) => test.question).join('\n'), 'utf8');
+  const questionsPath = path.join(outDir, `sunaar-self-stress-${round}-questions.txt`);
+  await fs.writeFile(questionsPath, cases.map((test) => test.question).join('\n'), 'utf8');
+
+  if (questionsOnly) {
+    const summary = {
+      round,
+      perCategory: perCategory || null,
+      total: cases.length,
+      byCategory: Object.fromEntries(
+        [...new Set(cases.map((row) => row.category))].map((category) => [
+          category,
+          {
+            total: cases.filter((row) => row.category === category).length
+          }
+        ])
+      ),
+      questionsPath
+    };
+    console.log(JSON.stringify(summary, null, 2));
+    return;
+  }
 
   const rows: StressRow[] = [];
   for (const test of cases) {

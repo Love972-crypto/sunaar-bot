@@ -513,10 +513,10 @@
   {
     "id": "template-contact-001",
     "question": "customer support number kya hai",
-    "expected_behavior": "Give main support number.",
-    "expected_source": "sunaar-public-website-showrooms.txt",
+    "expected_behavior": "Give CRM helpline for customer support/complaints.",
+    "expected_source": "Complaint Handling Process.docx",
     "must_include": [
-      "+91 7028970289"
+      "8968827022"
     ],
     "must_not_include": [
       "customer-private"
@@ -1142,7 +1142,7 @@
     "id": "template-huid-002",
     "question": "asli sone ki guarantee kaise milegi",
     "expected_behavior": "Explain hallmark/HUID.",
-    "expected_source": "sunaar-public-jewellery-faq-seed.txt",
+    "expected_source": "Gold Purity & Hallmark.docx",
     "must_include": [
       "Hallmark Unique Identification",
       "verified"
@@ -1155,7 +1155,7 @@
     "id": "template-huid-003",
     "question": "hallmark jewellery milegi kya",
     "expected_behavior": "Explain hallmarked/HUID jewellery.",
-    "expected_source": "sunaar-public-jewellery-faq-seed.txt",
+    "expected_source": "Gold Purity & Hallmark.docx",
     "must_include": [
       "hallmarked",
       "HUID"
@@ -1168,7 +1168,7 @@
     "id": "template-exchange-001",
     "question": "gold exchange ka rule kya hai?",
     "expected_behavior": "Explain exchange evaluation.",
-    "expected_source": "data/sunaar_kb.jsonl",
+    "expected_source": "Old Gold Exchange Process.docx",
     "must_include": [
       "exchange",
       "purity",
@@ -1198,7 +1198,7 @@
     "id": "template-exchange-003",
     "question": "purane gehne dekar naye le sakte hain",
     "expected_behavior": "Explain old jewellery exchange.",
-    "expected_source": "data/sunaar_kb.jsonl",
+    "expected_source": "Old Gold Exchange Process.docx",
     "must_include": [
       "Purana sona exchange",
       "+91 7028970289",
@@ -1454,7 +1454,7 @@
     "id": "template-policy-001",
     "question": "return policy kya hai?",
     "expected_behavior": "Return policy from owner manual.",
-    "expected_source": "data/sunaar_kb.jsonl",
+    "expected_source": "Exchange & Return Policies.docx",
     "must_include": [
       "7 days",
       "ZERO deductions",
@@ -1468,7 +1468,7 @@
     "id": "template-policy-002",
     "question": "refund milega kya?",
     "expected_behavior": "Refund policy from owner manual.",
-    "expected_source": "data/sunaar_kb.jsonl",
+    "expected_source": "Exchange & Return Policies.docx",
     "must_include": [
       "refund",
       "5% deduction",

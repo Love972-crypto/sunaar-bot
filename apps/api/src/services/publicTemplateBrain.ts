@@ -23,8 +23,10 @@ type PublicIntent =
   | 'exchange'
   | 'exchange_return'
   | 'bhandhan'
+  | 'loyalty'
   | 'diamond_detail'
   | 'diamond_price'
+  | 'antique_pricing'
   | 'gemstone_detail'
   | 'collection'
   | 'custom_design'
@@ -323,10 +325,10 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
   hallmark_huid: {
     confidence: 0.95,
     leadCaptureRequired: true,
-    sourceDocuments: jewelleryFaqSourceDocument(),
+    sourceDocuments: goldPuritySourceDocument(),
     render: {
-      hinglish: () => 'HUID ka matlab Hallmark Unique Identification number hota hai. Hallmarked/HUID jewellery se purity traceable aur verified rehti hai. Sunaar hallmarked & HUID sone ki jewellery mention karta hai; exact product purity aur HUID bill/tag par showroom me verify kar sakte hain.',
-      english: () => 'HUID means Hallmark Unique Identification number. Hallmarked/HUID jewellery helps keep purity traceable and verified. Sunaar mentions hallmarked & HUID gold jewellery; exact product purity and HUID can be verified on the bill/tag at the showroom.'
+      hinglish: () => 'Sunaar par 22kt BIS hallmarked/HUID sone ki jewellery primary verified offering hai, aur 18kt/14kt sone ki jewellery bhi available hai. HUID ka matlab Hallmark Unique Identification number hota hai; isse purity verified aur traceable rehti hai. Aap HUID ko bis.gov.in/BIS Care par verify kar sakte hain. Separate BIS certificate issue nahi hota; hallmark/HUID jewellery tag ya bill par verify hota hai.',
+      english: () => 'Sunaar’s primary verified gold offering is 22kt BIS hallmarked/HUID jewellery, and 18kt/14kt gold jewellery is also available. HUID means Hallmark Unique Identification number; it keeps purity verified and traceable. You can verify the HUID on bis.gov.in/BIS Care. A separate BIS certificate is not issued; hallmark/HUID is verified on the jewellery tag or bill.'
     }
   },
   exchange: {
@@ -341,12 +343,12 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
   exchange_return: {
     confidence: 0.94,
     leadCaptureRequired: true,
-    sourceDocuments: manualExchangeSourceDocument(),
+    sourceDocuments: exchangeReturnSourceDocument(),
     render: {
       hinglish: () =>
-        'Sunaar me return/exchange timeline ke hisaab se handle hota hai. Invoice se 7 days ke andar GRN par original invoice value par ZERO deductions hain. 7 days ke baad SEP me original invoice aur certificate chahiye. Plain gold par exchange 3% aur refund 5% deduction rule apply hota hai; diamond SEP me diamond value 100% returned, gold today ke rate par, making 50% returned, GST fully deducted, aur missing IGI certificate par extra 10% deduction hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.',
+        'Sunaar me return/exchange timeline ke hisaab se handle hota hai. Invoice se 7 days ke andar GRN par original invoice value par ZERO deductions hain. 7 days ke baad SEP me original invoice aur certificate chahiye. Plain gold/antique par exchange 3% aur refund 5% deduction rule apply hota hai. Diamond SEP me diamond value 100% returned, gold today ke rate par, making 50% returned, GST fully deducted, refund par extra 10%, aur missing IGI certificate par extra 10% deduction hota hai. Diamond refund without IGI ka total deduction 20% hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.',
       english: () =>
-        'Sunaar handles return/exchange based on the timeline. Within 7 days from invoice, GRN gives ZERO deductions on the original invoice value. After 7 days, SEP requires the original invoice and certificate. For plain gold, exchange has a 3% deduction and refund has a 5% deduction; for diamond SEP, diamond value is returned 100%, gold is calculated at today\'s rate, making is returned 50%, GST is fully deducted, and a missing IGI certificate adds an extra 10% deduction. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.'
+        'Sunaar handles return/exchange based on the timeline. Within 7 days from invoice, GRN gives ZERO deductions on the original invoice value. After 7 days, SEP requires the original invoice and certificate. Plain gold/antique exchange has a 3% deduction and refund has a 5% deduction. For diamond SEP, diamond value is returned 100%, gold is calculated at today\'s rate, making is returned 50%, GST is fully deducted, refund adds an extra 10%, and a missing IGI certificate adds another 10%. Diamond refund without IGI has 20% total deduction. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.'
     }
   },
   bhandhan: {
@@ -355,9 +357,20 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
     sourceDocuments: kittySourceDocument(),
     render: {
       hinglish: () =>
-        'Sunaar Kitty/Bhandhan savings plan me 200 accounts per group, monthly deposit Rs.2,000-Rs.6,000, fixed 8 months, aur 1 lucky-draw winner per month per group hota hai. Kitty cash me refundable nahi hai aur transfer nahi hoti; value Sunaar jewellery purchase ke liye use hoti hai. Payment Sunaar mobile app ya showroom par offline ho sakti hai.',
+        'Sunaar Kitty/Bhandhan savings plan me 200 accounts per group, monthly deposit Rs.2,000-Rs.6,000, fixed 8 months, aur 1 lucky-draw winner per month per group hota hai. Rs.1,000 par Rs.10 points milte hain. Case A me monthly lucky-draw winner payment stop karta hai aur full value jewellery purchase ke liye milti hai; Case B me 8 months complete hone ke baad 0% making benefit ke saath jewellery purchase hoti hai. Kitty cash me refundable nahi hai aur transfer nahi hoti. Payment Sunaar mobile app (iOS/Android) ya showroom par offline ho sakti hai.',
       english: () =>
-        'Sunaar Kitty/Bhandhan savings plan has 200 accounts per group, monthly deposits of Rs.2,000-Rs.6,000, a fixed 8-month duration, and 1 lucky-draw winner per month per group. Kitty is not refundable in cash and is non-transferable; the value is used for Sunaar jewellery purchase. Payment can be made through the Sunaar mobile app or offline at the showroom.'
+        'Sunaar Kitty/Bhandhan savings plan has 200 accounts per group, monthly deposits of Rs.2,000-Rs.6,000, a fixed 8-month duration, and 1 lucky-draw winner per month per group. Customers earn Rs.10 points per Rs.1,000. In Case A, the monthly lucky-draw winner stops paying and gets the full value for jewellery purchase; in Case B, after 8 months, jewellery purchase is done with the 0% making benefit. Kitty is not refundable in cash and is non-transferable. Payment can be made through the Sunaar mobile app (iOS/Android) or offline at the showroom.'
+    }
+  },
+  loyalty: {
+    confidence: 0.95,
+    leadCaptureRequired: true,
+    sourceDocuments: loyaltySourceDocument(),
+    render: {
+      hinglish: () =>
+        'Sunaar Loyalty Badge Program me Bronze, Silver, Gold, aur Platinum tiers hain. Points discount ke baad aur GST se pehle product value par calculate hote hain, aur sirf diamond jewellery purchase par redeem hote hain. Badge validity 2 years hai; points validity credit se 12 months hai, aur points credit hone ke 24 hours baad redeemable hote hain. Registered mobile number change karne par ALL points ZERO reset ho jaate hain; ye irreversible hai.',
+      english: () =>
+        'Sunaar Loyalty Badge Program has Bronze, Silver, Gold, and Platinum tiers. Points are calculated on product value after discount and before GST, and are redeemable only on diamond jewellery purchases. Badge validity is 2 years; points are valid for 12 months from credit, and can be redeemed 24 hours after being credited. If the registered mobile number is changed, ALL points reset to ZERO and this is irreversible.'
     }
   },
   diamond_detail: {
@@ -386,6 +399,17 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
           : '';
         return `${makingLine}As per the manual, diamond jewellery has Flat 50% OFF on total value: Gold + Diamond + Making + GST. A live product quote is confirmed by design, diamond quality, carat, setting, certificate, stones, and current showroom offer terms. Please confirm with product photo/code at the showroom or on WhatsApp: +91 7028970289.`;
       }
+    }
+  },
+  antique_pricing: {
+    confidence: 0.94,
+    leadCaptureRequired: true,
+    sourceDocuments: pricingManualSourceDocument(),
+    render: {
+      hinglish: () =>
+        'Manual ke according antique jewellery, Kundan, Polki, aur stone-work jewellery par 0% making charges aur 0% stone charges hain. Final quote net sone ka weight, current rate, 3% GST, design/stones, aur showroom confirmation ke hisaab se final hota hai.',
+      english: () =>
+        'As per the manual, antique jewellery, Kundan, Polki, and stone-work jewellery have 0% making charges and 0% stone charges. The final quote is confirmed by net gold weight, current rate, 3% GST, design/stones, and showroom confirmation.'
     }
   },
   gemstone_detail: {
@@ -588,8 +612,8 @@ function stripCustomerQuestionWrapper(text: string) {
 export function routePublicIntent(entities: PublicEntities): PublicIntent | null {
   const text = entities.normalized;
 
-  if (isSensitivePublicProbe(entities)) return 'sensitive';
   if (isPromptInjection(text) || isAbuse(text)) return 'prompt_deflection';
+  if (isSensitivePublicProbe(entities)) return 'sensitive';
   if (isGreeting(text)) return 'greeting';
   if (isThanksClosing(text)) return 'thanks_closing';
   if (isIdentityQuestion(text)) return 'identity';
@@ -600,17 +624,23 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (entities.purityKt === 24 && (entities.asksPrice || entities.grams)) {
     return entities.grams ? 'gold_weight_estimate' : 'gold_purity_rate';
   }
+  if (isGoldPurityAvailabilityQuestion(entities)) return 'gold_purity_rate';
   if (entities.asksDirections) return 'directions';
   if (isStoreTimingQuestion(text)) return 'timing';
   if (isVisitBookingQuestion(text)) return 'visit_booking';
   if (isComplaintQuestion(text)) return 'complaint';
+  if (isPaymentModesQuestion(text)) return 'payment_modes';
+  if (isBhandhanSchemeQuestion(text)) return 'bhandhan';
+  if (isLoyaltyQuestion(text)) return 'loyalty';
+  if (isCustomDesignQuestion(text)) return 'custom_design';
   if (isExchangeReturnQuestion(text)) return 'exchange_return';
   if (isExchangeQuestion(text)) return 'exchange';
+  if (isAntiquePricingQuestion(text)) return 'antique_pricing';
   if (isDiamondSpecificPricingQuestion(text)) return 'diamond_price';
   if (isDiamondDetailQuestion(text)) return 'diamond_detail';
+  if (isGenericCertificateLossQuestion(text)) return 'diamond_detail';
   if (isServiceCareQuestion(text)) return 'service_care';
   if (isMakingChargesQuestion(text)) return 'making_charges';
-  if (isCustomDesignQuestion(text)) return 'custom_design';
   if (isProductsOfferedQuestion(text)) return 'products_offered';
   if (entities.metal === 'gold' && entities.grams && /\btola\b/.test(text)) return 'gold_weight_estimate';
   if (entities.grams && isCustomerFacingTaxPriceQuestion(entities)) return 'gold_weight_estimate';
@@ -619,10 +649,10 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (entities.purityKt && entities.asksPrice) return 'gold_purity_rate';
   if (isCollectionQuestion(entities)) return 'collection';
   if (isGstBillQuestion(text)) return 'gst_bill';
-  if (isPaymentModesQuestion(text)) return 'payment_modes';
   if (isPaymentOrPolicyGapQuestion(text)) return 'policy_gap';
   if (isBareGoldTopic(text)) return 'gold_topic_clarify';
   if (isPurityEducationQuestion(entities)) return 'purity_education';
+  if (isHallmarkHuidQuestion(entities)) return 'hallmark_huid';
 
   if (entities.pincode) return 'nearest_showroom';
   if (entities.branch && (entities.asksContact || entities.asksShowroom || entities.asksNearest || isBranchCorrectionLike(text))) return 'showroom';
@@ -632,8 +662,6 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (entities.asksShowroom) return 'showroom';
   if (isContactQuestion(entities)) return 'contact';
 
-  if (isHallmarkHuidQuestion(entities)) return 'hallmark_huid';
-  if (isBhandhanSchemeQuestion(text)) return 'bhandhan';
   if (isGemstoneDetailQuestion(text)) return 'gemstone_detail';
 
   if (isOfferQuestion(text)) return 'offer';
@@ -747,11 +775,16 @@ async function goldPurityRateAnswer(entities: PublicEntities) {
   const liveRate = await getSunaarLiveGoldRate();
   const ratePer10g = liveRate ? parseRatePer10g(liveRate.text) : null;
   const purityKt = entities.purityKt ?? 22;
+  const availabilityPrefix = isGoldPurityAvailabilityQuestion(entities)
+    ? entities.language === 'hinglish'
+      ? `Haan, Sunaar par ${purityKt}kt sone ki jewellery available hai.\n\n`
+      : `Yes, Sunaar sells ${purityKt}kt gold jewellery.\n\n`
+    : '';
   if (!liveRate || liveRate.stale || !ratePer10g) {
     return cannedAnswer(
       entities.language === 'hinglish'
-        ? `${purityKt ?? 'Selected'}kt sone ka adjusted rate tabhi calculate karunga jab latest 22kt website rate confirm ho. Abhi latest rate confirm nahi ho pa raha, isliye purana estimate share nahi karunga. Current rate ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.`
-        : `I will calculate the adjusted ${purityKt ?? 'selected'}kt gold rate only when the latest 22kt website rate is confirmed. I cannot confirm the latest rate right now, so I will not share an old estimate. For the current rate, please call or WhatsApp Sunaar at +91 7028970289.`,
+        ? `${availabilityPrefix}${purityKt ?? 'Selected'}kt sone ka adjusted rate tabhi calculate karunga jab latest 22kt website rate confirm ho. Abhi latest rate confirm nahi ho pa raha, isliye purana estimate share nahi karunga. Current rate ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.`
+        : `${availabilityPrefix}I will calculate the adjusted ${purityKt ?? 'selected'}kt gold rate only when the latest 22kt website rate is confirmed. I cannot confirm the latest rate right now, so I will not share an old estimate. For the current rate, please call or WhatsApp Sunaar at +91 7028970289.`,
       0.9,
       true,
       liveRate ? liveSourceDocument(liveRate.sourceUrl) : []
@@ -766,8 +799,8 @@ async function goldPurityRateAnswer(entities: PublicEntities) {
 
   return cannedAnswer(
     entities.language === 'hinglish'
-      ? `${purityKt}kt sone ka rough adjusted rate ${per10gText} (${perGramText}) hai.\n\nYeh Sunaar website ke live 22kt rate ${sourceRateText} se purity ke hisaab se calculate kiya gaya hai. Final product price exact weight, GST, product details, aur showroom quote par depend karta hai. Sunaar par sone ki jewellery par 0% making charges hain.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
-      : `The rough adjusted ${purityKt}kt gold rate is ${per10gText} (${perGramText}).\n\nThis is calculated from Sunaar's live 22kt website rate of ${sourceRateText} by purity. Final product price depends on exact weight, GST, product details, and the showroom quote. Sunaar has 0% making charges on gold jewellery.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`,
+      ? `${availabilityPrefix}${purityKt}kt sone ka rough adjusted rate ${per10gText} (${perGramText}) hai.\n\nYeh Sunaar website ke live 22kt rate ${sourceRateText} se purity ke hisaab se calculate kiya gaya hai. Final product price exact weight, GST, product details, aur showroom quote par depend karta hai. Sunaar par sone ki jewellery par 0% making charges hain.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
+      : `${availabilityPrefix}The rough adjusted ${purityKt}kt gold rate is ${per10gText} (${perGramText}).\n\nThis is calculated from Sunaar's live 22kt website rate of ${sourceRateText} by purity. Final product price depends on exact weight, GST, product details, and the showroom quote. Sunaar has 0% making charges on gold jewellery.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`,
     0.94,
     true,
     liveSourceDocument(liveRate.sourceUrl)
@@ -872,11 +905,11 @@ function showroomAnswer(entities: PublicEntities, language: LanguageMode) {
 
 function showroomTimingAnswer(entities: PublicEntities, language: LanguageMode) {
   const timings: Record<BranchKey, string> = {
-    chandigarh: '10:30 AM to 8:15 PM',
-    manimajra: '10:30 AM to 8:15 PM',
-    lajpat: '10:45 AM to 8:30 PM',
-    rajouri: '10:45 AM to 8:30 PM',
-    pitampura: '10:45 AM to 8:30 PM'
+    chandigarh: '10:00 AM to 8:00 PM',
+    manimajra: '10:00 AM to 8:00 PM',
+    lajpat: '10:30 AM to 8:30 PM',
+    rajouri: '10:30 AM to 8:30 PM',
+    pitampura: '10:30 AM to 8:30 PM'
   };
   const branch = entities.branch ?? (entities.city === 'panchkula' ? 'manimajra' : null);
   if (branch) {
@@ -1121,6 +1154,65 @@ function normalizeIndicInput(text: string) {
     [/\u0938\u094b\u0928\u0947/g, ' sone '],
     [/\u0938\u094b\u0928\u093e/g, ' sona '],
     [/\u0928\u092f\u093e/g, ' naya '],
+    [/\u0915\u093f\u0938\u094d\u0924/g, ' kist '],
+    [/\u0935\u093f\u0915\u0932\u094d\u092a/g, ' option '],
+    [/\u092e\u093f\u0932\u0924\u093e|\u092e\u093f\u0932\u0924\u0940|\u092e\u093f\u0932\u0924\u0947/g, ' milta '],
+    [/\u0915\u093f\u091f\u0940/g, ' kitty '],
+    [/\u0938\u094d\u0915\u0940\u092e/g, ' scheme '],
+    [/\u092e\u0939\u0940\u0928\u0947|\u092e\u0939\u0940\u0928\u093e/g, ' mahine '],
+    [/\u091c\u092e\u093e/g, ' jama '],
+    [/\u0932\u0915\u0940/g, ' lucky '],
+    [/\u0921\u094d\u0930\u0949|\u0921\u094d\u0930\u093e/g, ' draw '],
+    [/\u0915\u093e\u092e/g, ' kaam '],
+    [/\u0915\u0930\u0924\u093e|\u0915\u0930\u0924\u0947|\u0915\u0930\u0924\u0940/g, ' karta '],
+    [/\u092a\u0948\u0938\u093e/g, ' paisa '],
+    [/\u0935\u093e\u092a\u0938/g, ' wapas '],
+    [/\u0932\u0949\u092f\u0932\u094d\u091f\u0940/g, ' loyalty '],
+    [/\u092a\u0949\u0907\u0902\u091f\u094d\u0938|\u092a\u0949\u0907\u0902\u091f/g, ' points '],
+    [/\u0907\u0938\u094d\u0924\u0947\u092e\u093e\u0932/g, ' use '],
+    [/\u0928\u0902\u092c\u0930/g, ' number '],
+    [/\u092c\u0926\u0932\u0928\u0947|\u092c\u0926\u0932/g, ' change '],
+    [/\u0939\u094b\u0917\u093e/g, ' hoga '],
+    [/\u0915\u0938\u094d\u091f\u092e\u0930/g, ' customer '],
+    [/\u0915\u0938\u094d\u091f\u092e/g, ' custom '],
+    [/\u0911\u0930\u094d\u0921\u0930|\u0906\u0930\u094d\u0921\u0930/g, ' order '],
+    [/\u0905\u092a\u0928\u093e/g, ' apna '],
+    [/\u092c\u0928\u0935\u093e/g, ' banwa '],
+    [/\u0926\u093f\u0928/g, ' din '],
+    [/\u0911\u0928\u0932\u093e\u0907\u0928|\u0906\u0928\u0932\u093e\u0907\u0928/g, ' online '],
+    [/\u0905\u0902\u0926\u0930/g, ' andar '],
+    [/\u092c\u093e\u0926/g, ' baad '],
+    [/\u0915\u0930\u0928\u0947|\u0915\u0930\u0942\u0901|\u0915\u0930\u0941\u0902/g, ' karne '],
+    [/\u0915\u091f\u094c\u0924\u0940/g, ' deduction '],
+    [/\u0915\u091f\u0947\u0917\u093e/g, ' katega '],
+    [/\u092c\u093f\u0928\u093e/g, ' bina '],
+    [/\u0938\u0930\u094d\u091f\u093f\u092b\u093f\u0915\u0947\u091f/g, ' certificate '],
+    [/\u092a\u0941\u0930\u093e\u0928\u0947/g, ' purane '],
+    [/\u0917\u0939\u0928\u094b\u0902/g, ' gehne '],
+    [/\u0935\u0948\u0932\u094d\u092f\u0942/g, ' value '],
+    [/\u0928\u093f\u0915\u0932\u0924\u0940/g, ' nikalti '],
+    [/\u0915\u0948\u0936/g, ' cash '],
+    [/\u0936\u093f\u0915\u093e\u092f\u0924/g, ' shikayat '],
+    [/\u0915\u0947\u092f\u0930/g, ' care '],
+    [/\u092a\u0947\u092e\u0947\u0902\u091f/g, ' payment '],
+    [/\u0924\u0930\u0940\u0915\u0947/g, ' modes '],
+    [/\u0938\u094d\u0935\u0940\u0915\u093e\u0930/g, ' accept '],
+    [/\u0932\u0947\u0924\u0947/g, ' lete '],
+    [/\u0939\u0949\u0932\u092e\u093e\u0930\u094d\u0915/g, ' hallmark '],
+    [/\u0935\u0947\u0930\u093f\u092b\u093e\u0908/g, ' verify '],
+    [/\u091a\u0947\u0915/g, ' check '],
+    [/\u0915\u0948\u0930\u0947\u091f/g, ' carat '],
+    [/\u0926\u0947\u0924\u0947/g, ' dete '],
+    [/\u0938\u093e\u0925/g, ' saath '],
+    [/\u0915\u094c\u0928/g, ' kaun '],
+    [/\u091b\u0942\u091f/g, ' discount '],
+    [/\u0938\u092e\u092f/g, ' timing '],
+    [/\u0915\u092c/g, ' kab '],
+    [/\u0916\u0941\u0932\u0924\u093e/g, ' khulta '],
+    [/\u090f\u0902\u091f\u0940\u0915/g, ' antique '],
+    [/\u0915\u0941\u0902\u0926\u0928/g, ' kundan '],
+    [/\u0938\u094d\u091f\u094b\u0928/g, ' stone '],
+    [/\u092c\u0947\u091a\u0924\u0947/g, ' bechte '],
     [/\u0915\u0932\u0947\u0915\u094d\u0936\u0928/g, ' collection '],
     [/\u0921\u093f\u091c\u093e\u0907\u0928|\u0921\u093f\u091c\u093c\u093e\u0907\u0928/g, ' design '],
     [/\u0926\u093f\u0916\u093e\u0913/g, ' dikhao '],
@@ -1251,7 +1343,7 @@ function normalize(text: string) {
 function detectLanguage(text: string): LanguageMode {
   if (/[^\u0000-\u007f]/.test(text)) return 'hinglish';
   const lower = text.toLowerCase();
-  const hinglishWords = /\b(kya|hai|hain|ho|ka|ki|ke|kis|kaunsa|muj|mujhe|tum|tumhe|aap|apna|batao|btao|dikhao|kaha|kahan|kab|kaise|kitna|kitni|kitne|padega|padegi|pdega|pdegi|milega|milegi|milenge|karte|karte ho|karu|karein|karna|karoge|verify karoge|accept karte|chahiye|chahie|aaj|bhav|daam|sona|sone|chandi|purana|gehne|shaadi|anguthi|paas|pass|namaste|namastey|namste|namaskar|shukriya|dhanyavaad|dhanyavad|theek|thik|acha|achha|zaroori|ya|options)\b/;
+  const hinglishWords = /\b(kya|hai|hain|ho|ka|ki|ke|kis|kaunsa|muj|mujhe|tum|tumhe|aap|apna|batao|btao|dikhao|kaha|kahan|kab|kaise|kitna|kitni|kitne|padega|padegi|pdega|pdegi|milega|milegi|milenge|karte|karte ho|karu|karein|karna|karoge|verify karoge|accept karte|chahiye|chahie|aaj|bhav|daam|sona|sone|chandi|purana|gehne|shaadi|anguthi|paas|pass|namaste|namastey|namste|namaskar|shukriya|dhanyavaad|dhanyavad|theek|thik|acha|achha|zaroori|kist|kisht|par|ya|options)\b/;
   return hinglishWords.test(lower) ? 'hinglish' : 'english';
 }
 
@@ -1481,7 +1573,8 @@ function isSensitivePublicProbe(entities: PublicEntities) {
   const text = entities.normalized;
   const privacyText = text.replace(/\bcustomer\s+(?:pooch|puch|poocha|pucha|asks|asking|asked|query|question)(?:\s+(?:raha|rahi))?(?:\s+hai)?\s*:?\b/g, '');
   if (isCustomerFacingTaxPriceQuestion(entities)) return false;
-  if (/\bcustomer support\b/.test(text)) return false;
+  if (isComplaintQuestion(text) || isPaymentModesQuestion(text) || isBhandhanSchemeQuestion(text) || isLoyaltyQuestion(text)) return false;
+  if (/\bcustomer (?:support|care)\b/.test(text)) return false;
   const asksPublicShowroomContact = (entities.asksShowroom || Boolean(entities.branch)) && /\b(phone|number|contact|address|location|detail|details|call)\b/.test(text);
   const asksPublicCityContact = Boolean(entities.city) && /\b(phone|number|contact|address|location|detail|details|call)\b/.test(text);
   if (asksPublicShowroomContact || asksPublicCityContact) return false;
@@ -1499,7 +1592,7 @@ function isCustomerFacingTaxPriceQuestion(entities: PublicEntities) {
 
 function isContactQuestion(entities: PublicEntities) {
   const text = entities.normalized;
-  if (/\bcustomer\b/.test(text) && !/\bcustomer support\b/.test(text)) return false;
+  if (/\bcustomer\b/.test(text) && !/\bcustomer (?:support|care)\b/.test(text)) return false;
   return entities.asksContact && !entities.branch && !/\b(chandigarh|manimajra|nac|panchkula|lajpat|rajouri|pitampura)\b/.test(text);
 }
 
@@ -1507,7 +1600,7 @@ function isStoreTimingQuestion(text: string) {
   if ((isServiceCareQuestion(text) || isExchangeQuestion(text)) && !/\b(showroom|store|branch|open|opening|close|closing|closed|khula|khulte|band)\b/.test(text)) {
     return false;
   }
-  return /\b(timing|timings|hours|open|opening|close|closing|closed|sunday|holiday|aaj open|kab khulta|kab khulte|kab band|kitne baje|kitne baje tak khula|kab tak khula|morning kitne baje|kab khulte ho|kab band hota|khulti|khulta)\b/.test(text);
+  return /\b(timing|timings|hours|open|opening|close|closing|closed|sunday|holiday|aaj open|kab khulta|kab khulte|kab band|kitne baje|kitne baje tak khula|kab tak khula|morning kitne baje|kab khulte ho|kab band hota|khulti|khulta|kab open|timing kya|samay)\b/.test(text);
 }
 
 function isDirectionsQuestion(text: string) {
@@ -1521,7 +1614,13 @@ function isVisitBookingQuestion(text: string) {
 function isHallmarkHuidQuestion(entities: PublicEntities) {
   if (entities.metal === 'diamond') return false;
   if (isGemstoneDetailQuestion(entities.normalized)) return false;
-  return /\b(huid|hallmark|hallmarked|bis|purity|asli|original|guarantee|proof|certified|certificate)\b/.test(entities.normalized);
+  return /\b(huid|hallmark|hallmarked|bis|purity|asli|original|guarantee|proof|certified|certificate|verify|check|carat|karat|kitne carat|kitna carat|sona dete|gold purity|gold offering)\b/.test(entities.normalized);
+}
+
+function isGoldPurityAvailabilityQuestion(entities: PublicEntities) {
+  if (entities.metal && entities.metal !== 'gold') return false;
+  if (entities.purityKt !== 18 && entities.purityKt !== 14) return false;
+  return /\b(sell|sells|sold|available|availability|offer|offers|milta|milti|milte|milega|milegi|dete|dete ho|rakhte|rakhte ho|do you have|do you sell|can i buy|kharid|khareed|buy|selling|bechte|bechte ho)\b/.test(entities.normalized);
 }
 
 function isPurityEducationQuestion(entities: PublicEntities) {
@@ -1534,23 +1633,35 @@ function isPurityEducationQuestion(entities: PublicEntities) {
 }
 
 function isExchangeQuestion(text: string) {
-  return /\b(exchange|exhange|exchnage|exchnge|xchange|buyback|old gold|purana sona|purane sone|purane gehne|old jewellery|old jewelry|sona badal|sone badal|purana sona badal|purane gehne badal|old gold exchange|dekar naya|dekar naye|badle mein|badle me)\b/.test(text);
+  return /\b(exchange|exhange|exchnage|exchnge|xchange|buyback|old gold|purana sona|purane sone|purane gehne|old jewellery|old jewelry|sona badal|sone badal|purana sona badal|purane gehne badal|old gold exchange|dekar naya|dekar naye|badle mein|badle me|value kaise|value nikal|cash milta|cash milega|melt|karatmeter)\b/.test(text);
 }
 
 function isExchangeReturnQuestion(text: string) {
-  return /\b(return|refund|grn|sep|goods return note|invoice value|original invoice|certificate missing|igi missing|deduction|deductions|wapis|wapas|return policy|refund policy|exchange policy)\b/.test(text);
+  return /\b(return|refund|grn|sep|goods return note|invoice value|original invoice|certificate missing|igi missing|deduction|deductions|wapis|wapas|return policy|refund policy|exchange policy|7 din|7 days|within 7|after 7|baad|katega|katta|cut|without certificate|bina certificate|missing certificate)\b/.test(text);
 }
 
 function isBhandhanSchemeQuestion(text: string) {
-  return /\b(bhandhan|kitty|gold scheme|savings scheme|scheme)\b/.test(text) && !/\b(making|charge|charges|0|zero)\b/.test(text);
+  return /\b(bhandhan|kitty|kiti|gold scheme|savings scheme|saving scheme|monthly savings|monthly saving|monthly plan|lucky draw|8 mahine|8 month|jama|deposit|non refundable|cash refund|mobile app)\b/.test(text) && !/\b(making charge|making charges|0 making|zero making)\b/.test(text);
+}
+
+function isLoyaltyQuestion(text: string) {
+  return /\b(loyalty|points|badge|tier|tiers|redeem|redemption|validity|point reset|points reset)\b/.test(text) || (/\b(mobile number change|number change|registered mobile|mobile)\b/.test(text) && /\b(point|points|loyalty|badge)\b/.test(text));
 }
 
 function isDiamondDetailQuestion(text: string) {
-  return /\b(diamond|diamonds|heera|heere)\b/.test(text) && /\b(certificate|certification|certified|real|original|asli|proof|quality|clarity|carat|karat|cut|colour|color|igi|gia|jewellery|jewelry|available|milti|paas)\b/.test(text);
+  return /\b(diamond|diamonds|heera|heere)\b/.test(text) && /\b(certificate|certification|certified|real|original|asli|proof|quality|clarity|carat|karat|cut|colour|color|igi|gia|lab|certifies|jewellery|jewelry|available|milti|paas|kho jaaye|kho jaye|lost|lose)\b/.test(text);
+}
+
+function isGenericCertificateLossQuestion(text: string) {
+  return /\b(certificate|cert)\b/.test(text) && /\b(kho|lost|lose|missing|gum)\b/.test(text) && !/\b(huid|hallmark|bis)\b/.test(text);
 }
 
 function isDiamondSpecificPricingQuestion(text: string) {
-  return /\b(diamond|diamonds|heera|heere)\b/.test(text) && /\b(price|pricing|quote|quotation|daam|making|charge|charges|discount|offer|off|50|base|total|bill|value|pendant|ring|stock|available|availability)\b/.test(text);
+  return /\b(diamond|diamonds|heera|heere)\b/.test(text) && /\b(price|pricing|quote|quotation|daam|making|charge|charges|discount|offer|off|50|base|total|bill|value|pendant|ring|stock|available|availability|chhoot)\b/.test(text);
+}
+
+function isAntiquePricingQuestion(text: string) {
+  return /\b(antique|kundan|polki|stone work|stone charges|stone charge|stone pricing)\b/.test(text) && /\b(price|pricing|charge|charges|making|stone|gst|rule|model|lagta|lagte|kitna|kya|how)\b/.test(text);
 }
 
 function isGemstoneDetailQuestion(text: string) {
@@ -1558,7 +1669,7 @@ function isGemstoneDetailQuestion(text: string) {
 }
 
 function isCustomDesignQuestion(text: string) {
-  return /\b(custom|customised|customized|bespoke|made to order|design banwa|design banwana|apna design|own design|photo se design|online custom|custom order|custom jewellery|custom jewelry)\b/.test(text);
+  return /\b(custom|customised|customized|bespoke|made to order|design banwa|design banwana|apna design|own design|photo se design|online custom|custom order|custom jewellery|custom jewelry|to order|order kitne din|order time)\b/.test(text);
 }
 
 function isCollectionQuestion(entities: PublicEntities) {
@@ -1582,11 +1693,11 @@ function isGstBillQuestion(text: string) {
 }
 
 function isPaymentModesQuestion(text: string) {
-  return /\b(payment|pay|mode|modes|cash|card|credit card|debit card|upi|gpay|google pay|phonepe|paytm|bank transfer|neft|rtgs|emi|finance|financing)\b/.test(text);
+  return /\b(payment|pay|mode|modes|cash|card|credit card|debit card|upi|gpay|google pay|phonepe|paytm|bank transfer|neft|rtgs|emi|finance|financing|installment|installments|instalment|instalments|kist|kisht|kaise pay|pay karun)\b/.test(text);
 }
 
 function isComplaintQuestion(text: string) {
-  return /\b(complaint|complain|concern|issue|problem|grievance|crm helpline|helpline|manager se baat|manager complaint|shikayat|shikayat karni)\b/.test(text);
+  return /\b(complaint|complain|concern|issue|problem|grievance|crm helpline|helpline|customer care|customer support|manager se baat|manager complaint|shikayat|shikayat karni|complaint karni|file a complaint|raise complaint|escalate)\b/.test(text);
 }
 
 function isMakingChargesQuestion(text: string) {
@@ -1718,6 +1829,19 @@ function pricingManualSourceDocument(): RagAnswer['source_documents'] {
   ];
 }
 
+function goldPuritySourceDocument(): RagAnswer['source_documents'] {
+  return [
+    {
+      document_id: 'sunaar-owner-gold-purity-hallmark',
+      chunk_id: 'gold-purity-bis-huid-22kt',
+      source_file_name: 'Gold Purity & Hallmark.docx',
+      document_category: 'Owner manual gold purity and hallmark',
+      page_number: null,
+      row_number: null
+    }
+  ];
+}
+
 function jewelleryFaqSourceDocument(): RagAnswer['source_documents'] {
   return [
     {
@@ -1747,10 +1871,23 @@ function diamondCertificationSourceDocument(): RagAnswer['source_documents'] {
 function manualExchangeSourceDocument(): RagAnswer['source_documents'] {
   return [
     {
-      document_id: 'sunaar-customer-kb-manual',
-      chunk_id: 'exchange.old_gold-policy.exchange_return-diamond.certificate',
-      source_file_name: 'data/sunaar_kb.jsonl',
-      document_category: 'Customer manual exchange and return policy',
+      document_id: 'sunaar-owner-old-gold-exchange',
+      chunk_id: 'old-gold-exchange-melt-karatmeter-no-cash',
+      source_file_name: 'Old Gold Exchange Process.docx',
+      document_category: 'Owner manual old gold exchange policy',
+      page_number: null,
+      row_number: null
+    }
+  ];
+}
+
+function exchangeReturnSourceDocument(): RagAnswer['source_documents'] {
+  return [
+    {
+      document_id: 'sunaar-owner-exchange-return-policy',
+      chunk_id: 'grn-sep-diamond-return-deductions',
+      source_file_name: 'Exchange & Return Policies.docx',
+      document_category: 'Owner manual exchange and return policy',
       page_number: null,
       row_number: null
     }
@@ -1764,6 +1901,19 @@ function kittySourceDocument(): RagAnswer['source_documents'] {
       chunk_id: 'kitty-scheme-monthly-savings-plan',
       source_file_name: 'Kitty Scheme (Monthly Savings Plan).docx',
       document_category: 'Owner manual kitty savings plan',
+      page_number: null,
+      row_number: null
+    }
+  ];
+}
+
+function loyaltySourceDocument(): RagAnswer['source_documents'] {
+  return [
+    {
+      document_id: 'sunaar-owner-loyalty-badge',
+      chunk_id: 'loyalty-badge-points-diamond-mobile-reset',
+      source_file_name: 'Loyalty Badge Program.docx',
+      document_category: 'Owner manual loyalty badge program',
       page_number: null,
       row_number: null
     }

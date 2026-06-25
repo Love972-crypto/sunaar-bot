@@ -155,6 +155,28 @@ describe('public template brain', () => {
     expect(answer?.source_documents[0]?.source_file_name).toBe('https://sunaarbystj.com/');
   });
 
+  it.each([
+    ['do you sell 18kt gold?', 'Yes, Sunaar sells 18kt gold jewellery', 'The rough adjusted 18kt gold rate', 'Rs.76,500/- per 10g'],
+    ['18 carat milta hai?', 'Haan, Sunaar par 18kt sone ki jewellery available hai', '18kt sone ka rough adjusted rate', 'Rs.76,500/- per 10g'],
+    ['14 carat milta hai?', 'Haan, Sunaar par 14kt sone ki jewellery available hai', '14kt sone ka rough adjusted rate', 'Rs.59,500/- per 10g']
+  ])('answers 18kt/14kt availability with yes plus adjusted rate: "%s"', async (query, yesText, rateText, amountText) => {
+    const entities = extractPublicEntities(query);
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(routePublicIntent(entities)).toBe('gold_purity_rate');
+    expect(answer?.answer).toContain(yesText);
+    expect(answer?.answer).toContain(rateText);
+    expect(answer?.answer).toContain(amountText);
+    expect(answer?.answer.toLowerCase()).not.toContain('only 22');
+  });
+
+  it('does not describe 18kt or 14kt as unavailable in HUID/purity answers', async () => {
+    const answer = await answerWithPublicTemplateBrain('Gold purity at Sunaar');
+
+    expect(answer?.answer).toContain('18kt/14kt gold jewellery is also available');
+    expect(answer?.answer.toLowerCase()).not.toContain('only 22');
+  });
+
   it('keeps 24kt as manual confirmation only', async () => {
     const answer = await answerWithPublicTemplateBrain('10 gram 24kt chain price?');
 
@@ -395,7 +417,7 @@ describe('public template brain', () => {
     expect(answer?.answer).toContain('value = Weight x rate');
     expect(answer?.answer).toContain('ZERO deductions');
     expect(answer?.answer).toContain('cash payout nahi hota');
-    expect(answer?.source_documents[0]?.source_file_name).toBe('data/sunaar_kb.jsonl');
+    expect(answer?.source_documents[0]?.source_file_name).toBe('Old Gold Exchange Process.docx');
   });
 
   it('answers diamond jewellery exchange typo with manual diamond exchange rules', async () => {
@@ -406,7 +428,7 @@ describe('public template brain', () => {
     expect(answer?.answer).toContain('extra 10% deduction');
     expect(answer?.answer).toContain('diamond value 100%');
     expect(answer?.answer).not.toContain('diamond jewellery support listed');
-    expect(answer?.source_documents[0]?.source_file_name).toBe('data/sunaar_kb.jsonl');
+    expect(answer?.source_documents[0]?.source_file_name).toBe('Old Gold Exchange Process.docx');
   });
 
   it.each([
@@ -601,5 +623,41 @@ describe('public template brain', () => {
     ['daily kitni sale hoti hai', 'sensitive']
   ])('covers Round 4 greeting/identity/privacy phrase "%s"', (query, expectedIntent) => {
     expect(routePublicIntent(extractPublicEntities(query))).toBe(expectedIntent);
+  });
+
+  it.each([
+    ['can I pay in installments?', 'payment_modes', 'EMI is not available'],
+    ['kist par le sakta hoon?', 'payment_modes', 'EMI available nahi hai'],
+    ['monthly savings plan ke details?', 'bhandhan', '200 accounts'],
+    ['kitty ka paisa wapas milta hai?', 'bhandhan', 'cash me refundable nahi'],
+    ['how do loyalty points work?', 'loyalty', 'diamond jewellery purchases'],
+    ['number change karne par points ka kya hota hai?', 'loyalty', 'ALL points ZERO reset'],
+    ['what is the making charge on custom designs?', 'custom_design', '5% making charges'],
+    ['can I order a custom design online?', 'custom_design', 'Online custom orders are not accepted'],
+    ['where do I file a complaint?', 'complaint', '8968827022'],
+    ['customer care ka number?', 'complaint', '8968827022'],
+    ['where can I check my HUID number?', 'hallmark_huid', 'bis.gov.in'],
+    ['do you give a BIS certificate?', 'hallmark_huid', 'separate BIS certificate is not issued'],
+    ['which lab certifies your diamonds?', 'diamond_detail', 'IGI certificate'],
+    ['what is the making charge on antique jewellery?', 'antique_pricing', '0% making charges'],
+    ['do you charge stone charges on kundan?', 'antique_pricing', '0% stone charges']
+  ])('answers Phase 3.5 domain question "%s"', async (query, expectedIntent, expectedText) => {
+    const entities = extractPublicEntities(query);
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(routePublicIntent(entities)).toBe(expectedIntent);
+    expect(answer?.answer).toContain(expectedText);
+  });
+
+  it('uses source-doc showroom timings for Chandigarh/Manimajra and Delhi branches', async () => {
+    const chandigarh = await answerWithPublicTemplateBrain('Sector 22 Chandigarh showroom ka timing?');
+    const manimajra = await answerWithPublicTemplateBrain('Manimajra showroom timings?');
+    const lajpat = await answerWithPublicTemplateBrain('Lajpat Nagar showroom timings?');
+    const pitampura = await answerWithPublicTemplateBrain('what time does the Pitampura showroom open?');
+
+    expect(chandigarh?.answer).toContain('10:00 AM to 8:00 PM');
+    expect(manimajra?.answer).toContain('10:00 AM to 8:00 PM');
+    expect(lajpat?.answer).toContain('10:30 AM to 8:30 PM');
+    expect(pitampura?.answer).toContain('10:30 AM to 8:30 PM');
   });
 });

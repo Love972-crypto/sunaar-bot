@@ -1,6 +1,6 @@
 # Sunaar Customer KB QA Report
 
-Generated: 2026-06-25T10:12:14.414Z
+Generated: 2026-06-25T12:03:23.771Z
 KB entries: 24
 Eval cases: 26
 Failures: 0
