@@ -20,6 +20,9 @@
     "kb:build": "npm run kb:build --workspace apps/api",
     "eval:sunaar": "npm run eval:sunaar --workspace apps/api",
     "eval:public": "npm run eval:public --workspace apps/api",
+    "real-customer:build": "npm run real-customer:build --workspace apps/api",
+    "eval:real-customer": "npm run eval:real-customer --workspace apps/api",
+    "eval:real-world": "npm run eval:real-world --workspace apps/api",
     "samples:public": "npm run samples:public --workspace apps/api"
   },
   "engines": {

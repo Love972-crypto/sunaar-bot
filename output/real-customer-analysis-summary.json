@@ -1,0 +1,28 @@
+{
+  "source_workbook": "C:\\Users\\lenovo\\OneDrive - anvatrix.org\\Sunaar The Jeweller\\Whatsapp-DM (Chat Bot)\\Whatsapp-DM (Chat Bot).xlsx",
+  "total_rows": 4533,
+  "sheets": {
+    "Whatsapp-DM (Chat Bot)": 3455,
+    "New Leads": 1078
+  },
+  "topic_counts": {
+    "repeated_greeting": 128,
+    "callback_urgency": 458,
+    "old_gold_exchange": 102,
+    "gold_rate_price": 1146,
+    "showroom_visit_location": 2499,
+    "kitty_scheme": 397,
+    "huid_hallmark_purity": 1178,
+    "diamond": 1331,
+    "design_images": 990,
+    "product_interest_gold": 975,
+    "complaint_escalation": 154,
+    "job_vacancy_hr": 87,
+    "wrong_number_code": 2,
+    "payment_gst": 73,
+    "app_technical_support": 398
+  },
+  "generated_patterns": 9,
+  "generated_eval_cases": 1000,
+  "pii_policy": "Customer names, phone numbers, CRM owners, and raw escalation notes are excluded from generated pattern/eval artifacts."
+}

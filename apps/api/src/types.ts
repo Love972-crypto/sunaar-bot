@@ -49,6 +49,10 @@ export interface RagAnswer {
   suggested_questions?: string[];
   lead_capture_required?: boolean;
   whatsapp_handoff_available?: boolean;
+  callback_requested?: boolean;
+  escalation_required?: boolean;
+  needs_city_or_pincode?: boolean;
+  frustration_detected?: boolean;
   background_activity?: BackgroundActivity;
 }
 

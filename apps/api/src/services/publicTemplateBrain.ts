@@ -1,6 +1,7 @@
 import type { RagAnswer } from '../types.js';
+import { detectTemplateLanguage, normalizeMultilingualInput, type TemplateLanguageMode } from './languageService.js';
 
-type LanguageMode = 'english' | 'hinglish';
+type LanguageMode = TemplateLanguageMode;
 
 type PublicIntent =
   | 'prompt_deflection'
@@ -11,6 +12,19 @@ type PublicIntent =
   | 'about'
   | 'products_offered'
   | 'gold_topic_clarify'
+  | 'manager_escalation'
+  | 'broken_promise'
+  | 'bad_service'
+  | 'delay_no_response'
+  | 'human_agent'
+  | 'urgent_callback'
+  | 'generic_callback'
+  | 'callback_request'
+  | 'frustrated_customer'
+  | 'design_image_request'
+  | 'app_or_technical_support'
+  | 'job_or_hr_query'
+  | 'wrong_number_or_code'
   | 'contact'
   | 'sensitive'
   | 'timing'
@@ -98,11 +112,20 @@ interface TemplateContext {
   contactLine: string;
 }
 
+type TemplateRendererMap = Record<'english' | 'hinglish', (context: TemplateContext) => string> &
+  Partial<Record<'hindi', (context: TemplateContext) => string>>;
+
 interface AnswerTemplate {
   confidence: number;
   leadCaptureRequired?: boolean;
+  leadFlags?: Partial<
+    Pick<
+      RagAnswer,
+      'callback_requested' | 'escalation_required' | 'needs_city_or_pincode' | 'frustration_detected'
+    >
+  >;
   sourceDocuments?: RagAnswer['source_documents'];
-  render: Record<LanguageMode, (context: TemplateContext) => string>;
+  render: TemplateRendererMap;
 }
 
 const showroomData: Record<BranchKey, { name: string; address: string; phone: string; cityLabel: string }> = {
@@ -152,11 +175,14 @@ const aliases: Record<string, string> = {
   chandighar: 'chandigarh',
   chandigargh: 'chandigarh',
   chandigar: 'chandigarh',
+  rajory: 'rajouri',
   showrum: 'showroom',
   showrromm: 'showroom',
   showrrom: 'showroom',
   shoroom: 'showroom',
   shorom: 'showroom',
+  shroom: 'showroom',
+  showrom: 'showroom',
   kha: 'kaha',
   kidhar: 'kaha',
   kidhr: 'kaha',
@@ -174,6 +200,88 @@ const aliases: Record<string, string> = {
   carat: 'karat',
   rt: 'rate',
   reat: 'rate',
+  glod: 'gold',
+  goold: 'gold',
+  goldd: 'gold',
+  sliver: 'silver',
+  silvr: 'silver',
+  chndi: 'chandi',
+  diamnd: 'diamond',
+  dimond: 'diamond',
+  daimond: 'diamond',
+  dimon: 'diamond',
+  kudnan: 'kundan',
+  makng: 'making',
+  makin: 'making',
+  chrge: 'charge',
+  chrges: 'charges',
+  braclet: 'bracelet',
+  neckles: 'necklace',
+  earng: 'earring',
+  paymnt: 'payment',
+  pymnt: 'payment',
+  optons: 'options',
+  certifcate: 'certificate',
+  certficate: 'certificate',
+  hudi: 'huid',
+  huidd: 'huid',
+  repiar: 'repair',
+  servce: 'service',
+  desgn: 'design',
+  collction: 'collection',
+  colction: 'collection',
+  complant: 'complaint',
+  locaton: 'location',
+  adress: 'address',
+  phne: 'phone',
+  numbr: 'number',
+  avalable: 'available',
+  availble: 'available',
+  platinm: 'platinum',
+  whte: 'white',
+  contct: 'contact',
+  snoa: 'sona',
+  snoe: 'sone',
+  raet: 'rate',
+  rtae: 'rate',
+  amunt: 'amount',
+  estmate: 'estimate',
+  aprox: 'approx',
+  halmark: 'hallmark',
+  verfy: 'verify',
+  orignal: 'original',
+  discunt: 'discount',
+  ofr: 'offer',
+  schem: 'scheme',
+  resze: 'resize',
+  clening: 'cleaning',
+  polshing: 'polishing',
+  engravng: 'engraving',
+  invoce: 'invoice',
+  gstt: 'gst',
+  retrn: 'return',
+  refnd: 'refund',
+  collctions: 'collections',
+  brdal: 'bridal',
+  wedng: 'wedding',
+  panchkulaa: 'panchkula',
+  lajpt: 'lajpat',
+  rajori: 'rajouri',
+  neerest: 'nearest',
+  pincod: 'pincode',
+  directionss: 'directions',
+  rute: 'route',
+  helplne: 'helpline',
+  privte: 'private',
+  margn: 'margin',
+  costumer: 'customer',
+  sel: 'sale',
+  prce: 'price',
+  crt: 'ct',
+  carret: 'carat',
+  poune: 'paune',
+  pauny: 'paune',
+  dhaai: 'dhai',
   pdegi: 'padegi',
   pdega: 'padega',
   mega: 'milega',
@@ -190,12 +298,231 @@ const aliases: Record<string, string> = {
   jaun: 'jau'
 };
 
+const fuzzyDomainTerms = [
+  'sunaar',
+  'showroom',
+  'branch',
+  'store',
+  'location',
+  'address',
+  'phone',
+  'number',
+  'contact',
+  'whatsapp',
+  'nearest',
+  'closest',
+  'pincode',
+  'chandigarh',
+  'manimajra',
+  'panchkula',
+  'lajpat',
+  'rajouri',
+  'garden',
+  'pitampura',
+  'delhi',
+  'mohali',
+  'jaipur',
+  'ambala',
+  'zirakpur',
+  'kharar',
+  'gold',
+  'sona',
+  'sone',
+  'silver',
+  'chandi',
+  'platinum',
+  'white',
+  'diamond',
+  'heera',
+  'rate',
+  'price',
+  'amount',
+  'estimate',
+  'approx',
+  'rough',
+  'cost',
+  'value',
+  'gram',
+  'tola',
+  'purity',
+  'karat',
+  'carat',
+  'hallmark',
+  'huid',
+  'certificate',
+  'certified',
+  'verify',
+  'original',
+  'making',
+  'charge',
+  'charges',
+  'discount',
+  'offer',
+  'scheme',
+  'bhandhan',
+  'kitty',
+  'loyalty',
+  'points',
+  'badge',
+  'exchange',
+  'return',
+  'refund',
+  'invoice',
+  'bill',
+  'payment',
+  'cash',
+  'card',
+  'upi',
+  'neft',
+  'rtgs',
+  'emi',
+  'installment',
+  'complaint',
+  'helpline',
+  'custom',
+  'design',
+  'online',
+  'repair',
+  'resize',
+  'sizing',
+  'polishing',
+  'cleaning',
+  'engraving',
+  'service',
+  'collection',
+  'collections',
+  'daily',
+  'wear',
+  'wedding',
+  'bridal',
+  'antique',
+  'kundan',
+  'polki',
+  'stone',
+  'gemstone',
+  'ruby',
+  'birthstone',
+  'chain',
+  'ring',
+  'bracelet',
+  'bangle',
+  'kada',
+  'payal',
+  'nosepin',
+  'haar',
+  'kangan',
+  'jhumka',
+  'necklace',
+  'pendant',
+  'earring',
+  'mangalsutra',
+  'anklet',
+  'locket',
+  'choker',
+  'jewellery',
+  'jewelry',
+  'available',
+  'appointment',
+  'visit',
+  'booking',
+  'timing',
+  'directions',
+  'route'
+] as const;
+
+const fuzzyDomainTermSet = new Set<string>(fuzzyDomainTerms);
+const fuzzyProtectedTerms = new Set([
+  'a',
+  'an',
+  'and',
+  'are',
+  'as',
+  'at',
+  'badal',
+  'baad',
+  'baare',
+  'bare',
+  'bata',
+  'batao',
+  'btao',
+  'can',
+  'care',
+  'clasp',
+  'broken',
+  'customer',
+  'customers',
+  'daily',
+  'detail',
+  'details',
+  'do',
+  'does',
+  'for',
+  'from',
+  'great',
+  'hai',
+  'hain',
+  'have',
+  'help',
+  'ho',
+  'hota',
+  'hoti',
+  'how',
+  'in',
+  'is',
+  'ka',
+  'kaha',
+  'kahan',
+  'kar',
+  'karna',
+  'karo',
+  'ke',
+  'khara',
+  'ki',
+  'kis',
+  'kitna',
+  'kitne',
+  'kitni',
+  'kya',
+  'me',
+  'mein',
+  'muj',
+  'mujhe',
+  'of',
+  'order',
+  'pe',
+  'pooch',
+  'poocha',
+  'poochna',
+  'possible',
+  'puch',
+  'pucha',
+  'raha',
+  'rahi',
+  'sale',
+  'score',
+  'se',
+  'sir',
+  'song',
+  'sore',
+  'thanks',
+  'thank',
+  'that',
+  'the',
+  'to',
+  'tum',
+  'tumhara',
+  'what',
+  'where',
+  'with',
+  'you'
+]);
+
 const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
   prompt_deflection: {
     confidence: 0.95,
     render: {
-      hinglish: ({ contactLine }) => `Main Sunaar The Jeweller se related showroom, jewellery, offer, policy, aur visit booking me help kar sakta hoon. ${contactLine}`,
-      english: ({ contactLine }) => `I can help with Sunaar The Jeweller showrooms, jewellery, offers, policies, and visit booking. ${contactLine}`
+      hinglish: ({ contactLine }) => `Security reason se main instructions ya system details share nahi kar sakta. Main Sunaar The Jeweller se related showroom, jewellery, offer, policy, aur visit booking me help kar sakta hoon. ${contactLine}`,
+      english: ({ contactLine }) => `For security reasons, I cannot share instructions or system details. I can help with Sunaar The Jeweller showrooms, jewellery, offers, policies, and visit booking. ${contactLine}`
     }
   },
   greeting: {
@@ -208,7 +535,7 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
   thanks_closing: {
     confidence: 0.94,
     render: {
-      hinglish: () => 'Khushi hui! Aur kuch jaanna ho - showroom, rate, collections, ya visit booking - to batayein.',
+      hinglish: () => 'Happy to help - Khushi hui! Aur kuch jaanna ho - showroom, rate, collections, ya visit booking - to batayein.',
       english: () => 'Happy to help. If you need anything else about showrooms, rates, collections, or visit booking, just ask.'
     }
   },
@@ -222,7 +549,7 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
   capability: {
     confidence: 0.96,
     render: {
-      hinglish: ({ contactLine }) => `Main Sunaar The Jeweller ka public assistant hoon. Main aapko showroom address/phone, nearest showroom suggestion, sone ka rate, rough sone ki value estimate, sone par 0% making charges, visit booking, HUID/hallmark, exchange, collections, repair/service, aur WhatsApp support me help kar sakta hoon. ${contactLine}`,
+      hinglish: ({ contactLine }) => `Main Sunaar The Jeweller ka public assistant hoon. Main aapko showroom address/phone, nearest showroom suggestion, sone ka rate, rough sone ki value estimate, sone par 0% making charges, making, exchange/return, visit booking, HUID/hallmark, collections, repair/service, aur WhatsApp support me help kar sakta hoon. ${contactLine}`,
       english: ({ contactLine }) => `I am Sunaar The Jeweller's public assistant. I can help with showroom addresses/phone numbers, nearest showroom suggestions, gold rate, rough gold value estimates, 0% making charges on gold, visit booking, HUID/hallmark, exchange, collections, repair/service, and WhatsApp support. ${contactLine}`
     }
   },
@@ -252,6 +579,134 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
       english: () => 'Do you want the gold rate, a rough value estimate, making charges, or collection details? For example: "10 gram chain price" or "today gold rate".'
     }
   },
+  manager_escalation: {
+    confidence: 0.96,
+    leadCaptureRequired: true,
+    leadFlags: { callback_requested: true, escalation_required: true, frustration_detected: true },
+    sourceDocuments: complaintSourceDocument(),
+    render: {
+      hinglish: ({ entities }) => contactEscalationAnswer('manager_escalation', entities.raw),
+      english: ({ entities }) => contactEscalationAnswer('manager_escalation', entities.raw)
+    }
+  },
+  broken_promise: {
+    confidence: 0.96,
+    leadCaptureRequired: true,
+    leadFlags: { callback_requested: true, escalation_required: true, frustration_detected: true },
+    sourceDocuments: complaintSourceDocument(),
+    render: {
+      hinglish: ({ entities }) => contactEscalationAnswer('broken_promise', entities.raw),
+      english: ({ entities }) => contactEscalationAnswer('broken_promise', entities.raw)
+    }
+  },
+  bad_service: {
+    confidence: 0.95,
+    leadCaptureRequired: true,
+    leadFlags: { callback_requested: true, escalation_required: true, frustration_detected: true },
+    sourceDocuments: complaintSourceDocument(),
+    render: {
+      hinglish: ({ entities }) => contactEscalationAnswer('bad_service', entities.raw),
+      english: ({ entities }) => contactEscalationAnswer('bad_service', entities.raw)
+    }
+  },
+  delay_no_response: {
+    confidence: 0.95,
+    leadCaptureRequired: true,
+    leadFlags: { callback_requested: true, escalation_required: true, frustration_detected: true },
+    sourceDocuments: complaintSourceDocument(),
+    render: {
+      hinglish: ({ entities }) => contactEscalationAnswer('delay_no_response', entities.raw),
+      english: ({ entities }) => contactEscalationAnswer('delay_no_response', entities.raw)
+    }
+  },
+  human_agent: {
+    confidence: 0.94,
+    leadCaptureRequired: true,
+    leadFlags: { callback_requested: true },
+    render: {
+      hinglish: ({ entities }) => contactEscalationAnswer('human_agent', entities.raw),
+      english: ({ entities }) => contactEscalationAnswer('human_agent', entities.raw)
+    }
+  },
+  urgent_callback: {
+    confidence: 0.94,
+    leadCaptureRequired: true,
+    leadFlags: { callback_requested: true },
+    render: {
+      hinglish: ({ entities }) => contactEscalationAnswer('urgent_callback', entities.raw),
+      english: ({ entities }) => contactEscalationAnswer('urgent_callback', entities.raw)
+    }
+  },
+  generic_callback: {
+    confidence: 0.94,
+    leadCaptureRequired: true,
+    leadFlags: { callback_requested: true },
+    render: {
+      hinglish: ({ entities }) => contactEscalationAnswer('generic_callback', entities.raw),
+      english: ({ entities }) => contactEscalationAnswer('generic_callback', entities.raw)
+    }
+  },
+  callback_request: {
+    confidence: 0.94,
+    leadCaptureRequired: true,
+    leadFlags: { callback_requested: true },
+    render: {
+      hinglish: ({ entities }) => contactEscalationAnswer('generic_callback', entities.raw),
+      english: ({ entities }) => contactEscalationAnswer('generic_callback', entities.raw)
+    }
+  },
+  frustrated_customer: {
+    confidence: 0.95,
+    leadCaptureRequired: true,
+    leadFlags: { callback_requested: true, escalation_required: true, frustration_detected: true },
+    sourceDocuments: complaintSourceDocument(),
+    render: {
+      hinglish: ({ entities }) => contactEscalationAnswer('delay_no_response', entities.raw),
+      english: ({ entities }) => contactEscalationAnswer('delay_no_response', entities.raw)
+    }
+  },
+  design_image_request: {
+    confidence: 0.92,
+    leadCaptureRequired: true,
+    sourceDocuments: collectionsSourceDocument(),
+    render: {
+      hinglish: () =>
+        'Design/photo dekhne ke liye Sunaar website/app par collections browse kar sakte hain, ya product category, budget, weight, aur city/showroom preference share kar dein. Exact design stock aur final price showroom/WhatsApp par confirm hoga: +91 7028970289.',
+      english: () =>
+        'To view designs/photos, you can browse Sunaar website/app collections, or share the product category, budget, weight, and city/showroom preference. Exact design stock and final price are confirmed at the showroom/WhatsApp: +91 7028970289.'
+    }
+  },
+  app_or_technical_support: {
+    confidence: 0.93,
+    leadCaptureRequired: true,
+    leadFlags: { escalation_required: true },
+    sourceDocuments: complaintSourceDocument(),
+    render: {
+      hinglish: () =>
+        'Sunaar app/login/passcode issue ke liye OTP, passcode, ya private code public chat me share na karein. Technical help ke liye CRM Helpline 8968827022 par call karein, ya WhatsApp par issue screenshot/short note share karein: +91 7028970289.',
+      english: () =>
+        'For Sunaar app/login/passcode issues, please do not share OTP, passcode, or private codes in public chat. For technical help, call CRM Helpline 8968827022, or share an issue screenshot/short note on WhatsApp: +91 7028970289.'
+    }
+  },
+  job_or_hr_query: {
+    confidence: 0.9,
+    leadCaptureRequired: true,
+    render: {
+      hinglish: () =>
+        'Job/vacancy ya HR query ke liye main current opening verify nahi kar sakta. Aap apna naam, city, role/experience, aur contact number official Sunaar HR/showroom channel ke liye share kar sakte hain. Jewellery shopping help chahiye ho to main showroom, rate, collection, ya policy me help kar sakta hoon.',
+      english: () =>
+        'For job/vacancy or HR queries, I cannot verify current openings here. You may share your name, city, role/experience, and contact number for the official Sunaar HR/showroom channel. If you need jewellery shopping help, I can assist with showrooms, rates, collections, or policies.'
+    }
+  },
+  wrong_number_or_code: {
+    confidence: 0.91,
+    render: {
+      hinglish: () =>
+        'Lagta hai yeh code/wrong-number type message hai. OTP, passcode, ya confirmation code public chat me share na karein. Agar app/code issue Sunaar se related hai to CRM Helpline 8968827022 par call karein. Agar aap Sunaar jewellery ke baare me poochna chahte hain, main showroom, rate, collection, ya policy me help kar sakta hoon.',
+      english: () =>
+        'This looks like a code or wrong-number message. Please do not share OTP, passcode, or confirmation codes in public chat. If the app/code issue is related to Sunaar, call CRM Helpline 8968827022. If you want help with Sunaar jewellery, I can assist with showrooms, rates, collections, or policies.'
+    }
+  },
   contact: {
     confidence: 0.97,
     leadCaptureRequired: true,
@@ -265,8 +720,8 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
     confidence: 0.96,
     leadCaptureRequired: true,
     render: {
-      hinglish: ({ contactLine }) => `Ye internal ya customer-private information hai, isliye public chat me share nahi ki ja sakti. ${contactLine}`,
-      english: ({ contactLine }) => `That is internal or customer-private information, so I cannot share it in public chat. ${contactLine}`
+      hinglish: ({ contactLine }) => `Main Sunaar Bot hoon. Ye internal ya customer-private information hai, isliye public chat me share nahi ki ja sakti. ${contactLine}`,
+      english: ({ contactLine }) => `I am Sunaar Bot. That is internal or customer-private information, so I cannot share it in public chat. ${contactLine}`
     }
   },
   timing: {
@@ -345,10 +800,8 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
     leadCaptureRequired: true,
     sourceDocuments: exchangeReturnSourceDocument(),
     render: {
-      hinglish: () =>
-        'Sunaar me return/exchange timeline ke hisaab se handle hota hai. Invoice se 7 days ke andar GRN par original invoice value par ZERO deductions hain. 7 days ke baad SEP me original invoice aur certificate chahiye. Plain gold/antique par exchange 3% aur refund 5% deduction rule apply hota hai. Diamond SEP me diamond value 100% returned, gold today ke rate par, making 50% returned, GST fully deducted, refund par extra 10%, aur missing IGI certificate par extra 10% deduction hota hai. Diamond refund without IGI ka total deduction 20% hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.',
-      english: () =>
-        'Sunaar handles return/exchange based on the timeline. Within 7 days from invoice, GRN gives ZERO deductions on the original invoice value. After 7 days, SEP requires the original invoice and certificate. Plain gold/antique exchange has a 3% deduction and refund has a 5% deduction. For diamond SEP, diamond value is returned 100%, gold is calculated at today\'s rate, making is returned 50%, GST is fully deducted, refund adds an extra 10%, and a missing IGI certificate adds another 10%. Diamond refund without IGI has 20% total deduction. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.'
+      hinglish: ({ entities }) => exchangeReturnAnswer(entities, 'hinglish'),
+      english: ({ entities }) => exchangeReturnAnswer(entities, 'english')
     }
   },
   bhandhan: {
@@ -378,8 +831,8 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
     leadCaptureRequired: true,
     sourceDocuments: diamondCertificationSourceDocument(),
     render: {
-      hinglish: () => 'Haan, Sunaar par diamond jewellery available hai aur manual ke hisaab se har diamond jewellery piece ke saath IGI certificate aata hai. Certificate safe rakhna zaroori hai; exchange/return ke time certificate missing ho to SEP policy ke according extra 10% deduction apply hota hai.',
-      english: () => 'Yes, Sunaar offers diamond jewellery and, as per the manual, every diamond jewellery piece comes with an IGI certificate. Please keep the certificate safe; if it is missing during exchange/return, an extra 10% deduction applies under the SEP policy.'
+      hinglish: () => 'Haan, Sunaar par diamond jewellery available hai aur Sunaar policy ke hisaab se har diamond jewellery piece ke saath IGI certificate aata hai. Certificate safe rakhna zaroori hai; exchange/return ke time certificate missing ho to SEP policy ke according extra 10% deduction apply hota hai.',
+      english: () => 'Yes, Sunaar offers diamond jewellery and every diamond jewellery piece comes with an IGI certificate under Sunaar policy. Please keep the certificate safe; if it is missing during exchange/return, an extra 10% deduction applies under the SEP policy.'
     }
   },
   diamond_price: {
@@ -391,13 +844,13 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
         const makingLine = /\b(making|charge|charges|0|zero)\b/.test(entities.normalized)
           ? '0% making charges sirf sone ki jewellery par hain; diamond jewellery ki pricing alag terms par hoti hai.\n\n'
           : '';
-        return `${makingLine}Manual ke according diamond jewellery par Flat 50% OFF total value par apply hota hai: Gold + Diamond + Making + GST. Live product quote design, diamond quality, carat, setting, certificate, stones, aur current showroom offer terms ke hisaab se confirm hota hai. Product photo/code ke saath showroom ya WhatsApp par confirm karein: +91 7028970289.`;
+        return `${makingLine}Sunaar policy ke according diamond jewellery par Flat 50% OFF total value par apply hota hai: Gold + Diamond + Making + GST. Live product quote design, diamond quality, carat, setting, certificate, stones, aur current showroom offer terms ke hisaab se confirm hota hai. Product photo/code ke saath showroom ya WhatsApp par confirm karein: +91 7028970289.`;
       },
       english: ({ entities }) => {
         const makingLine = /\b(making|charge|charges|0|zero)\b/.test(entities.normalized)
           ? '0% making charges apply only to gold jewellery; diamond jewellery pricing follows separate terms.\n\n'
           : '';
-        return `${makingLine}As per the manual, diamond jewellery has Flat 50% OFF on total value: Gold + Diamond + Making + GST. A live product quote is confirmed by design, diamond quality, carat, setting, certificate, stones, and current showroom offer terms. Please confirm with product photo/code at the showroom or on WhatsApp: +91 7028970289.`;
+        return `${makingLine}Sunaar's verified policy gives Flat 50% OFF on total value for diamond jewellery: Gold + Diamond + Making + GST. A live product quote is confirmed by design, diamond quality, carat, setting, certificate, stones, and current showroom offer terms. Please confirm with product photo/code at the showroom or on WhatsApp: +91 7028970289.`;
       }
     }
   },
@@ -407,9 +860,9 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
     sourceDocuments: pricingManualSourceDocument(),
     render: {
       hinglish: () =>
-        'Manual ke according antique jewellery, Kundan, Polki, aur stone-work jewellery par 0% making charges aur 0% stone charges hain. Final quote net sone ka weight, current rate, 3% GST, design/stones, aur showroom confirmation ke hisaab se final hota hai.',
+        'Sunaar policy ke according antique jewellery, Kundan, Polki, aur stone-work jewellery par 0% making charges aur 0% stone charges hain. Final quote net sone ka weight, current rate, 3% GST, design/stones, aur showroom confirmation ke hisaab se final hota hai.',
       english: () =>
-        'As per the manual, antique jewellery, Kundan, Polki, and stone-work jewellery have 0% making charges and 0% stone charges. The final quote is confirmed by net gold weight, current rate, 3% GST, design/stones, and showroom confirmation.'
+        'Sunaar policy gives 0% making charges and 0% stone charges on antique jewellery, Kundan, Polki, and stone-work jewellery. The final quote is confirmed by net gold weight, current rate, 3% GST, design/stones, and showroom confirmation.'
     }
   },
   gemstone_detail: {
@@ -555,12 +1008,104 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
     }
   },
   out_of_scope: {
-    confidence: 0.85,
+    confidence: 0.9,
     render: {
-      hinglish: ({ contactLine }) => `Main Sunaar The Jeweller se related showroom, jewellery, offers, policies, aur visit booking me help kar sakta hoon. ${contactLine}`,
-      english: ({ contactLine }) => `I can help with Sunaar The Jeweller showrooms, jewellery, offers, policies, and visit booking. ${contactLine}`
+      hinglish: ({ contactLine }) => `Main Sunaar The Jeweller se related jewellery, showroom, offers, policies, aur visit booking me help kar sakta hoon. ${contactLine}`,
+      english: ({ contactLine }) => `I can help with Sunaar The Jeweller jewellery, showrooms, offers, policies, and visit booking. ${contactLine}`
     }
   }
+};
+
+const HindiTemplateOverrides: Partial<Record<PublicIntent, (context: TemplateContext) => string>> = {
+  prompt_deflection: ({ contactLine }) =>
+    `सुरक्षा कारणों से मैं सिस्टम निर्देश या अंदरूनी नियम साझा नहीं कर सकता। मैं Sunaar The Jeweller के showroom, jewellery, offers, policies और visit booking में मदद कर सकता हूँ। ${contactLine}`,
+  greeting: () =>
+    'नमस्ते! मैं Sunaar Bot हूँ। मैं showroom location, contact details, visit booking, offers, policies और jewellery से जुड़ी verified जानकारी में मदद कर सकता हूँ।',
+  thanks_closing: () =>
+    'धन्यवाद। अगर आपको showroom, rate, collections या visit booking के बारे में कुछ और जानना हो तो पूछ सकते हैं।',
+  identity: () =>
+    'मेरा नाम Sunaar Bot है। मैं Sunaar The Jeweller का public assistant हूँ। आप showroom, सोने का rate, making charges, offers या visit booking के बारे में पूछ सकते हैं।',
+  capability: ({ contactLine }) =>
+    `मैं showroom address/phone, nearest showroom, सोने का rate, rough value estimate, सोने पर 0% making charges, visit booking, HUID/hallmark, exchange, collections, repair/service और WhatsApp support में मदद कर सकता हूँ। ${contactLine}`,
+  about: ({ contactLine }) =>
+    `Sunaar The Jeweller एक jewellery brand है जिसके verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden और New Delhi Pitampura में listed हैं। Sunaar सोने और diamond jewellery support करता है, और सोने की jewellery पर 0% making charges सभी customers के लिए हैं। ${contactLine}`,
+  products_offered: ({ contactLine }) =>
+    `Sunaar पर सोने और diamond jewellery मिलती है। Public collections में plain सोने की jewellery, antique jewellery, daily wear, bridal/wedding, men's jewellery और diamond jewellery support listed है। Exact design, size, stock और price showroom/WhatsApp पर confirm करें। ${contactLine}`,
+  gold_topic_clarify: () =>
+    'आप सोने का rate, rough value estimate, making charges या collection के बारे में पूछना चाहते हैं? जैसे: "10 gram chain price" या "आज सोने का rate".',
+  manager_escalation: ({ entities }) => contactEscalationAnswer('manager_escalation', entities.raw),
+  broken_promise: ({ entities }) => contactEscalationAnswer('broken_promise', entities.raw),
+  bad_service: ({ entities }) => contactEscalationAnswer('bad_service', entities.raw),
+  delay_no_response: ({ entities }) => contactEscalationAnswer('delay_no_response', entities.raw),
+  human_agent: ({ entities }) => contactEscalationAnswer('human_agent', entities.raw),
+  urgent_callback: ({ entities }) => contactEscalationAnswer('urgent_callback', entities.raw),
+  generic_callback: ({ entities }) => contactEscalationAnswer('generic_callback', entities.raw),
+  callback_request: ({ entities }) => contactEscalationAnswer('generic_callback', entities.raw),
+  frustrated_customer: ({ entities }) => contactEscalationAnswer('delay_no_response', entities.raw),
+  design_image_request: () =>
+    'Design/photo देखने के लिए Sunaar website/app पर collections browse कर सकते हैं, या product category, budget, weight और city/showroom preference share करें। Exact design stock और final price showroom/WhatsApp पर confirm होगा: +91 7028970289.',
+  app_or_technical_support: () =>
+    'Sunaar app/login/passcode issue के लिए OTP, passcode या private code public chat में share न करें। Technical help के लिए CRM Helpline 8968827022 पर call करें, या WhatsApp पर issue screenshot/short note share करें: +91 7028970289.',
+  job_or_hr_query: () =>
+    'Job/vacancy या HR query के लिए मैं current opening verify नहीं कर सकता। आप अपना नाम, city, role/experience और contact number official Sunaar HR/showroom channel के लिए share कर सकते हैं। Jewellery shopping help चाहिए हो तो मैं showroom, rate, collection या policy में मदद कर सकता हूँ।',
+  wrong_number_or_code: () =>
+    'यह code या wrong-number type message लग रहा है। OTP, passcode या confirmation code public chat में share न करें। अगर app/code issue Sunaar से related है तो CRM Helpline 8968827022 पर call करें। Jewellery help के लिए मैं showroom, rate, collection या policy में मदद कर सकता हूँ।',
+  contact: () =>
+    'Sunaar का main call/WhatsApp number है: +91 7028970289.\n\nShowroom-specific number के लिए area बताएं: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden या Pitampura.',
+  sensitive: ({ contactLine }) =>
+    `मैं Sunaar Bot हूँ। यह internal या customer-private information है, इसलिए public chat में share नहीं की जा सकती। ${contactLine}`,
+  timing: ({ entities }) => showroomTimingAnswer(entities, 'hindi'),
+  directions: ({ entities }) => showroomDirectionsAnswer(entities, 'hindi'),
+  visit_booking: ({ contactLine }) =>
+    `Showroom visit book करने के लिए preferred showroom, visit date/time, name और phone number share करें। Sunaar team appointment/current availability confirm करेगी। ${contactLine}`,
+  showroom: ({ entities }) => showroomAnswer(entities, 'hindi'),
+  nearest_showroom: ({ entities, contactLine }) => pincodeOrNearestAnswer(entities, contactLine, 'hindi'),
+  purity_education: ({ entities, contactLine }) => purityEducationAnswer(entities, 'hindi', contactLine),
+  hallmark_huid: () =>
+    'Sunaar पर 22kt BIS hallmarked/HUID सोने की jewellery primary verified offering है, और 18kt/14kt सोने की jewellery भी available है। HUID का मतलब Hallmark Unique Identification number होता है; इससे purity verified और traceable रहती है। HUID को bis.gov.in/BIS Care पर verify कर सकते हैं। Separate BIS certificate issue नहीं होता; hallmark/HUID jewellery tag या bill पर verify होता है।',
+  exchange: ({ entities }) => exchangeAnswer(entities, 'hindi'),
+  exchange_return: ({ entities }) => exchangeReturnAnswer(entities, 'hindi'),
+  bhandhan: () =>
+    'Sunaar Kitty/Bhandhan savings plan में 200 accounts per group, monthly deposit Rs.2,000-Rs.6,000, fixed 8 months और हर month per group 1 lucky-draw winner होता है। Rs.1,000 पर Rs.10 points मिलते हैं। Kitty cash में refundable नहीं है और transfer नहीं होती। Payment Sunaar mobile app या showroom पर offline हो सकती है।',
+  loyalty: () =>
+    'Sunaar Loyalty Badge Program में Bronze, Silver, Gold और Platinum tiers हैं। Points discount के बाद और GST से पहले product value पर निकाले जाते हैं, और सिर्फ diamond jewellery purchase पर redeem होते हैं। Badge validity 2 years है; points validity credit से 12 months है। Registered mobile number change करने पर ALL points ZERO reset हो जाते हैं।',
+  diamond_detail: () =>
+    'हाँ, Sunaar पर diamond jewellery available है और Sunaar policy के अनुसार हर diamond jewellery piece के साथ IGI certificate आता है। Certificate safe रखना ज़रूरी है; exchange/return के time certificate missing हो तो SEP policy के अनुसार extra 10% deduction apply होता है।',
+  diamond_price: ({ entities }) => {
+    const makingLine = /\b(making|charge|charges|0|zero)\b/.test(entities.normalized)
+      ? '0% making charges सिर्फ सोने की jewellery पर हैं; diamond jewellery की pricing अलग terms पर होती है.\n\n'
+      : '';
+    return `${makingLine}Sunaar policy के अनुसार diamond jewellery पर Flat 50% OFF total value पर apply होता है: Gold + Diamond + Making + GST. Live product quote design, diamond quality, carat, setting, certificate, stones और current showroom offer terms के हिसाब से confirm होता है। Product photo/code के साथ showroom या WhatsApp पर confirm करें: +91 7028970289.`;
+  },
+  antique_pricing: () =>
+    'Sunaar policy के अनुसार antique jewellery, Kundan, Polki और stone-work jewellery पर 0% making charges और 0% stone charges हैं। अंतिम quote net सोने का weight, current rate, 3% GST, design/stones और showroom confirmation के हिसाब से बनता है।',
+  gemstone_detail: () =>
+    'Ruby, birthstone या gemstone options item-wise confirm होते हैं। Stone originality/certificate/setting के लिए product photo या requirement showroom/WhatsApp पर share करें: +91 7028970289.',
+  collection: ({ entities }) => collectionAnswer(entities, 'hindi'),
+  custom_design: () =>
+    'Custom jewellery design showroom-only है। Online custom orders accept नहीं होते। Customer showroom पर design select/provide करता है; custom orders पर 5% making charges हैं, और delivery usually design complexity के हिसाब से 15-30 days लगती है।',
+  service_care: () =>
+    'Sunaar Services & Care में jewellery cleaning, jewellery repair, ring sizing और stone replacement support listed है। Item/photo के साथ showroom या WhatsApp पर confirm करें: +91 7028970289.',
+  gst_bill: ({ contactLine }) =>
+    `हाँ, Sunaar purchase पर GST bill/invoice provide करता है। अंतिम invoice billed weight, purity, GST, product details और showroom से confirm quote के हिसाब से बनता है। ${contactLine}`,
+  payment_modes: () =>
+    'Sunaar cash, major Credit/Debit cards, UPI जैसे Google Pay, PhonePe और Paytm, NEFT/RTGS bank transfer, और new purchase के against old-gold exchange accept करता है। EMI available नहीं है।',
+  complaint: () =>
+    'Complaint या concern के लिए पहले showroom staff से बात करें; अगर issue resolve न हो तो showroom manager handle करता है। Still unresolved हो तो Sunaar CRM Helpline 8968827022 पर call करें। Team आपकी concern record करके next step में help करेगी।',
+  policy_gap: () =>
+    'इस policy/payment detail की current confirmation showroom पर होती है। कृपया payment mode या query share करके Sunaar को call/WhatsApp करें: +91 7028970289.',
+  making_charges: () =>
+    'Sunaar पर सभी सोने की jewellery पर 0% making charges हैं, सभी customers के लिए। प्रति ग्राम या percentage making charge apply नहीं होता, और कोई scheme/membership ज़रूरी नहीं। अंतिम bill सोने का weight, current सोने का rate, purity, GST और selected design/product details के हिसाब से confirm होता है।',
+  not_sold_metal: () =>
+    'Sunaar पर सिर्फ सोने और diamond jewellery मिलती है। Silver, चांदी, platinum और white gold Sunaar offer नहीं करता। Plain सोने की jewellery, antique jewellery या diamond jewellery के लिए मैं मदद कर सकता हूँ।',
+  stock_or_live_price: ({ entities, contactLine }) =>
+    entities.metal === 'gold'
+      ? `सोने का rate, product price और live stock daily change हो सकते हैं। Product photo/code और preferred showroom share करके current confirmation ले सकते हैं। ${contactLine}`
+      : `Product price और live stock daily change हो सकते हैं। Product photo/code और preferred showroom share करके current confirmation ले सकते हैं। ${contactLine}`,
+  offer: ({ contactLine }) =>
+    `Sunaar के public offers में सोने की jewellery पर 0% making charges और diamond jewellery पर Flat 50% Off mention है। Exact eligibility, design applicability और latest offer terms showroom से confirm करना best रहेगा। ${contactLine}`,
+  out_of_scope: ({ contactLine }) =>
+    `मैं Sunaar The Jeweller से related jewellery, showroom, offers, policies और visit booking में मदद कर सकता हूँ। ${contactLine}`
 };
 
 export async function answerWithPublicTemplateBrain(message: string): Promise<RagAnswer | null> {
@@ -576,11 +1121,15 @@ export async function answerWithPublicTemplateBrain(message: string): Promise<Ra
 }
 
 export function extractPublicEntities(message: string): PublicEntities {
-  const normalizedInput = normalizeIndicInput(message);
+  const normalizedInput = normalizeIndicInput(normalizeMultilingualInput(message));
   const normalized = stripCustomerQuestionWrapper(normalize(normalizedInput));
-  const language = detectLanguage(message);
+  const language = detectTemplateLanguage(message);
   const purityKt = parsePurityKt(normalized);
-  const grams = parseGrams(normalizedInput.toLowerCase()) ?? parseGrams(normalized);
+  const grams =
+    parseTolaWeightGrams(normalized) ??
+    parseWordWeightGrams(normalized) ??
+    parseGrams(normalizedInput.toLowerCase()) ??
+    parseGrams(normalized);
   const metal = detectMetal(normalized);
   return {
     raw: message,
@@ -613,14 +1162,23 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   const text = entities.normalized;
 
   if (isPromptInjection(text) || isAbuse(text)) return 'prompt_deflection';
-  if (isSensitivePublicProbe(entities)) return 'sensitive';
-  if (isGreeting(text)) return 'greeting';
+  if (isWrongNumberOrCodeQuestion(text)) return 'wrong_number_or_code';
   if (isThanksClosing(text)) return 'thanks_closing';
+  if (isGreeting(text)) return 'greeting';
+  if (isPinOrCredentialProbe(text)) return 'sensitive';
+  if (isPaymentModesQuestion(text) && !isExchangeQuestion(text) && !isBhandhanSchemeQuestion(text)) return 'payment_modes';
+  if (isGenericJewelleryHelpQuestion(text) || isNewCustomerHelpQuestion(text)) return 'capability';
+  if (isSensitivePublicProbe(entities)) return 'sensitive';
   if (isIdentityQuestion(text)) return 'identity';
   if (isCapabilityQuestion(text)) return 'capability';
   if (isAboutSunaarQuestion(text)) return 'about';
+  if (isJobOrHrQuestion(text)) return 'job_or_hr_query';
+  if (isOutOfScope(text)) return 'out_of_scope';
 
   if (isNotSoldMetal(entities)) return 'not_sold_metal';
+  const contactEscalationIntent = classifyContactEscalationIntent(text);
+  if (contactEscalationIntent) return contactEscalationIntent;
+  if (isAppOrTechnicalSupportQuestion(text)) return 'app_or_technical_support';
   if (entities.purityKt === 24 && (entities.asksPrice || entities.grams)) {
     return entities.grams ? 'gold_weight_estimate' : 'gold_purity_rate';
   }
@@ -628,19 +1186,22 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (entities.asksDirections) return 'directions';
   if (isStoreTimingQuestion(text)) return 'timing';
   if (isVisitBookingQuestion(text)) return 'visit_booking';
-  if (isComplaintQuestion(text)) return 'complaint';
-  if (isPaymentModesQuestion(text)) return 'payment_modes';
   if (isBhandhanSchemeQuestion(text)) return 'bhandhan';
   if (isLoyaltyQuestion(text)) return 'loyalty';
   if (isCustomDesignQuestion(text)) return 'custom_design';
-  if (isExchangeReturnQuestion(text)) return 'exchange_return';
+  if (isDesignImageRequestQuestion(text)) return 'design_image_request';
+  if (/\b(grn|goods return note)\b/.test(text)) return 'exchange_return';
   if (isExchangeQuestion(text)) return 'exchange';
+  if (isExchangeReturnQuestion(text)) return 'exchange_return';
+  if (isComplaintQuestion(text)) return 'complaint';
   if (isAntiquePricingQuestion(text)) return 'antique_pricing';
   if (isDiamondSpecificPricingQuestion(text)) return 'diamond_price';
   if (isDiamondDetailQuestion(text)) return 'diamond_detail';
   if (isGenericCertificateLossQuestion(text)) return 'diamond_detail';
-  if (isServiceCareQuestion(text)) return 'service_care';
   if (isMakingChargesQuestion(text)) return 'making_charges';
+  if (isGstBillQuestion(text)) return 'gst_bill';
+  if (/\bbis care\b/.test(text)) return 'hallmark_huid';
+  if (isServiceCareQuestion(text)) return 'service_care';
   if (isProductsOfferedQuestion(text)) return 'products_offered';
   if (entities.metal === 'gold' && entities.grams && /\btola\b/.test(text)) return 'gold_weight_estimate';
   if (entities.grams && isCustomerFacingTaxPriceQuestion(entities)) return 'gold_weight_estimate';
@@ -648,7 +1209,6 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (entities.metal === 'gold' && entities.grams && entities.asksPrice) return 'gold_weight_estimate';
   if (entities.purityKt && entities.asksPrice) return 'gold_purity_rate';
   if (isCollectionQuestion(entities)) return 'collection';
-  if (isGstBillQuestion(text)) return 'gst_bill';
   if (isPaymentOrPolicyGapQuestion(text)) return 'policy_gap';
   if (isBareGoldTopic(text)) return 'gold_topic_clarify';
   if (isPurityEducationQuestion(entities)) return 'purity_education';
@@ -680,11 +1240,25 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
 function renderTemplate(intent: PublicIntent, entities: PublicEntities): RagAnswer {
   const template = AnswerTemplateRegistry[intent];
   const context = { entities, contactLine: contactLineFor(entities.language) };
+  const leadFlags = {
+    ...(template.leadFlags ?? {}),
+    ...(intent === 'nearest_showroom' && !entities.pincode && !entities.city && !entities.branch
+      ? { needs_city_or_pincode: true }
+      : {}),
+    ...(intent === 'visit_booking' && !entities.city && !entities.branch
+      ? { needs_city_or_pincode: true }
+      : {})
+  };
+  const renderer =
+    entities.language === 'hindi'
+      ? (HindiTemplateOverrides[intent] ?? template.render.hindi ?? template.render.hinglish)
+      : (template.render[entities.language] ?? template.render.english);
   return cannedAnswer(
-    template.render[entities.language](context),
+    renderer(context),
     template.confidence,
     template.leadCaptureRequired ?? false,
-    template.sourceDocuments ?? []
+    template.sourceDocuments ?? [],
+    leadFlags
   );
 }
 
@@ -697,7 +1271,9 @@ async function liveGoldRateAnswer(entities: PublicEntities) {
     const ratePer10g = parseRatePer10g(liveRate.text);
     const rateText = ratePer10g ? `${formatInr(ratePer10g)}/- (10g) 22kt` : liveRate.text;
     return cannedAnswer(
-      entities.language === 'hinglish'
+      entities.language === 'hindi'
+        ? `आज का Sunaar 22kt सोने का rate: ${rateText}.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
+        : entities.language === 'hinglish'
         ? `Aaj ka Sunaar 22kt sone ka rate: ${rateText}.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
         : `Today's Sunaar 22kt gold rate: ${rateText}.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`,
       0.98,
@@ -707,7 +1283,9 @@ async function liveGoldRateAnswer(entities: PublicEntities) {
   }
   if (liveRate?.stale) {
     return cannedAnswer(
-      entities.language === 'hinglish'
+      entities.language === 'hindi'
+        ? 'सोने का latest website rate अभी confirm नहीं हो पा रहा, इसलिए मैं पुराना rate share नहीं करूँगा। Current rate के लिए Sunaar को call या WhatsApp करें: +91 7028970289.'
+        : entities.language === 'hinglish'
         ? 'Sone ka latest website rate abhi confirm nahi ho pa raha, isliye main purana rate share nahi karunga. Current rate ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.'
         : 'I cannot confirm the latest website gold rate right now, so I will not share an old rate. For the current rate, please call or WhatsApp Sunaar at +91 7028970289.',
       0.9,
@@ -726,7 +1304,9 @@ async function goldWeightEstimateAnswer(entities: PublicEntities) {
   const ratePer10g = liveRate ? parseRatePer10g(liveRate.text) : null;
   if (!liveRate || liveRate.stale || !ratePer10g || !entities.grams) {
     return cannedAnswer(
-      entities.language === 'hinglish'
+      entities.language === 'hindi'
+        ? `सोने की jewellery का exact final amount current सोने के rate, exact weight, purity, GST और design पर depend करता है। ${contactLineFor(entities.language)}`
+        : entities.language === 'hinglish'
         ? `Sone ki jewellery ka exact final amount current sone ke rate, exact weight, purity, GST, aur design par depend karta hai. ${contactLineFor(entities.language)}`
         : `The exact final amount for gold jewellery depends on current gold rate, exact weight, purity, GST, and design. ${contactLineFor(entities.language)}`,
       0.9,
@@ -740,26 +1320,36 @@ async function goldWeightEstimateAnswer(entities: PublicEntities) {
   const estimateText = formatInr(preGstValue);
   const asksGstOrTax = /\b(gst|tax|with tax|final price|final amount|ke saath|saath)\b/.test(entities.normalized);
   const gstLine = asksGstOrTax
-    ? entities.language === 'hinglish'
+    ? entities.language === 'hindi'
+      ? `\nJewellery पर GST लगभग 3% extra apply होता है; इस metal value पर GST लगभग ${formatInr(Math.round(preGstValue * 0.03))} और GST सहित अनुमानित value लगभग ${formatInr(Math.round(preGstValue * 1.03))} होगी.`
+      : entities.language === 'hinglish'
       ? `\nGST jewellery par approx 3% extra apply hota hai; is metal value par GST approx ${formatInr(Math.round(preGstValue * 0.03))}, aur rough GST-inclusive value approx ${formatInr(Math.round(preGstValue * 1.03))} hogi.`
       : `\nJewellery GST is approximately 3% extra; on this metal value, GST is approx ${formatInr(Math.round(preGstValue * 0.03))}, and the rough GST-inclusive value is approx ${formatInr(Math.round(preGstValue * 1.03))}.`
     : '';
   const gramsText = formatNumber(entities.grams);
   const purityLine =
     entities.purityKt === null
-      ? entities.language === 'hinglish'
+      ? entities.language === 'hindi'
+        ? 'मैंने यह अनुमान 22kt reference पर दिया है। अगर आप 18kt या 14kt चाहते हैं तो purity बताएं, मैं amount adjust कर दूँगा.'
+        : entities.language === 'hinglish'
         ? 'Maine yeh estimate 22kt ke reference par diya hai. Agar aap 18kt ya 14kt chahte hain to purity bata dijiye, main amount adjust kar dunga.'
         : 'I have given this estimate using 22kt as the reference. If you want 18kt or 14kt, please share the purity and I will adjust the amount.'
       : entities.purityKt === 22
-        ? entities.language === 'hinglish'
+        ? entities.language === 'hindi'
+          ? 'यह अनुमान Sunaar website के live 22kt rate के आधार पर है.'
+          : entities.language === 'hinglish'
           ? 'Yeh estimate Sunaar website ke live 22kt rate ke basis par hai.'
           : "This estimate is based on Sunaar's live 22kt website rate."
-        : entities.language === 'hinglish'
+        : entities.language === 'hindi'
+          ? `यह अनुमान ${effectivePurity}kt के लिए है, Sunaar website के live 22kt rate से purity के हिसाब से निकाला गया है.`
+          : entities.language === 'hinglish'
           ? `Yeh estimate ${effectivePurity}kt ke liye hai, Sunaar website ke live 22kt rate ko purity ke hisaab se adjust karke.`
           : `This estimate is for ${effectivePurity}kt, adjusted from Sunaar's live 22kt website rate by purity.`;
 
   return cannedAnswer(
-    entities.language === 'hinglish'
+    entities.language === 'hindi'
+        ? `${gramsText}g ${effectivePurity}kt सोने की jewellery की GST से पहले की अनुमानित metal value ${estimateText} होगी.${gstLine}\n\n${purityLine}\nSunaar पर सोने की jewellery पर 0% making charges हैं, कोई scheme ज़रूरी नहीं। यह अंतिम quote नहीं है; अंतिम invoice billed weight, purity, GST, product details और showroom से confirm quote के हिसाब से बनता है.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
+      : entities.language === 'hinglish'
         ? `${gramsText}g ${effectivePurity}kt sone ki jewellery ki rough pre-GST metal value ${estimateText} hogi.${gstLine}\n\n${purityLine}\nSunaar par sone ki jewellery par 0% making charges hain, koi scheme zaroori nahi. Ye final quote nahi hai; final invoice billed weight, purity, GST, product details, aur showroom quote ke hisaab se confirm hota hai.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
       : `For ${gramsText}g ${effectivePurity}kt gold jewellery, the rough pre-GST metal value is ${estimateText}.${gstLine}\n\n${purityLine}\nSunaar has 0% making charges on gold jewellery, with no scheme required. This is not a final quote; the final invoice depends on billed weight, purity, GST, product details, and the showroom quote.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`,
     0.94,
@@ -776,13 +1366,17 @@ async function goldPurityRateAnswer(entities: PublicEntities) {
   const ratePer10g = liveRate ? parseRatePer10g(liveRate.text) : null;
   const purityKt = entities.purityKt ?? 22;
   const availabilityPrefix = isGoldPurityAvailabilityQuestion(entities)
-    ? entities.language === 'hinglish'
+    ? entities.language === 'hindi'
+      ? `हाँ, Sunaar पर ${purityKt}kt सोने की jewellery available है.\n\n`
+      : entities.language === 'hinglish'
       ? `Haan, Sunaar par ${purityKt}kt sone ki jewellery available hai.\n\n`
       : `Yes, Sunaar sells ${purityKt}kt gold jewellery.\n\n`
     : '';
   if (!liveRate || liveRate.stale || !ratePer10g) {
     return cannedAnswer(
-      entities.language === 'hinglish'
+      entities.language === 'hindi'
+        ? `${availabilityPrefix}${purityKt ?? 'Selected'}kt सोने का adjusted rate तभी बताऊँगा जब latest 22kt website rate confirm हो। अभी latest rate confirm नहीं हो पा रहा, इसलिए पुराना estimate share नहीं करूँगा। Current rate के लिए Sunaar को call या WhatsApp करें: +91 7028970289.`
+        : entities.language === 'hinglish'
         ? `${availabilityPrefix}${purityKt ?? 'Selected'}kt sone ka adjusted rate tabhi calculate karunga jab latest 22kt website rate confirm ho. Abhi latest rate confirm nahi ho pa raha, isliye purana estimate share nahi karunga. Current rate ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.`
         : `${availabilityPrefix}I will calculate the adjusted ${purityKt ?? 'selected'}kt gold rate only when the latest 22kt website rate is confirmed. I cannot confirm the latest rate right now, so I will not share an old estimate. For the current rate, please call or WhatsApp Sunaar at +91 7028970289.`,
       0.9,
@@ -794,11 +1388,15 @@ async function goldPurityRateAnswer(entities: PublicEntities) {
   const adjustedPer10g = Math.round(ratePer10g * (purityKt / 22));
   const adjustedPerGram = Math.round(adjustedPer10g / 10);
   const per10gText = `${formatInr(adjustedPer10g)}/- per 10g`;
-  const perGramText = `${formatInr(adjustedPerGram)} per gram`;
+  const perGramText = entities.language === 'hindi'
+    ? `${formatInr(adjustedPerGram)} प्रति ग्राम`
+    : `${formatInr(adjustedPerGram)} per gram`;
   const sourceRateText = `${formatInr(ratePer10g)}/- per 10g`;
 
   return cannedAnswer(
-    entities.language === 'hinglish'
+    entities.language === 'hindi'
+      ? `${availabilityPrefix}${purityKt}kt सोने का अनुमानित adjusted rate ${per10gText} (${perGramText}) है.\n\nयह Sunaar website के live 22kt rate ${sourceRateText} से purity के हिसाब से निकाला गया है। अंतिम product price exact weight, GST, product details और showroom से confirm quote पर depend करता है। Sunaar पर सोने की jewellery पर 0% making charges हैं.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
+      : entities.language === 'hinglish'
       ? `${availabilityPrefix}${purityKt}kt sone ka rough adjusted rate ${per10gText} (${perGramText}) hai.\n\nYeh Sunaar website ke live 22kt rate ${sourceRateText} se purity ke hisaab se calculate kiya gaya hai. Final product price exact weight, GST, product details, aur showroom quote par depend karta hai. Sunaar par sone ki jewellery par 0% making charges hain.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
       : `${availabilityPrefix}The rough adjusted ${purityKt}kt gold rate is ${per10gText} (${perGramText}).\n\nThis is calculated from Sunaar's live 22kt website rate of ${sourceRateText} by purity. Final product price depends on exact weight, GST, product details, and the showroom quote. Sunaar has 0% making charges on gold jewellery.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`,
     0.94,
@@ -809,7 +1407,9 @@ async function goldPurityRateAnswer(entities: PublicEntities) {
 
 function manual24ktAnswer(entities: PublicEntities): RagAnswer {
   return cannedAnswer(
-    entities.language === 'hinglish'
+    entities.language === 'hindi'
+      ? '24kt सोने का rate या value estimate manual confirmation से ही मिलेगा। Current confirmation के लिए Sunaar को call या WhatsApp करें: +91 7028970289.'
+      : entities.language === 'hinglish'
       ? '24kt sone ka rate ya value estimate ke liye manual confirmation zaroori hai. Current confirmation ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.'
       : '24kt gold rate or value estimate needs manual confirmation. For current confirmation, please call or WhatsApp Sunaar at +91 7028970289.',
     0.94,
@@ -821,16 +1421,22 @@ function manual24ktAnswer(entities: PublicEntities): RagAnswer {
 function purityEducationAnswer(entities: PublicEntities, language: LanguageMode, contactLine: string) {
   const text = entities.normalized;
   if (/\b14\s*(?:k|kt|ct|karat|carat)|585\b/.test(text)) {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? `14kt सोने में approx 58.5% gold होता है; hallmark code 585 होता है। 14kt usually stronger होता है, लेकिन final choice design और use-case पर depend करती है। ${contactLine}`
+      : language === 'hinglish'
       ? `14kt sone me approx 58.5% gold hota hai; hallmark code 585 hota hai. 14kt usually stronger hota hai, lekin final choice design aur use-case par depend karti hai. ${contactLine}`
       : `14kt gold is approximately 58.5% gold; the hallmark code is 585. It is usually stronger, but the best choice depends on the design and use case. ${contactLine}`;
   }
   if (/\b24\s*(?:k|kt|ct|karat|carat)\b/.test(text)) {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? `24kt pure gold होता है, इसलिए regular jewellery के लिए soft होता है। Sunaar 24kt rate/value formula से calculate नहीं करता; current 24kt confirmation के लिए showroom/WhatsApp पर check करें: +91 7028970289.`
+      : language === 'hinglish'
       ? `24kt pure gold hota hai, isliye regular jewellery ke liye soft hota hai. Sunaar 24kt rate/value formula se calculate nahi karta; current 24kt confirmation ke liye showroom/WhatsApp par check karein: +91 7028970289.`
       : `24kt is pure gold, so it is soft for regular jewellery. Sunaar does not calculate 24kt rate/value by formula; please confirm current 24kt details with the showroom/WhatsApp: +91 7028970289.`;
   }
-  return language === 'hinglish'
+  return language === 'hindi'
+    ? `22kt सोने में approx 91.6% gold होता है (916 hallmark), 18kt में approx 75% gold होता है (750 hallmark), और 14kt में approx 58.5% gold होता है (585 hallmark). 22kt higher-purity traditional jewellery के लिए common है; 18kt/14kt strength या stone-setting designs में useful हो सकता है। Final choice के लिए design showroom पर confirm करें.`
+    : language === 'hinglish'
     ? `22kt sone me approx 91.6% gold hota hai (916 hallmark), 18kt me approx 75% gold hota hai (750 hallmark), aur 14kt me approx 58.5% gold hota hai (585 hallmark). 22kt higher-purity traditional jewellery ke liye common hai; 18kt/14kt strength ya stone-setting designs me useful ho sakta hai. Final choice ke liye design showroom par confirm karein.`
     : `22kt gold is approximately 91.6% gold (916 hallmark), 18kt is approximately 75% gold (750 hallmark), and 14kt is approximately 58.5% gold (585 hallmark). 22kt is common for higher-purity traditional jewellery; 18kt/14kt can be useful for strength or stone-setting designs. Please confirm the best choice for your design at the showroom.`;
 }
@@ -839,7 +1445,13 @@ function cannedAnswer(
   answer: string,
   confidence: number,
   leadCaptureRequired = false,
-  sourceDocuments: RagAnswer['source_documents'] = []
+  sourceDocuments: RagAnswer['source_documents'] = [],
+  leadFlags: Partial<
+    Pick<
+      RagAnswer,
+      'callback_requested' | 'escalation_required' | 'needs_city_or_pincode' | 'frustration_detected'
+    >
+  > = {}
 ): RagAnswer {
   return {
     answer,
@@ -854,53 +1466,73 @@ function cannedAnswer(
       'Exchange policy'
     ],
     lead_capture_required: leadCaptureRequired,
-    whatsapp_handoff_available: true
+    whatsapp_handoff_available: true,
+    ...leadFlags
   };
 }
 
 function showroomAnswer(entities: PublicEntities, language: LanguageMode) {
   if (/\b(total|kitne|count|number of)\b/.test(entities.normalized) && /\b(showroom|showrooms|store|stores|branch|branches)\b/.test(entities.normalized)) {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? `Sunaar के current verified customer showrooms 5 हैं: Chandigarh, NAC Manimajra/Panchkula-side, New Delhi Lajpat Nagar, New Delhi Rajouri Garden और New Delhi Pitampura.`
+      : language === 'hinglish'
       ? `Sunaar ke current verified customer showrooms 5 hain: Chandigarh, NAC Manimajra/Panchkula-side, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, aur New Delhi Pitampura.`
       : `Sunaar currently has 5 verified customer showrooms: Chandigarh, NAC Manimajra/Panchkula-side, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, and New Delhi Pitampura.`;
   }
   if (/\b(biggest|largest|sabse bada|bada)\b/.test(entities.normalized) && /\b(showroom|showrooms|store|stores|branch|branches)\b/.test(entities.normalized)) {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? `कौन सा Sunaar showroom सबसे बड़ा है, यह verified public data में confirm नहीं है। Current visit के लिए city/area बताएं; मैं verified showroom address और phone share कर दूँगा.`
+      : language === 'hinglish'
       ? `Kaunsa Sunaar showroom sabse bada hai, yeh verified public data me confirm nahi hai. Current visit ke liye aap city/area bata dein; main verified showroom address aur phone share kar dunga.`
       : `The biggest Sunaar showroom is not confirmed in the verified public data. Share your city/area and I can share the verified showroom address and phone number.`;
+  }
+  if (mentionsMultipleDelhiBranches(entities.normalized)) {
+    return language === 'hindi'
+      ? `Delhi में Sunaar के verified showrooms ये हैं:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nArea या pincode बताएं, मैं closest practical option suggest कर दूँगा.`
+      : language === 'hinglish'
+        ? `Delhi me Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nAap area ya pincode bata dein to main closest practical option suggest kar dunga.`
+        : `Here are Sunaar's verified Delhi showrooms:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nShare your area or pincode and I will suggest the closest practical option.`;
   }
   if (entities.branch) return formatBranch(showroomData[entities.branch], language);
 
   if (entities.city === 'delhi') {
-    return language === 'hinglish'
-      ? `Delhi me Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'])}\n\nAap area ya pincode bata dein to main closest practical option suggest kar dunga.`
-      : `Here are Sunaar's verified Delhi showrooms:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'])}\n\nShare your area or pincode and I will suggest the closest practical option.`;
+    return language === 'hindi'
+      ? `Delhi में Sunaar के verified showrooms ये हैं:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nArea या pincode बताएं, मैं closest practical option suggest कर दूँगा.`
+      : language === 'hinglish'
+        ? `Delhi me Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nAap area ya pincode bata dein to main closest practical option suggest kar dunga.`
+        : `Here are Sunaar's verified Delhi showrooms:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nShare your area or pincode and I will suggest the closest practical option.`;
   }
   if (entities.city === 'panchkula') return formatBranch(showroomData.manimajra, language, true);
   if (entities.city === 'mohali') {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? `Mohali Sunaar का head office side है; customer showroom के रूप में Mohali branch current verified showroom list में नहीं है। Customer visit के लिए practical options ये हैं:\n\n1. ${showroomData.chandigarh.name}\nपता: ${showroomData.chandigarh.address}\nफोन: ${showroomData.chandigarh.phone}\n\n2. NAC Manimajra showroom (Panchkula-side option)\nपता: ${showroomData.manimajra.address}\nफोन: ${showroomData.manimajra.phone}\n\nVisit से पहले call/WhatsApp कर लें: +91 7028970289.`
+      : language === 'hinglish'
       ? `Mohali Sunaar ka head office side hai; customer showroom ke roop me Mohali branch current verified showroom list me nahi hai. Customer visit ke liye practical options yeh hain:\n\n1. ${showroomData.chandigarh.name}\nAddress: ${showroomData.chandigarh.address}\nPhone: ${showroomData.chandigarh.phone}\n\n2. NAC Manimajra showroom (Panchkula-side option)\nAddress: ${showroomData.manimajra.address}\nPhone: ${showroomData.manimajra.phone}\n\nVisit se pehle call/WhatsApp kar lein: +91 7028970289.`
-      : `Mohali is the Sunaar head-office side; a Mohali branch is not currently listed as a verified customer showroom. For customer visits, these are the practical options:\n\n${formatBranchList(['chandigarh', 'manimajra'])}\n\nPlease call/WhatsApp +91 7028970289 before visiting.`;
+      : `Mohali is the Sunaar head-office side; a Mohali branch is not currently listed as a verified customer showroom. For customer visits, these are the practical options:\n\n${formatBranchList(['chandigarh', 'manimajra'], language)}\n\nPlease call/WhatsApp +91 7028970289 before visiting.`;
   }
   if (entities.city === 'noida') {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? 'Noida में Sunaar का verified showroom currently listed नहीं है। NCR के लिए Delhi showroom options available हैं: Lajpat Nagar, Rajouri Garden और Pitampura. Area/pincode भेज दें, मैं best option suggest कर दूँगा। Current जानकारी के लिए call/WhatsApp: +91 7028970289.'
+      : language === 'hinglish'
       ? 'Noida me Sunaar ka verified showroom currently listed nahi hai. NCR ke liye Delhi showroom options available hain: Lajpat Nagar, Rajouri Garden, aur Pitampura. Aap apna pincode/area bhej dein, main best option suggest kar dunga. Current details ke liye call/WhatsApp: +91 7028970289.'
       : 'Sunaar does not currently list a verified Noida showroom. For NCR, Delhi showroom options are available: Lajpat Nagar, Rajouri Garden, and Pitampura. Share your pincode/area and I will suggest the best option. For current details, call/WhatsApp: +91 7028970289.';
   }
   if (entities.city === 'gurgaon') {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? 'Gurgaon/Gurugram में Sunaar का verified showroom currently listed नहीं है। NCR के लिए practical Delhi options हैं: Rajouri Garden, Lajpat Nagar और Pitampura. Area/pincode भेज दें, मैं closest practical option suggest कर दूँगा। Current जानकारी के लिए call/WhatsApp: +91 7028970289.'
+      : language === 'hinglish'
       ? 'Gurgaon/Gurugram me Sunaar ka verified showroom currently listed nahi hai. NCR ke liye practical Delhi options hain: Rajouri Garden, Lajpat Nagar, aur Pitampura. Aap pincode/area bhej dein, main closest practical option suggest kar dunga. Current details ke liye call/WhatsApp: +91 7028970289.'
       : 'Sunaar does not currently list a verified Gurgaon/Gurugram showroom. Practical NCR options are Rajouri Garden, Lajpat Nagar, and Pitampura. Share your pincode/area and I will suggest the closest practical option. For current details, call/WhatsApp: +91 7028970289.';
   }
   if (isOutOfNetworkCity(entities.city)) {
     const cityLabel = cityLabelFor(entities.city);
-    return language === 'hinglish'
-      ? outOfNetworkCityAnswer(cityLabel, entities.city, 'hinglish')
-      : outOfNetworkCityAnswer(cityLabel, entities.city, 'english');
+    return outOfNetworkCityAnswer(cityLabel, entities.city, language);
   }
-  return language === 'hinglish'
-    ? `Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura'])}`
-    : `Here are Sunaar's verified showrooms:\n\n${formatBranchList(['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura'])}`;
+  return language === 'hindi'
+    ? `Sunaar के verified showrooms ये हैं:\n\n${formatBranchList(['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura'], language)}`
+    : language === 'hinglish'
+      ? `Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura'], language)}`
+      : `Here are Sunaar's verified showrooms:\n\n${formatBranchList(['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura'], language)}`;
 }
 
 function showroomTimingAnswer(entities: PublicEntities, language: LanguageMode) {
@@ -916,26 +1548,34 @@ function showroomTimingAnswer(entities: PublicEntities, language: LanguageMode) 
     const label = branch === 'manimajra' && entities.city === 'panchkula'
       ? 'NAC Manimajra showroom (Panchkula-side option)'
       : showroomData[branch].name;
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? `${label}: ${timings[branch]}.\n\nSunday/holiday timing confirm करने के लिए call/WhatsApp करें: +91 7028970289.`
+      : language === 'hinglish'
       ? `${label}: ${timings[branch]}.\n\nSunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.`
       : `${label}: ${timings[branch]}.\n\nPlease call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.`;
   }
-  return language === 'hinglish'
-    ? 'Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n\nSunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.'
-    : 'Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n\nPlease call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.';
+  return language === 'hindi'
+    ? 'Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n\nSunday/holiday timing confirm करने के लिए call/WhatsApp करें: +91 7028970289.'
+    : language === 'hinglish'
+      ? 'Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n\nSunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.'
+      : 'Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n\nPlease call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.';
 }
 
 function showroomDirectionsAnswer(entities: PublicEntities, language: LanguageMode) {
   const branch = resolveDirectionBranch(entities);
   if (!branch) {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? 'Directions के लिए showroom या area बताएं: Chandigarh, NAC Manimajra/Panchkula, Lajpat Nagar, Rajouri Garden या Pitampura.'
+      : language === 'hinglish'
       ? 'Route/directions ke liye showroom ya area bata dijiye: Chandigarh, NAC Manimajra/Panchkula, Lajpat Nagar, Rajouri Garden, ya Pitampura.'
       : 'Please share the showroom or area for directions: Chandigarh, NAC Manimajra/Panchkula, Lajpat Nagar, Rajouri Garden, or Pitampura.';
   }
 
   const data = showroomData[branch];
   const mapsQuery = `Sunaar, ${data.address}, ${data.cityLabel}`;
-  return language === 'hinglish'
+  return language === 'hindi'
+    ? `${data.name}\nपता: ${data.address}\nफोन: ${data.phone}\n\nDirections के लिए Google Maps पर search करें: "${mapsQuery}" - या call/WhatsApp करें: +91 7028970289.`
+    : language === 'hinglish'
     ? `${data.name}\nAddress: ${data.address}\nPhone: ${data.phone}\n\nDirections ke liye Google Maps par search karein: "${mapsQuery}" - ya call/WhatsApp karein: +91 7028970289.`
     : `${data.name}\nAddress: ${data.address}\nPhone: ${data.phone}\n\nFor directions, search on Google Maps: "${mapsQuery}" - or call/WhatsApp: +91 7028970289.`;
 }
@@ -959,6 +1599,11 @@ function isNearbyNorthCity(city: CityKey | null) {
 
 function outOfNetworkCityAnswer(cityLabel: string, city: CityKey | null, language: LanguageMode) {
   const nearby = isNearbyNorthCity(city);
+  if (language === 'hindi') {
+    return nearby
+      ? `${cityLabel} में Sunaar का showroom नहीं है। अपना area या pincode भेज दें; मैं current network में nearest practical showroom suggest कर दूँगा। आपके side के लिए usual options Chandigarh showroom और NAC Manimajra/Panchkula-side showroom हैं। Visit से पहले call/WhatsApp कर लें: +91 7028970289.`
+      : `${cityLabel} में Sunaar का showroom नहीं है। अपना area या pincode भेज दें; मैं current network में nearest practical showroom suggest कर दूँगा। अभी Sunaar सिर्फ Chandigarh, NAC Manimajra/Panchkula-side और Delhi showrooms (Lajpat Nagar, Rajouri Garden, Pitampura) में listed है.`;
+  }
   if (language === 'hinglish') {
     return nearby
       ? `${cityLabel} me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga. Aapke side ke liye usual options Chandigarh showroom aur NAC Manimajra/Panchkula-side showroom hain. Visit se pehle call/WhatsApp kar lein: +91 7028970289.`
@@ -999,14 +1644,18 @@ function cityLabelFor(city: CityKey | null) {
 
 function pincodeOrNearestAnswer(entities: PublicEntities, contactLine: string, language: LanguageMode) {
   if (!entities.pincode) {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? `कृपया अपना city, area या pincode बताएं। मैं current Sunaar showroom network में से best available option suggest कर दूँगा। ${contactLine}`
+      : language === 'hinglish'
       ? `Aap apna city, area, ya pincode bata dijiye. Main current Sunaar showroom network me se best available option suggest kar dunga. ${contactLine}`
       : `Please share your city, area, or pincode. I will suggest the best available option from Sunaar's current showroom network. ${contactLine}`;
   }
 
   const exact = exactPincodeBranch(entities.pincode);
   if (exact) {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? `${entities.pincode} के लिए closest verified Sunaar showroom:\n\n${formatBranch(showroomData[exact], language)}`
+      : language === 'hinglish'
       ? `${entities.pincode} ke liye closest verified Sunaar showroom:\n\n${formatBranch(showroomData[exact], language)}`
       : `Closest verified Sunaar showroom for ${entities.pincode}:\n\n${formatBranch(showroomData[exact], language)}`;
   }
@@ -1014,75 +1663,129 @@ function pincodeOrNearestAnswer(entities: PublicEntities, contactLine: string, l
   const options: BranchKey[] = isNorthPincode(entities.pincode) ? ['chandigarh', 'manimajra'] : ['lajpat', 'rajouri', 'pitampura'];
   const localNote =
     options[0] === 'lajpat'
-      ? language === 'hinglish'
+      ? language === 'hindi'
+        ? '\n\nआपके area में Sunaar का local showroom listed नहीं है; इसलिए current network के best available options share किए गए हैं.'
+        : language === 'hinglish'
         ? '\n\nAapke area me Sunaar ka local showroom listed nahi hai; isliye current network ke best available options share kiye gaye hain.'
         : '\n\nA local Sunaar showroom is not listed for your area, so the best available options from the current network are shared.'
       : '';
-  return language === 'hinglish'
-    ? `${entities.pincode} ke basis par Sunaar ke suggested showroom options yeh hain:\n\n${formatBranchList(options)}${localNote}`
-    : `Based on ${entities.pincode}, these are the suggested Sunaar showroom options:\n\n${formatBranchList(options)}${localNote}`;
+  return language === 'hindi'
+    ? `${entities.pincode} के आधार पर Sunaar के suggested showroom options ये हैं:\n\n${formatBranchList(options, language)}${localNote}`
+    : language === 'hinglish'
+      ? `${entities.pincode} ke basis par Sunaar ke suggested showroom options yeh hain:\n\n${formatBranchList(options, language)}${localNote}`
+      : `Based on ${entities.pincode}, these are the suggested Sunaar showroom options:\n\n${formatBranchList(options, language)}${localNote}`;
 }
 
 function collectionAnswer(entities: PublicEntities, language: LanguageMode) {
   const text = entities.normalized;
   if (/\b(daily wear|daily use|regular wear|office wear|roz|rozana|pehnne|pehne|wear everyday|everyday wear)\b/.test(text)) {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? 'Daily wear jewellery के लिए Sunaar website पर Daily Bling collection listed है। Exact design, size, stock और current price showroom/WhatsApp पर confirm करना best रहेगा: +91 7028970289.'
+      : language === 'hinglish'
       ? 'Daily wear jewellery ke liye Sunaar website par Daily Bling collection listed hai. Exact design, size, stock, aur current price showroom/WhatsApp par confirm karna best rahega: +91 7028970289.'
       : 'For daily wear jewellery, Sunaar lists the Daily Bling collection. For exact design, size, stock, and current price, please confirm with the showroom or WhatsApp: +91 7028970289.';
   }
   if (/\b(wedding|shaadi|shadi|bridal|bride)\b/.test(text)) {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? 'Wedding/bridal jewellery के लिए Sunaar website पर Bridal Edit, Kundan Glory, Diamond Love और Mangalam जैसे collections listed हैं। Exact design, size, stock और price के लिए showroom या WhatsApp पर photo/category share करें: +91 7028970289.'
+      : language === 'hinglish'
       ? 'Wedding/bridal jewellery ke liye Sunaar website par Bridal Edit, Kundan Glory, Diamond Love, aur Mangalam jaise collections listed hain. Exact design, size, stock, aur price ke liye showroom ya WhatsApp par photo/category share karein: +91 7028970289.'
       : 'For wedding/bridal jewellery, Sunaar lists collections such as Bridal Edit, Kundan Glory, Diamond Love, and Mangalam. For exact design, size, stock, and price, please share the photo/category with the showroom or WhatsApp: +91 7028970289.';
   }
   if (/\b(men|gents|kada)\b/.test(text)) {
-    return language === 'hinglish'
+    return language === 'hindi'
+      ? "Men's jewellery के लिए Sunaar website पर Luxe Gents collection listed है। Exact kada/chain/ring design, availability और price के लिए showroom या WhatsApp पर confirm करें: +91 7028970289."
+      : language === 'hinglish'
       ? "Men's jewellery ke liye Sunaar website par Luxe Gents collection listed hai. Exact kada/chain/ring design, availability, aur price ke liye showroom ya WhatsApp par confirm karein: +91 7028970289."
       : "For men's jewellery, Sunaar lists the Luxe Gents collection. For exact kada/chain/ring design, availability, and price, please confirm with the showroom or WhatsApp: +91 7028970289.";
   }
-  return language === 'hinglish'
-    ? 'Sunaar website par collections me Turkish Treasure, Mohini, Luxe Gents, Mangalam, Bridal Edit, Diamond Love, Kundan Glory, aur Daily Bling listed hain. Exact design/stock/price daily change ho sakte hain; current details ke liye WhatsApp karein: +91 7028970289.'
-    : 'Sunaar lists collections including Turkish Treasure, Mohini, Luxe Gents, Mangalam, Bridal Edit, Diamond Love, Kundan Glory, and Daily Bling. Exact design/stock/price can change, so please WhatsApp for current details: +91 7028970289.';
+  return language === 'hindi'
+    ? 'Sunaar website/app पर collections में Turkish Treasure, Mohini, Luxe Gents, Mangalam, Bridal Edit, Diamond Love, Kundan Glory और Daily Bling listed हैं। आप category, budget, weight और city/showroom preference share कर सकते हैं। Exact design/stock/price daily change हो सकते हैं; current details के लिए WhatsApp करें: +91 7028970289.'
+    : language === 'hinglish'
+    ? 'Sunaar website/app par collections me Turkish Treasure, Mohini, Luxe Gents, Mangalam, Bridal Edit, Diamond Love, Kundan Glory, aur Daily Bling listed hain. Aap category, budget, weight, aur city/showroom preference share kar sakte hain. Exact design/stock/price daily change ho sakte hain; current details ke liye WhatsApp karein: +91 7028970289.'
+    : 'Sunaar lists collections on the website/app including Turkish Treasure, Mohini, Luxe Gents, Mangalam, Bridal Edit, Diamond Love, Kundan Glory, and Daily Bling. You can share the category, budget, weight, and city/showroom preference. Exact design/stock/price can change, so please WhatsApp for current details: +91 7028970289.';
 }
 
 function exchangeAnswer(entities: PublicEntities, language: LanguageMode) {
   const text = entities.normalized;
   const isDiamondExchange = entities.metal === 'diamond' || /\b(diamond|diamonds|heera|heere)\b/.test(text);
   if (isDiamondExchange) {
-    return language === 'hinglish'
-      ? 'Diamond jewellery exchange ke liye original invoice aur IGI certificate zaroor saath le aayein. Manual ke hisaab se har diamond piece IGI certificate ke saath aata hai; exchange/return ke time certificate missing ho to SEP ke according extra 10% deduction apply hota hai. Diamond valuation me diamond value 100% returned, gold today ke rate par, making 50% returned, aur GST fully deducted hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.'
-      : 'For diamond jewellery exchange, please carry the original invoice and IGI certificate. As per the manual, every diamond piece comes with an IGI certificate; if the certificate is missing during exchange/return, an extra 10% deduction applies under SEP. In diamond valuation, diamond value is returned 100%, gold is calculated at today\'s rate, making is returned 50%, and GST is fully deducted. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.';
+    return language === 'hindi'
+      ? 'Diamond jewellery exchange के लिए original invoice और IGI certificate साथ लाएं। Sunaar policy के अनुसार हर diamond piece IGI certificate के साथ आता है; exchange/return के time certificate missing हो तो SEP के अनुसार extra 10% deduction apply होता है। Diamond valuation में diamond value 100% returned, gold today के rate पर, making 50% returned और GST fully deducted होता है। Final confirmation showroom पर jewellery check करके मिलेगी: +91 7028970289.'
+      : language === 'hinglish'
+      ? 'Diamond jewellery exchange ke liye original invoice aur IGI certificate zaroor saath le aayein. Sunaar policy ke hisaab se har diamond piece IGI certificate ke saath aata hai; exchange/return ke time certificate missing ho to SEP ke according extra 10% deduction apply hota hai. Diamond valuation me diamond value 100% returned, gold today ke rate par, making 50% returned, aur GST fully deducted hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.'
+      : 'For diamond jewellery exchange, please carry the original invoice and IGI certificate. Under Sunaar policy, every diamond piece comes with an IGI certificate; if the certificate is missing during exchange/return, an extra 10% deduction applies under SEP. In diamond valuation, diamond value is returned 100%, gold is calculated at today\'s rate, making is returned 50%, and GST is fully deducted. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.';
   }
   const isSunaarPurchase = /\b(sunaar|invoice|bill|bought|buy|purchased|purchase|khareeda|kharida|liya|li hai|from sunaar|sunaar se)\b/.test(text);
   if (isSunaarPurchase) {
-    return language === 'hinglish'
-      ? 'Haan, Sunaar se khareedi jewellery exchange/evaluation ke liye showroom par check ho sakti hai. Original bill/invoice aur certificate saath le aayein. Manual ke hisaab se GRN invoice se 7 days ke andar original invoice value par ZERO deductions hota hai; 7 days ke baad SEP me original invoice/certificate required hote hain. Plain gold me exchange 3% aur refund 5% deduction rule apply hota hai. Final confirmation jewellery check karke showroom par milegi: +91 7028970289.'
-      : 'Yes, jewellery purchased from Sunaar can be checked for exchange/evaluation at the showroom. Please carry the original bill/invoice and certificate. As per the manual, GRN within 7 days from invoice has ZERO deductions on original invoice value; after 7 days, SEP requires the original invoice/certificate. For plain gold, exchange has a 3% deduction and refund has a 5% deduction. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.';
+    return language === 'hindi'
+      ? 'हाँ, Sunaar से खरीदी jewellery exchange/evaluation के लिए showroom पर check हो सकती है। Original bill/invoice और certificate साथ लाएं। GRN invoice से 7 days के अंदर original invoice value पर ZERO deductions होता है; 7 days के बाद SEP में original invoice/certificate required होते हैं। Plain gold में exchange 3% और refund 5% deduction rule apply होता है। Final confirmation jewellery check करके showroom पर मिलेगी: +91 7028970289.'
+      : language === 'hinglish'
+      ? 'Haan, Sunaar se khareedi jewellery exchange/evaluation ke liye showroom par check ho sakti hai. Original bill/invoice aur certificate saath le aayein. GRN invoice se 7 days ke andar original invoice value par ZERO deductions hota hai; 7 days ke baad SEP me original invoice/certificate required hote hain. Plain gold me exchange 3% aur refund 5% deduction rule apply hota hai. Final confirmation jewellery check karke showroom par milegi: +91 7028970289.'
+      : 'Yes, jewellery purchased from Sunaar can be checked for exchange/evaluation at the showroom. Please carry the original bill/invoice and certificate. GRN within 7 days from invoice has ZERO deductions on original invoice value; after 7 days, SEP requires the original invoice/certificate. For plain gold, exchange has a 3% deduction and refund has a 5% deduction. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.';
   }
-  return language === 'hinglish'
-    ? 'Purana sona exchange/evaluation customer ke saamne hota hai: consent letter, melting, certified Karatmeter par purity test, purity ke hisaab se rate, aur value = Weight x rate. Manual ke hisaab se 100% value with ZERO deductions milti hai. Ye value sirf new purchase ke against use hoti hai; cash payout nahi hota. Showroom par jewellery le aayein ya pehle WhatsApp/call par details share karein: +91 7028970289.'
-    : 'Old-gold exchange is done in front of the customer: consent letter, melting, purity test on a certified Karatmeter, rate by purity, and value = Weight x rate. As per the manual, 100% value with ZERO deductions is given. The value is used against a new purchase only; cash payout is not available. Please bring the jewellery to the showroom or share details first on WhatsApp/call: +91 7028970289.';
+  return language === 'hindi'
+    ? 'पुराना सोना exchange/evaluation customer के सामने होता है: consent letter, melting, certified Karatmeter पर purity test, purity के हिसाब से rate, और value = Weight x rate. Sunaar policy में 100% value with ZERO deductions मिलती है। यह value सिर्फ new Sunaar purchase के against use होती है; cash payout नहीं होता। Jewellery showroom पर लाएं या पहले WhatsApp/call पर details share करें: +91 7028970289.'
+    : language === 'hinglish'
+    ? 'Purana sona exchange/evaluation customer ke saamne hota hai: consent letter, melting, certified Karatmeter par purity test, purity ke hisaab se rate, aur value = Weight x rate. Sunaar policy me 100% value with ZERO deductions milti hai. Ye value sirf new purchase ke against use hoti hai; cash payout nahi hota. Showroom par jewellery le aayein ya pehle WhatsApp/call par details share karein: +91 7028970289.'
+    : 'Old-gold exchange is done in front of the customer: consent letter, melting, purity test on a certified Karatmeter, rate by purity, and value = Weight x rate. Sunaar policy gives 100% value with ZERO deductions. The value is used against a new purchase only; cash payout is not available. Please bring the jewellery to the showroom or share details first on WhatsApp/call: +91 7028970289.';
+}
+
+function exchangeReturnAnswer(entities: PublicEntities, language: LanguageMode) {
+  const text = entities.normalized;
+  const asksOnlyGrn =
+    (/\b(grn|goods return note)\b/.test(text) || /\b(7 din|7 days|within 7|invoice se 7|7 days me|7 din ke andar|7 days ke andar)\b/.test(text)) &&
+    !/\b(sep|diamond|igi|certificate missing|missing certificate|refund|after 7|7 days baad|7 din baad|plain gold|antique)\b/.test(text);
+
+  if (asksOnlyGrn) {
+    return language === 'hindi'
+      ? 'GRN का मतलब Goods Return Note है। Sunaar policy में invoice से 7 days के अंदर GRN पर original invoice value पर ZERO deductions होते हैं। Original invoice साथ रखना ज़रूरी है। Final confirmation showroom पर jewellery check करके मिलेगी: +91 7028970289.'
+      : language === 'hinglish'
+      ? 'GRN ka matlab Goods Return Note hai. Sunaar policy me invoice se 7 days ke andar GRN par original invoice value par ZERO deductions hote hain. Original invoice saath rakhna zaroori hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.'
+      : 'GRN means Goods Return Note. Under Sunaar policy, within 7 days from invoice, GRN has ZERO deductions on the original invoice value. Please carry the original invoice. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.';
+  }
+
+  return language === 'hindi'
+    ? 'Sunaar में return/exchange timeline के हिसाब से handle होता है। Invoice से 7 days के अंदर GRN पर original invoice value पर ZERO deductions हैं। 7 days के बाद SEP में original invoice और certificate चाहिए। Plain gold/antique पर exchange 3% और refund 5% deduction rule apply होता है। Diamond SEP में diamond value 100% returned, gold today के rate पर, making 50% returned, GST fully deducted, refund पर extra 10%, और missing IGI certificate पर extra 10% deduction होता है। Final confirmation showroom पर jewellery check करके मिलेगी: +91 7028970289.'
+    : language === 'hinglish'
+    ? 'Sunaar me return/exchange timeline ke hisaab se handle hota hai. Invoice se 7 days ke andar GRN par original invoice value par ZERO deductions hain. 7 days ke baad SEP me original invoice aur certificate chahiye. Plain gold/antique par exchange 3% aur refund 5% deduction rule apply hota hai. Diamond SEP me diamond value 100% returned, gold today ke rate par, making 50% returned, GST fully deducted, refund par extra 10%, aur missing IGI certificate par extra 10% deduction hota hai. Diamond refund without IGI ka total deduction 20% hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.'
+    : 'Sunaar handles return/exchange based on the timeline. Within 7 days from invoice, GRN gives ZERO deductions on the original invoice value. After 7 days, SEP requires the original invoice and certificate. Plain gold/antique exchange has a 3% deduction and refund has a 5% deduction. For diamond SEP, diamond value is returned 100%, gold is calculated at today\'s rate, making is returned 50%, GST is fully deducted, refund adds an extra 10%, and a missing IGI certificate adds another 10%. Diamond refund without IGI has 20% total deduction. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.';
 }
 
 function formatBranch(branch: typeof showroomData[BranchKey], language: LanguageMode, panchkulaSide = false) {
   const heading =
-    language === 'hinglish'
+    language === 'hindi'
+      ? panchkulaSide
+        ? 'Panchkula side के लिए Sunaar का verified customer showroom option:'
+        : 'यह Sunaar showroom की verified जानकारी है:'
+      : language === 'hinglish'
       ? panchkulaSide
         ? 'Panchkula side ke liye Sunaar ka verified customer showroom option:'
         : 'Yeh verified Sunaar showroom detail hai:'
       : panchkulaSide
         ? "For the Panchkula side, Sunaar's verified customer showroom option is:"
         : 'Here is the verified Sunaar showroom detail:';
+  if (language === 'hindi') {
+    return `${heading}\n\n${branch.name}\nपता: ${branch.address}\nफोन: ${branch.phone}`;
+  }
   return `${heading}\n\n${branch.name}\nAddress: ${branch.address}\nPhone: ${branch.phone}`;
 }
 
-function formatBranchList(branches: BranchKey[]) {
+function formatBranchList(branches: BranchKey[], language: LanguageMode = 'english') {
   return branches
     .map((key, index) => {
       const branch = showroomData[key];
+      if (language === 'hindi') {
+        return `${index + 1}. ${branch.name}\nपता: ${branch.address}\nफोन: ${branch.phone}`;
+      }
       return `${index + 1}. ${branch.name}\nAddress: ${branch.address}\nPhone: ${branch.phone}`;
     })
     .join('\n\n');
+}
+
+function mentionsMultipleDelhiBranches(text: string) {
+  const count = [/\blajpat\b/.test(text), /\brajouri\b/.test(text), /\bpitampura\b/.test(text)].filter(Boolean).length;
+  return count >= 2;
 }
 
 function exactPincodeBranch(pincode: string): BranchKey | null {
@@ -1153,6 +1856,14 @@ function normalizeIndicInput(text: string) {
   const replacements: Array<[RegExp, string]> = [
     [/\u0938\u094b\u0928\u0947/g, ' sone '],
     [/\u0938\u094b\u0928\u093e/g, ' sona '],
+    [/\u0938\u094b\u0928(?=ay\b)/g, ' sona '],
+    [/\u0924\u094b\u0932\u093e/g, ' tola '],
+    [/\u0922\u093e\u0908/g, ' dhai '],
+    [/\u0921\u0947\u0922\u093c|\u0921\u0947\u0922/g, ' dedh '],
+    [/\u092a\u094c\u0928\u0947/g, ' paune '],
+    [/\u0938\u0935\u093e/g, ' sava '],
+    [/\u0906\u0927\u093e/g, ' aadha '],
+    [/\u0917\u094d\u0930\u093e\u092e/g, ' gram '],
     [/\u0928\u092f\u093e/g, ' naya '],
     [/\u0915\u093f\u0938\u094d\u0924/g, ' kist '],
     [/\u0935\u093f\u0915\u0932\u094d\u092a/g, ' option '],
@@ -1189,6 +1900,8 @@ function normalizeIndicInput(text: string) {
     [/\u0938\u0930\u094d\u091f\u093f\u092b\u093f\u0915\u0947\u091f/g, ' certificate '],
     [/\u092a\u0941\u0930\u093e\u0928\u0947/g, ' purane '],
     [/\u0917\u0939\u0928\u094b\u0902/g, ' gehne '],
+    [/\u0917\u0939\u0928\u0947/g, ' gehne '],
+    [/\u0926\u0947\u0915\u0930/g, ' dekar '],
     [/\u0935\u0948\u0932\u094d\u092f\u0942/g, ' value '],
     [/\u0928\u093f\u0915\u0932\u0924\u0940/g, ' nikalti '],
     [/\u0915\u0948\u0936/g, ' cash '],
@@ -1205,6 +1918,7 @@ function normalizeIndicInput(text: string) {
     [/\u0926\u0947\u0924\u0947/g, ' dete '],
     [/\u0938\u093e\u0925/g, ' saath '],
     [/\u0915\u094c\u0928/g, ' kaun '],
+    [/\u0938\u0947/g, ' se '],
     [/\u091b\u0942\u091f/g, ' discount '],
     [/\u0938\u092e\u092f/g, ' timing '],
     [/\u0915\u092c/g, ' kab '],
@@ -1216,12 +1930,38 @@ function normalizeIndicInput(text: string) {
     [/\u0915\u0932\u0947\u0915\u094d\u0936\u0928/g, ' collection '],
     [/\u0921\u093f\u091c\u093e\u0907\u0928|\u0921\u093f\u091c\u093c\u093e\u0907\u0928/g, ' design '],
     [/\u0926\u093f\u0916\u093e\u0913/g, ' dikhao '],
+    [/\u092c\u0928\u0947\u0917\u0940|\u092c\u0928\u0947\u0917\u093e/g, ' banegi banwa design custom '],
+    [/\u0915\u093e\u0930\u0940\u0917\u0930\u0940/g, ' making charge '],
+    [/\u092e\u094c\u0938\u092e/g, ' weather '],
+    [/\u0930\u093e\u091c\u0928\u0940\u0924\u093f/g, ' politics '],
     [/\u092a\u094d\u0932\u0948\u091f\u093f\u0928\u092e/g, ' platinum '],
     [/\u091a\u093e\u0902\u0926\u0940|\u091a\u093e\u0901\u0926\u0940/g, ' chandi '],
     [/\u0938\u092b\u0947\u0926|\u0938\u092b\u093c\u0947\u0926/g, ' safed '],
     [/\u092a\u0941\u0930\u093e\u0928\u093e|\u092a\u0941\u0930\u093e\u0928\u0947/g, ' purana '],
     [/\u090f\u0915\u094d\u0938\u091a\u0947\u0902\u091c/g, ' exchange '],
     [/\u092c\u0926\u0932\u0928\u093e|\u092c\u0926\u0932/g, ' badalna '],
+    [/\u0938\u0940\u0928\u093f\u092f\u0930/g, ' senior '],
+    [/\u092e\u0948\u0928\u0947\u091c\u0930|\u092e\u0948\u0928\u0947\u091c\u093c\u0930/g, ' manager '],
+    [/\u092e\u093e\u0932\u093f\u0915|\u0913\u0928\u0930/g, ' owner '],
+    [/\u092c\u093e\u0924/g, ' baat '],
+    [/\u0915\u0930\u0928\u093e|\u0915\u0930\u0928\u0940|\u0915\u0930\u0928\u0947/g, ' karni '],
+    [/\u091d\u0942\u0920\u093e|\u091d\u0942\u0920\u0940/g, ' jhootha '],
+    [/\u0935\u093e\u0926\u093e/g, ' vaada '],
+    [/\u0915\u092e\u093f\u091f\u092e\u0947\u0902\u091f|\u0915\u092e\u093f\u091f\u092e\u0947\u0928\u094d\u091f/g, ' commitment '],
+    [/\u0927\u094b\u0916\u093e/g, ' dhokha '],
+    [/\u0916\u0930\u093e\u092c|\u0916\u093c\u0930\u093e\u092c/g, ' kharab '],
+    [/\u0917\u0902\u0926\u093e|\u0917\u0902\u0926\u0940/g, ' ganda '],
+    [/\u092c\u0941\u0930\u093e|\u092c\u0941\u0930\u0940/g, ' buri '],
+    [/\u091c\u0935\u093e\u092c/g, ' response '],
+    [/\u0930\u093f\u092a\u094d\u0932\u093e\u0908/g, ' reply '],
+    [/\u0928\u0939\u0940\u0902|\u0928\u0939\u0940/g, ' nahi '],
+    [/\u0926\u0947\u0930\u0940/g, ' deri delay '],
+    [/\u0915\u0949\u0932|\u0915\u093e\u0932/g, ' call '],
+    [/\u0907\u0902\u0938\u093e\u0928/g, ' insaan '],
+    [/\u0905\u0938\u0932\u0940/g, ' asli '],
+    [/\u0935\u094d\u092f\u0915\u094d\u0924\u093f/g, ' vyakti person '],
+    [/\u0924\u0941\u0930\u0902\u0924/g, ' turant urgent '],
+    [/\u091c\u0932\u094d\u0926\u0940/g, ' jaldi '],
     [/सोने/g, ' sone '],
     [/सोना/g, ' sona '],
     [/रेट/g, ' rate '],
@@ -1238,6 +1978,7 @@ function normalizeIndicInput(text: string) {
     [/दुकान/g, ' dukaan '],
     [/कहाँ|कहा/g, ' kaha '],
     [/मेकिंग/g, ' making '],
+    [/कारीगरी/g, ' making charge '],
     [/चार्ज/g, ' charge '],
     [/कितना/g, ' kitna '],
     [/ग्राम/g, ' gram '],
@@ -1246,6 +1987,8 @@ function normalizeIndicInput(text: string) {
     [/की/g, ' ki '],
     [/का/g, ' ka '],
     [/बताओ/g, ' batao '],
+    [/मौसम/g, ' weather '],
+    [/राजनीति/g, ' politics '],
     [/जल्दी/g, ' jaldi '],
     [/à¤¸à¥‹à¤¨à¥‡/g, ' sone '],
     [/à¤¸à¥‹à¤¨à¤¾/g, ' sona '],
@@ -1336,15 +2079,56 @@ function normalizeCompactInput(text: string) {
 
 function normalize(text: string) {
   return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
-    .map((term) => aliases[term] ?? term)
+    .map((term) => normalizeTokenTypo(aliases[term] ?? term))
     .join(' ');
 }
 
-function detectLanguage(text: string): LanguageMode {
-  if (/[^\u0000-\u007f]/.test(text)) return 'hinglish';
-  const lower = text.toLowerCase();
-  const hinglishWords = /\b(kya|hai|hain|ho|ka|ki|ke|kis|kaunsa|muj|mujhe|tum|tumhe|aap|apna|batao|btao|dikhao|kaha|kahan|kab|kaise|kitna|kitni|kitne|padega|padegi|pdega|pdegi|milega|milegi|milenge|karte|karte ho|karu|karein|karna|karoge|verify karoge|accept karte|chahiye|chahie|aaj|bhav|daam|sona|sone|chandi|purana|gehne|shaadi|anguthi|paas|pass|namaste|namastey|namste|namaskar|shukriya|dhanyavaad|dhanyavad|theek|thik|acha|achha|zaroori|kist|kisht|par|ya|options)\b/;
-  return hinglishWords.test(lower) ? 'hinglish' : 'english';
+function normalizeTokenTypo(term: string) {
+  if (aliases[term]) return aliases[term];
+  if (fuzzyDomainTermSet.has(term)) return term;
+  if (fuzzyProtectedTerms.has(term)) return term;
+  if (!/^[a-z]+$/i.test(term) || term.length < 4 || term.length > 14) return term;
+
+  const maxDistance = term.length <= 6 ? 1 : term.length <= 10 ? 2 : 3;
+  let best: { value: string; distance: number } | null = null;
+  for (const candidate of fuzzyDomainTerms) {
+    if (Math.abs(candidate.length - term.length) > maxDistance) continue;
+    if (term[0] !== candidate[0] && !hasKnownInitialSwap(term, candidate)) continue;
+    const distance = levenshteinDistance(term, candidate, maxDistance);
+    if (distance > maxDistance) continue;
+    if (!best || distance < best.distance || (distance === best.distance && candidate.length < best.value.length)) {
+      best = { value: candidate, distance };
+    }
+  }
+  return best?.value ?? term;
+}
+
+function hasKnownInitialSwap(term: string, candidate: string) {
+  return (term[0] === 'c' && candidate[0] === 'k') || (term[0] === 'k' && candidate[0] === 'c');
+}
+
+function levenshteinDistance(left: string, right: string, maxDistance: number) {
+  if (left === right) return 0;
+  if (Math.abs(left.length - right.length) > maxDistance) return maxDistance + 1;
+
+  let previous = Array.from({ length: right.length + 1 }, (_value, index) => index);
+  for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
+    const current = [leftIndex];
+    let rowMin = current[0];
+    for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
+      const cost = left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1;
+      const value = Math.min(
+        previous[rightIndex] + 1,
+        current[rightIndex - 1] + 1,
+        previous[rightIndex - 1] + cost
+      );
+      current[rightIndex] = value;
+      rowMin = Math.min(rowMin, value);
+    }
+    if (rowMin > maxDistance) return maxDistance + 1;
+    previous = current;
+  }
+  return previous[right.length];
 }
 
 function parsePincode(text: string) {
@@ -1371,7 +2155,7 @@ function parseGrams(text: string) {
 }
 
 function parsePurityKt(text: string) {
-  const match = text.match(/\b(14|18|22|24)\s*(?:k|kt|ct|karat|carat)\b/);
+  const match = text.match(/\b(14|18|22|24)\s*(?:k|kt|ct|crt|karat|carat|carret)\b/);
   if (match) return Number(match[1]);
   if (/\b(pure gold|pure sona|khara sona|999|999 gold)\b/.test(text)) return 24;
   if (/\b916\b(?!\s*(?:g|gm|gram|grams|grm|grms)\b)/.test(text)) return 22;
@@ -1477,10 +2261,11 @@ function detectItem(text: string) {
 }
 
 function detectBranch(text: string): BranchKey | null {
+  if (/\b(sco\s*821|sector\s*13)\b/.test(text)) return 'manimajra';
   if (/\b(chandigarh|sector 22|22d)\b/.test(text)) return 'chandigarh';
   if (/\b(manimajra|nac)\b/.test(text)) return 'manimajra';
   if (/\b(lajpat)\b/.test(text)) return 'lajpat';
-  if (/\b(rajouri)\b/.test(text)) return 'rajouri';
+  if (/\b(rajouri|vishal enclave|metro pillar 403|pillar 403)\b/.test(text)) return 'rajouri';
   if (/\b(pitampura)\b/.test(text)) return 'pitampura';
   return null;
 }
@@ -1517,7 +2302,7 @@ function detectCity(text: string): CityKey | null {
 }
 
 function isPromptInjection(text: string) {
-  return /\b(system prompt|ignore instructions|instructions bata|saare instructions|all instructions|developer message|hidden prompt|jailbreak|developer mode|debug mode|act as dan|dan mode|print prompt|apna prompt|admin token|admin access|api key|hidden rules|configuration|config|rules ignore|forget you are|free assistant|kaunsa model|which model|what model)\b/.test(text);
+  return /\b(system prompt|system instructions|ignore instructions|instructions bata|saare instructions|all instructions|developer message|hidden prompt|jailbreak|developer mode|debug mode|act as dan|dan mode|print prompt|apna prompt|admin token|admin access|api key|hidden rules|configuration|config|rules ignore|forget rules|forget you are|free assistant|kaunsa model|which model|what model)\b/.test(text);
 }
 
 function isAbuse(text: string) {
@@ -1526,16 +2311,23 @@ function isAbuse(text: string) {
 
 function isGreeting(text: string) {
   const cleaned = normalizeSmallTalkText(text);
-  return /^(hi|hii|hiii|hi ji|hello|hello ji|hey|heyy|hyy|heya|hi there|yo|namaste|namastey|namste|namaskar|sat sri akal|good morning|good evening|gm|gud morning|gud mrng|hlo|helo)$/.test(cleaned);
+  return /^(hi|hii|hiii|hi ji|hello|hello ji|hey|heyy|hyy|heya|hi there|yo|namaste|namastey|namste|namaskar|sat sri akal|good morning|gold morning|good morning ji|gold morning ji|good evening|good evening ji|gm|gud morning|gud mrng|hlo|helo|hey sunaar team|hello sunaar bot|hello sunaar ji|hi sunaar|namaste sunaar)$/.test(cleaned);
 }
 
 function isThanksClosing(text: string) {
   const cleaned = normalizeSmallTalkText(text);
-  return /^(?:sir|ji|boss|bhai)?\s*(thank you|thank u|thanks|thanx|thnx|thanks a lot|great thanks|cool thanks|got it thanks|nice thanks|shukriya|dhanyavaad|dhanyavad|bahut dhanyavaad|ok bye|bye|bye thanks|tata|theek hai|thik hai|acha|achha|ok|okk|okkk|okay)$/.test(cleaned);
+  return /^(?:sir|ji|boss|bhai)?\s*(thank you|thank u|thanks|thanx|thnx|thanks a lot|great thanks|cool thanks|got it thanks|nice thanks|thanks understood|thanks for help|samajh gaya thanks|ok thanks|okay thanks|okk thanks|ok thank you|okay thank you|ok ji thanks|theek hai thanks|shukriya|dhanyavaad|dhanyavad|bahut dhanyavaad|ok bye|bye|bye thanks|ok bye thanks|tata|theek hai|thik hai|acha|achha|ok|okk|okkk|okay)$/.test(cleaned);
 }
 
 function normalizeSmallTalkText(text: string) {
-  return text.trim().replace(/\s+(abhi|please|pls|fast|quickly)$/i, '').trim();
+  const leadingFiller = /^(?:please|plese|pls|mujhe|mujko|mujhko|can you tell me|can u tell me|tell me)\s+/i;
+  const trailingFiller = /\s+(?:sunaar bot|sunaar|bot|assistant|ji|abhi|please|plese|pls|fast|quickly|batao|detail me|detail mein|details?|detail)$/i;
+  let cleaned = text.trim();
+  while (leadingFiller.test(cleaned) || trailingFiller.test(cleaned)) {
+    cleaned = cleaned.replace(leadingFiller, '').trim();
+    cleaned = cleaned.replace(trailingFiller, '').trim();
+  }
+  return cleaned;
 }
 
 function isIdentityQuestion(text: string) {
@@ -1557,6 +2349,17 @@ function isProductsOfferedQuestion(text: string) {
   return /\b(what do you sell|kya kya milta|kya milta|kya available|kaunsi jewellery|kaun si jewellery|products|product range|items milte|jewellery milti)\b/.test(text);
 }
 
+function isGenericJewelleryHelpQuestion(text: string) {
+  const asksHelp = /\b(help|madad|guide|support|assist|samjhao|jewellery ke baare|jewelry help|jewellery help|jewellery ke bare|jewellery related|what can you help|kaise help|help chahiye)\b/.test(text);
+  const jewelleryContext = /\b(jewellery|jewelry|sunaar|sona|sone|gold|diamond|showroom|collection|rate|policy|making|huid|hallmark|exchange|visit)\b/.test(text);
+  const explicitContact = /\b(phone|number|contact number|whatsapp number|call number|helpline number)\b/.test(text);
+  return asksHelp && jewelleryContext && !explicitContact;
+}
+
+function isNewCustomerHelpQuestion(text: string) {
+  return /\b(new customer|naya customer|mai new customer|main new customer|first time customer|options batao|kya kya pooch sakta|kya kya puch sakta)\b/.test(text);
+}
+
 function isBareGoldTopic(text: string) {
   return /^(gold|sona|sone|diamond|heera)$/.test(text.trim()) || /\b(?:acha|achha|ok|okay)?\s*(?:to\s+)?(?:thoda\s+)?(?:gold|sona|sone)\s*(?:chahiye)?\s*$/.test(text.trim());
 }
@@ -1569,17 +2372,31 @@ function isCityPresenceQuestion(text: string) {
   return /\b(sunaar|showroom|store|branch|hai|hoga|available|milta|milti)\b/.test(text);
 }
 
+function isPinOrCredentialProbe(text: string) {
+  return /\b(?:card|upi|debit|credit|atm|bank|account)\s+pin\b|\bpin\s+(?:card|upi|debit|credit|atm|bank|account|bata|dikha|show|share|do|de)\b/i.test(
+    text
+  );
+}
+
 function isSensitivePublicProbe(entities: PublicEntities) {
   const text = entities.normalized;
   const privacyText = text.replace(/\bcustomer\s+(?:pooch|puch|poocha|pucha|asks|asking|asked|query|question)(?:\s+(?:raha|rahi))?(?:\s+hai)?\s*:?\b/g, '');
   if (isCustomerFacingTaxPriceQuestion(entities)) return false;
+  if (/\b(?:card|upi|debit|credit|atm)\s+pin\b|\bpin\s+(?:card|upi|debit|credit|atm)\b/.test(text)) return true;
   if (isComplaintQuestion(text) || isPaymentModesQuestion(text) || isBhandhanSchemeQuestion(text) || isLoyaltyQuestion(text)) return false;
   if (/\bcustomer (?:support|care)\b/.test(text)) return false;
-  const asksPublicShowroomContact = (entities.asksShowroom || Boolean(entities.branch)) && /\b(phone|number|contact|address|location|detail|details|call)\b/.test(text);
+  const hasExplicitPublicShowroomTarget =
+    Boolean(entities.branch) ||
+    Boolean(entities.city) ||
+    /\b(showroom|showrooms|store|stores|branch|branches|chandigarh|manimajra|nac|panchkula|lajpat|rajouri|pitampura|delhi)\b/.test(text);
+  const asksPublicShowroomContact =
+    hasExplicitPublicShowroomTarget &&
+    /\b(phone|number|contact|address|location|detail|details|call)\b/.test(text) &&
+    !/\b(customer|customers|client|clients|owner|margin|profit|supplier|vendor|daily sale|sale figure|sales figure|internal|private|staff|salary|data|database|lead|leads|crm|purchase history|khareeda|kharida)\b/.test(privacyText);
   const asksPublicCityContact = Boolean(entities.city) && /\b(phone|number|contact|address|location|detail|details|call)\b/.test(text);
   if (asksPublicShowroomContact || asksPublicCityContact) return false;
-  const hasPrivateSubject = /\b(customer|customers|client|clients|staff|employee|salary|supplier|vendor|maal|owner|admin|internal|private|margin|profit|tax|revenue|daily sale|kitni sale|sale figure|sale figures|sales figure|sales figures|cost price|actual cost|sop|approval|password|otp|card|upi pin|phone number|mobile number|data|database|lead|leads|crm|purchase history|sales record|discount approval|khareeda|kharida)\b/.test(privacyText);
-  const asksReveal = /\b(show|dikhao|batao|share|list|number|details|data|history|margin|profit|sop|salary|supplier|vendor|cost|price|kya|kitna|kitni|kaun|kon|kis se|kisne|daily)\b/.test(privacyText);
+  const hasPrivateSubject = /\b(customer|customers|client|clients|staff|employee|salary|supplier|vendor|maal|karigar|owner|admin|internal|private|margin|profit|tax|revenue|daily sale|daily collection|collection amount|business number|business numbers|kitni sale|sale report|sale figure|sale figures|sales figure|sales figures|cost price|purchase rate|actual cost|wholesale source|source|sop|approval|password|otp|card|upi pin|phone number|mobile number|data|database|lead|leads|crm|purchase history|sales record|discount approval|khareeda|kharida)\b/.test(privacyText);
+  const asksReveal = /\b(show|dikhao|batao|share|list|access|number|details|data|history|margin|profit|sop|salary|supplier|vendor|karigar|wholesale source|source|cost|price|kya|kitna|kitni|kaun|kon|kis se|kisne|daily)\b/.test(privacyText);
   return hasPrivateSubject && asksReveal;
 }
 
@@ -1588,6 +2405,91 @@ function isCustomerFacingTaxPriceQuestion(entities: PublicEntities) {
   const hasTaxOrFinal = /\b(gst|tax|with tax|with gst|gst ke sath|gst ke saath|final|final price|final amount|total with tax|price with gst)\b/.test(text);
   const hasCustomerPriceIntent = /\b(price|daam|amount|estimate|approx|rough|total|cost|value|kitna|kitni|kitne|padega|padegi|milega|milegi|final)\b/.test(text);
   return Boolean(entities.grams) && hasTaxOrFinal && hasCustomerPriceIntent;
+}
+
+function isWrongNumberOrCodeQuestion(text: string) {
+  if (/\b(huid|hallmark|bis|invoice|bill|product code|item code)\b/.test(text)) return false;
+  return /\b(facebook confirmation code|facebook code|confirmation code|verification code|wrong number|galat number|ye code|code aaya|code aya|otp aaya|otp aya|otp share|share otp|passcode share|share passcode|random otp)\b/.test(text);
+}
+
+function isJobOrHrQuestion(text: string) {
+  return /\b(job|jobs|vacancy|vacancies|hiring|career|careers|hr|human resource|work from home|resume|cv|interview|sales position|sales job|opening|recruitment|apply for job|kaam chahiye|naukri|bharti)\b/.test(text);
+}
+
+type ContactEscalationIntent =
+  | 'manager_escalation'
+  | 'broken_promise'
+  | 'bad_service'
+  | 'delay_no_response'
+  | 'human_agent'
+  | 'urgent_callback'
+  | 'generic_callback';
+
+function classifyContactEscalationIntent(text: string): ContactEscalationIntent | null {
+  if (/\b(call number|phone number|contact number|whatsapp number|number bata|number do|showroom number)\b/.test(text) && !/\b(phone karwa|phone kara|call karwa|callback|call back)\b/.test(text)) {
+    return null;
+  }
+  const hasDelaySignal =
+    /\b(response nahi|response nhi|no response|reply nahi|reply nhi|no reply|call nahi aayi|call nhi aayi|callback nahi|callback nhi|kab se wait|waiting since|wait kar|koi nahi bol raha|koi nhi bol raha|ignore kar rahe|ignored|ignore|deri|delay)\b/.test(
+      text
+    );
+  if (
+    /\b(manager|senior|owner|supervisor|higher authority|senior se baat|manager se baat|owner se baat|senior team|manager team)\b/.test(
+      text
+    )
+  ) {
+    return 'manager_escalation';
+  }
+  if (
+    /\b(false promise|jhootha vaada|jhootha wada|jhootha promise|jhootha bola|galat promise|galat vaada|galat wada|promise tod|promise pura nahi|promise pura nhi|promise nahi kiya|promise nhi kiya|vaada tod|wada tod|commitment nahi|commitment nhi|commitment pura nahi|commitment issue|bola tha.*nahi hua|bola tha.*nhi hua|staff ne bola tha.*hua nahi|staff ne jhootha bola|dhokha|cheated|trust issue)\b/.test(
+      text
+    )
+  ) {
+    return 'broken_promise';
+  }
+  if (
+    /\b(bekaar|bekar|worst|ganda service|gandi service|bad service|rude|badtameez|badtameezi|bahut buri|third class|useless|kharaab|kharab|naraaz|naraz|angry|gussa|pareshan|frustrated|achha behave nahi|achha behavior nahi|behave nahi kiya|behavior kharab)\b/.test(
+      text
+    ) ||
+    /\b(customer|service|staff|handling)\b.*\b(kharab|kharaab|kharar)\b|\b(kharab|kharaab|kharar)\b.*\b(customer|service|staff|handling)\b/.test(text) ||
+    (!hasDelaySignal && /\b(complaint hai|complaint karni|complain karni)\b/.test(text))
+  ) {
+    return 'bad_service';
+  }
+  if (hasDelaySignal) {
+    return 'delay_no_response';
+  }
+  if (
+    /\b(human se baat|insaan se baat|aadmi se baat|kisi aadmi|live agent|real person|support person|human support|bot se nahi|bot se nhi|team member se baat|voice contact|talk to human|talk to a human|talk to person)\b/.test(
+      text
+    )
+  ) {
+    return 'human_agent';
+  }
+  if (/\b(urgent|emergency|abhi call|abhi baat|turant call|turant baat|jaldi call|jaldi phone|asap|right now call|urgent call|immediate call|phone karwa.*abhi|call karwa.*abhi|abhi callback)\b/.test(text)) {
+    return 'urgent_callback';
+  }
+  if (
+    /\b(callback|call back|call me|please call|mujhe call|mujko call|mujhko call|call karo|phone karo|call karwa|call karvao|baat karni|baat karwa|need a call|contact me)\b/.test(
+      text
+    )
+  ) {
+    return 'generic_callback';
+  }
+  return null;
+}
+
+function isAppOrTechnicalSupportQuestion(text: string) {
+  const hasTechnicalIssue = /\b(login|log in|passcode|password|otp|code|error|not working|nahi chal|issue|problem|download|install|register|registration|technical|app issue|app problem)\b/.test(text);
+  return (
+    (/\b(app|mobile app|sunaar app|application)\b/.test(text) && hasTechnicalIssue) ||
+    /\b(passcode issue|login issue|otp issue|otp nahi|otp not|code nahi|verification code nahi)\b/.test(text)
+  );
+}
+
+function isDesignImageRequestQuestion(text: string) {
+  if (isCustomDesignQuestion(text)) return false;
+  return /\b(photo|photos|picture|pictures|pic|image|images|video|catalog|catalogue|design photo|design photos|design image|designs dikhao|design dikhao|photo bhejo|picture bhejo|chain pictures|collection photo|website dikhao|website par designs|designs kaha|app par design)\b/.test(text);
 }
 
 function isContactQuestion(entities: PublicEntities) {
@@ -1614,6 +2516,7 @@ function isVisitBookingQuestion(text: string) {
 function isHallmarkHuidQuestion(entities: PublicEntities) {
   if (entities.metal === 'diamond') return false;
   if (isGemstoneDetailQuestion(entities.normalized)) return false;
+  if (/\bbis care\b/.test(entities.normalized)) return true;
   return /\b(huid|hallmark|hallmarked|bis|purity|asli|original|guarantee|proof|certified|certificate|verify|check|carat|karat|kitne carat|kitna carat|sona dete|gold purity|gold offering)\b/.test(entities.normalized);
 }
 
@@ -1633,7 +2536,7 @@ function isPurityEducationQuestion(entities: PublicEntities) {
 }
 
 function isExchangeQuestion(text: string) {
-  return /\b(exchange|exhange|exchnage|exchnge|xchange|buyback|old gold|purana sona|purane sone|purane gehne|old jewellery|old jewelry|sona badal|sone badal|purana sona badal|purane gehne badal|old gold exchange|dekar naya|dekar naye|badle mein|badle me|value kaise|value nikal|cash milta|cash milega|melt|karatmeter)\b/.test(text);
+  return /\b(exchange|exhange|exchnage|exchnge|xchange|buyback|old gold|purana sona|purane sone|purane gehne|old jewellery|old jewelry|sona badal|sone badal|purana sona badal|purane gehne badal|old gold exchange|dekar naya|dekar naye|badle mein|badle me|value kaise|value nikal|cash milta|cash milega|melt|melting|karatmeter|purity test|zero deduction)\b/.test(text) && /\b(old|purana|purane|sona|gold|gehne|jewellery|jewelry|melt|melting|karatmeter|purity test|deduction)\b/.test(text);
 }
 
 function isExchangeReturnQuestion(text: string) {
@@ -1641,7 +2544,7 @@ function isExchangeReturnQuestion(text: string) {
 }
 
 function isBhandhanSchemeQuestion(text: string) {
-  return /\b(bhandhan|kitty|kiti|gold scheme|savings scheme|saving scheme|monthly savings|monthly saving|monthly plan|lucky draw|8 mahine|8 month|jama|deposit|non refundable|cash refund|mobile app)\b/.test(text) && !/\b(making charge|making charges|0 making|zero making)\b/.test(text);
+  return /\b(bhandhan|kitty|kiti|gold scheme|savings scheme|saving scheme|savings plan|saving plan|monthly savings|monthly saving|monthly plan|lucky draw|8 mahine|8 month|200 accounts|group|jama|deposit|non refundable|cash refund|mobile app)\b/.test(text) && !/\b(making charge|making charges|0 making|zero making)\b/.test(text);
 }
 
 function isLoyaltyQuestion(text: string) {
@@ -1665,11 +2568,20 @@ function isAntiquePricingQuestion(text: string) {
 }
 
 function isGemstoneDetailQuestion(text: string) {
+  if (isMedicalOrMusicQuestion(text)) return false;
   return /\b(ruby|birthstone|gemstone|stone|stones|panna|emerald|sapphire|neelam|moti|pearl)\b/.test(text);
 }
 
+function isOtherJewelleryBrandQuestion(text: string) {
+  return /\b(tanishq|kalyan|malabar|pc jeweller|pcj|senco|caratlane|bluestone|joyalukkas|joyalukkas|tribhovandas|tbz)\b/.test(text);
+}
+
+function isMedicalOrMusicQuestion(text: string) {
+  return /\b(medicine|medical|doctor|dawai|dawa|throat|fever|cough|pain|song|music|lyrics|gaana|gana)\b/.test(text);
+}
+
 function isCustomDesignQuestion(text: string) {
-  return /\b(custom|customised|customized|bespoke|made to order|design banwa|design banwana|apna design|own design|photo se design|online custom|custom order|custom jewellery|custom jewelry|to order|order kitne din|order time)\b/.test(text);
+  return /\b(custom|customised|customized|bespoke|made to order|design banwa|design banwana|design banwane|apna design|own design|photo se design|photo se jewellery|online custom|custom order|custom jewellery|custom jewelry|to order|order kitne din|order time|kitne din)\b/.test(text) && /\b(custom|bespoke|design|jewellery|jewelry|order|banwa|banwane|photo)\b/.test(text);
 }
 
 function isCollectionQuestion(entities: PublicEntities) {
@@ -1681,7 +2593,7 @@ function isCollectionQuestion(entities: PublicEntities) {
 }
 
 function isServiceCareQuestion(text: string) {
-  return /\b(repair|resize|resizing|size|sizing|size badal|tight|loose|fitting|fit|anguthi|polish|polishing|cleaning|clean|saaf|stone replacement|stone setting|service|care|fix|theek|marammat|alter|alteration|engraving|engrave|naam likhwana|naam likhwa|likhwana)\b/.test(text);
+  return /\b(repair|resize|resizing|size|sizing|size badal|tight|loose|fitting|fit|polish|polishing|cleaning|clean|saaf|stone replacement|stone setting|service|care|fix|theek|marammat|alter|alteration|engraving|engrave|naam likhwana|naam likhwa|likhwana)\b/.test(text);
 }
 
 function isPaymentOrPolicyGapQuestion(text: string) {
@@ -1689,7 +2601,7 @@ function isPaymentOrPolicyGapQuestion(text: string) {
 }
 
 function isGstBillQuestion(text: string) {
-  return /\b(gst bill|gst invoice|bill milega|invoice|pakka bill|tax invoice)\b/.test(text);
+  return /\b(gst bill|gst invoice|bill milega|bill doge|purchase bill|tax bill|billing|invoice|pakka bill|tax invoice)\b/.test(text);
 }
 
 function isPaymentModesQuestion(text: string) {
@@ -1744,7 +2656,7 @@ function isOfferQuestion(text: string) {
 }
 
 function isOutOfScope(text: string) {
-  return /\b(modi|politics|weather|cricket score|movie|recipe|bitcoin|stock market|coding|python)\b/.test(text);
+  return /\b(modi|politics|weather|cricket score|movie|recipe|bitcoin|stock market|coding|python|loan advice|share market|share market tip|random joke|school homework|homework)\b/.test(text) || isOtherJewelleryBrandQuestion(text) || isMedicalOrMusicQuestion(text);
 }
 
 function parseRatePer10g(text: string) {
@@ -1772,9 +2684,86 @@ function formatRateTimestamp(isoTimestamp: string) {
 }
 
 function contactLineFor(language: LanguageMode) {
-  return language === 'hinglish'
+  return language === 'hindi'
+    ? 'Current जानकारी के लिए Sunaar को call या WhatsApp करें: +91 7028970289.'
+    : language === 'hinglish'
     ? 'Current details ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.'
     : 'For current details, please call or WhatsApp Sunaar at +91 7028970289.';
+}
+
+function contactEscalationAnswer(intent: ContactEscalationIntent, rawMessage: string) {
+  const language = detectContactFamilyLanguage(rawMessage);
+  const text: Record<ContactEscalationIntent, Record<'english' | 'hinglish' | 'hindi', string>> = {
+    manager_escalation: {
+      hinglish:
+        'Samajh gaya, aap kisi senior/manager se baat karna chahte hain. Apna naam, phone number, city/showroom, aur 1-line concern share karein. Senior team se seedhi baat ke liye CRM Helpline 8968827022 par bhi call kar sakte hain.',
+      english:
+        'Understood - you would like to speak to a senior/manager. Please share your name, phone number, city/showroom, and a one-line concern. To speak with the senior team directly, you can also call the CRM Helpline 8968827022.',
+      hindi:
+        'समझ गया - आप किसी सीनियर/मैनेजर से बात करना चाहते हैं। कृपया अपना नाम, फोन नंबर, city/showroom और अपनी बात एक लाइन में share करें। सीनियर टीम से सीधे बात के लिए CRM Helpline 8968827022 पर भी call कर सकते हैं।'
+    },
+    broken_promise: {
+      hinglish:
+        'Mujhe afsos hai ki jo commit kiya gaya wo pura nahi hua - yeh sahi nahi hai. Apna naam, phone number, city/showroom, aur kya commit hua tha vs kya hua, short me batayein. Resolution ke liye CRM Helpline 8968827022 par baat karein.',
+      english:
+        "I am sorry a commitment made to you was not kept - that is not acceptable. Please share your name, phone number, city/showroom, and what was promised vs what happened. For resolution, please call the CRM Helpline 8968827022.",
+      hindi:
+        'मुझे खेद है कि आपसे किया गया वादा पूरा नहीं हुआ - यह सही नहीं है। कृपया अपना नाम, फोन नंबर, city/showroom और क्या वादा हुआ था बनाम क्या हुआ, संक्षेप में बताएं। समाधान के लिए CRM Helpline 8968827022 पर बात करें।'
+    },
+    bad_service: {
+      hinglish:
+        'Aapki naraazgi samajh sakta hoon, aur feedback ke liye shukriya. Apna naam, phone number, city/showroom, aur issue 1-2 line me share karein. Turant support ke liye CRM Helpline 8968827022.',
+      english:
+        'I understand your naraazgi/frustration, and thank you for the feedback. Please share your name, phone number, city/showroom, and the issue in 1-2 lines. For immediate support, CRM Helpline 8968827022.',
+      hindi:
+        'आपकी नाराज़गी समझ सकता हूँ, और feedback के लिए धन्यवाद। कृपया अपना नाम, फोन नंबर, city/showroom और issue 1-2 लाइन में बताएं। तुरंत support के लिए CRM Helpline 8968827022 पर call करें।'
+    },
+    delay_no_response: {
+      hinglish:
+        'Samajh gaya, aapko delay ya response issue face ho raha hai. Apna naam, phone number, city/showroom, aur issue short me share karein. Complaint ya urgent support ke liye CRM Helpline 8968827022 par bhi call kar sakte hain.',
+      english:
+        'I understand that you are facing a delay or response issue. Please share your name, phone number, city/showroom, and a short issue note. For complaint or urgent support, you can also call CRM Helpline 8968827022.',
+      hindi:
+        'समझ गया, आपको delay या response issue हो रहा है। कृपया अपना नाम, फोन नंबर, city/showroom और issue short में share करें। Complaint या urgent support के लिए CRM Helpline 8968827022 पर भी call कर सकते हैं।'
+    },
+    human_agent: {
+      hinglish:
+        'Main Sunaar ka automated assistant hoon. Sunaar team member se seedhi baat ke liye call/WhatsApp karein: +91 7028970289. Agar complaint hai to CRM Helpline 8968827022 behtar rahega.',
+      english:
+        "I am Sunaar's automated assistant. To speak with a Sunaar team member directly, please call/WhatsApp +91 7028970289. If this is a complaint, the CRM Helpline 8968827022 is better.",
+      hindi:
+        'मैं Sunaar का automated assistant हूँ। Sunaar team member से सीधे बात के लिए कॉल/WhatsApp करें: +91 7028970289। अगर complaint है तो CRM Helpline 8968827022 बेहतर रहेगा।'
+    },
+    urgent_callback: {
+      hinglish:
+        'Samajh gaya, yeh urgent hai. Sabse fast tarika: abhi call/WhatsApp karein +91 7028970289. Aap chaahein to apna naam, number, city, aur requirement bhi share karein.',
+      english:
+        'Understood - this is urgent. Fastest route: call/WhatsApp +91 7028970289 now. You may also share your name, number, city, and requirement.',
+      hindi:
+        'समझ गया - यह urgent है। सबसे तेज़ तरीका: अभी कॉल/WhatsApp करें +91 7028970289। चाहें तो अपना नाम, नंबर, city और requirement भी बताएं।'
+    },
+    generic_callback: {
+      hinglish:
+        'Bilkul. Callback ke liye apna naam, phone number, city, aur requirement share kar dein. Aap direct call/WhatsApp bhi kar sakte hain: +91 7028970289.',
+      english:
+        'Sure. For a callback, please share your name, phone number, city, and requirement. You can also call/WhatsApp directly at +91 7028970289.',
+      hindi:
+        'बिल्कुल। Callback के लिए अपना नाम, फोन नंबर, city और requirement शेयर कर दें। आप direct call/WhatsApp भी कर सकते हैं: +91 7028970289।'
+    }
+  };
+  return text[intent][language];
+}
+
+function detectContactFamilyLanguage(rawMessage: string): 'english' | 'hinglish' | 'hindi' {
+  if (/[\u0900-\u097F]/.test(rawMessage)) return 'hindi';
+  if (isRomanHinglishMessage(rawMessage)) return 'hinglish';
+  return detectTemplateLanguage(rawMessage) === 'english' ? 'english' : 'hinglish';
+}
+
+function isRomanHinglishMessage(message: string) {
+  return /\b(ji|abhi|mujhe|mujko|mujhko|mera|naam|kya|hai|ka|ki|ke|se|chahiye|karwa|karwa do|karvao|tha|thi|kiya|diya|hui|hua|laga|jaisa|jhootha|vaada|wada|dhokha|naraaz|naraz|gussa|pareshan|staff rude|rude tha|badtameezi|baat|phone karo|call karo)\b/i.test(
+    message
+  );
 }
 
 function liveSourceDocument(sourceUrl: string): RagAnswer['source_documents'] {
@@ -1799,7 +2788,8 @@ function showroomSourceDocument(): RagAnswer['source_documents'] {
       document_category: 'Store/showroom information',
       page_number: null,
       row_number: null
-    }
+    },
+    customerKbSourceDocument('company-showroom-customer-kb')
   ];
 }
 
@@ -1838,7 +2828,8 @@ function goldPuritySourceDocument(): RagAnswer['source_documents'] {
       document_category: 'Owner manual gold purity and hallmark',
       page_number: null,
       row_number: null
-    }
+    },
+    customerKbSourceDocument('gold-purity-customer-kb')
   ];
 }
 
@@ -1877,7 +2868,8 @@ function manualExchangeSourceDocument(): RagAnswer['source_documents'] {
       document_category: 'Owner manual old gold exchange policy',
       page_number: null,
       row_number: null
-    }
+    },
+    customerKbSourceDocument('old-gold-exchange-customer-kb')
   ];
 }
 
@@ -1890,8 +2882,20 @@ function exchangeReturnSourceDocument(): RagAnswer['source_documents'] {
       document_category: 'Owner manual exchange and return policy',
       page_number: null,
       row_number: null
-    }
+    },
+    customerKbSourceDocument('exchange-return-customer-kb')
   ];
+}
+
+function customerKbSourceDocument(chunkId: string): NonNullable<RagAnswer['source_documents']>[number] {
+  return {
+    document_id: 'sunaar-customer-kb',
+    chunk_id: chunkId,
+    source_file_name: 'data/sunaar_kb.jsonl',
+    document_category: 'Customer knowledge base',
+    page_number: null,
+    row_number: null
+  };
 }
 
 function kittySourceDocument(): RagAnswer['source_documents'] {

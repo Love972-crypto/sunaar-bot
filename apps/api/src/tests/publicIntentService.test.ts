@@ -593,8 +593,8 @@ describe('public front-door intent guard', () => {
   });
 
   it.each([
-    ['सोने का रेट क्या है', '22kt sone ka rate'],
-    ['आज सोने का भाव', '22kt sone ka rate']
+    ['सोने का रेट क्या है', '22kt सोने का rate'],
+    ['आज सोने का भाव', '22kt सोने का rate']
   ])('normalizes Devanagari gold-rate query: %s', async (query, expected) => {
     const answer = await publicFrontDoorAnswer(query);
 
@@ -608,11 +608,12 @@ describe('public front-door intent guard', () => {
     const making = await publicFrontDoorAnswer('मेकिंग चार्ज कितना है');
     const estimate = await publicFrontDoorAnswer('१० ग्राम चेन की कीमत');
 
-    expect(silver?.answer).toContain('offer nahi karta');
+    expect(silver?.answer).toContain('offer नहीं करता');
     expect(showroom?.answer).toContain('verified showrooms');
     expect(making?.answer).toContain('0% making charges');
     expect(estimate?.answer).toContain('10g 22kt');
-    expect(estimate?.answer).toContain('rough pre-GST metal value');
+    expect(estimate?.answer).toContain('GST से पहले की अनुमानित metal value');
+    expect(estimate?.answer).toContain('सोने की jewellery');
   });
 
   it.each(['yo', 'hii', 'namastey'])('handles greeting variants: %s', async (query) => {

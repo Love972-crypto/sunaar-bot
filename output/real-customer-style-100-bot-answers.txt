@@ -1,0 +1,499 @@
+1. Q: hi
+A: Hello! I am Sunaar Bot. I can help with Sunaar showroom locations, contact details, visit booking, offers, policies, and jewellery-related questions.
+Intent/route: public_template_brain | confidence: 0.95
+
+2. Q: hello ji
+A: Hello! I am Sunaar Bot. I can help with Sunaar showroom locations, contact details, visit booking, offers, policies, and jewellery-related questions.
+Intent/route: public_template_brain | confidence: 0.95
+
+3. Q: ok thanks
+A: I do not have a confirmed Sunaar detail for this yet. For current details, please call or WhatsApp Sunaar at +91 7028970289.
+Intent/route: rag_fallback | confidence: 0.18
+
+4. Q: great thanks
+A: Happy to help. If you need anything else about showrooms, rates, collections, or visit booking, just ask.
+Intent/route: public_template_brain | confidence: 0.94
+
+5. Q: hii sunaar
+A: Hello! I am Sunaar Bot. I can help with Sunaar showroom locations, contact details, visit booking, offers, policies, and jewellery-related questions.
+Intent/route: public_template_brain | confidence: 0.95
+
+6. Q: namaste mujhe jewellery ke baare me help chahiye
+A: Sunaar ka main call/WhatsApp number hai: +91 7028970289.
+
+Showroom-specific numbers ke liye aap area bata sakte hain: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, ya Pitampura.
+Intent/route: public_template_brain | confidence: 0.97
+
+7. Q: can you help me?
+A: I am Sunaar The Jeweller's public assistant. I can help with showroom addresses/phone numbers, nearest showroom suggestions, gold rate, rough gold value estimates, 0% making charges on gold, visit booking, HUID/hallmark, exchange, collections, repair/service, and WhatsApp support. For current details, please call or WhatsApp Sunaar at +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.96
+
+8. Q: theek hai
+A: Khushi hui! Aur kuch jaanna ho - showroom, rate, collections, ya visit booking - to batayein.
+Intent/route: public_template_brain | confidence: 0.94
+
+9. Q: hello, showroom details chahiye
+A: Sunaar ke verified showrooms yeh hain:
+
+1. Chandigarh showroom
+Address: Sector 22D, SCF 22, Jewellery Market
+Phone: +91 86997-77022
+
+2. NAC Manimajra showroom
+Address: SCO 821, Sector 13
+Phone: +91 90565-55022
+
+3. New Delhi Lajpat Nagar showroom
+Address: E 23 A Central Market, Lajpat Nagar-2
+Phone: +91 90569-04615
+
+4. New Delhi Rajouri Garden showroom
+Address: A-21, Block D, Opp. Metro Pillar 403, Vishal Enclave, New Delhi
+Phone: +91 9875929296
+
+5. New Delhi Pitampura showroom
+Address: 35, Nishant Kunj, Metro Pillar 334, North EX, Pitampura, Delhi-34
+Phone: +91 90569-05222
+Intent/route: public_template_brain | confidence: 0.96
+
+10. Q: sir sunaar bot ho?
+A: Mera naam Sunaar Bot hai. Main Sunaar The Jeweller ka public assistant hoon. Main showroom, contact, appointment, jewellery FAQs, policies, offers, price/rate routing, and WhatsApp handoff me help karta hoon. Main sirf verified public information ke basis par jawab deta hoon.
+Intent/route: rag_fallback | confidence: 0.97
+
+11. Q: mujhe call karo urgent
+A: Samajh gaya, yeh urgent hai. Sabse fast tarika: abhi call/WhatsApp karein +91 7028970289. Aap chaahein to apna naam, number, city, aur requirement bhi share karein.
+Intent/route: public_template_brain | confidence: 0.94
+
+12. Q: please call me
+A: Sure. For a callback, please share your name, phone number, city, and requirement. You can also call/WhatsApp directly at +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+13. Q: callback chahiye
+A: Bilkul. Callback ke liye apna naam, phone number, city, aur requirement share kar dein. Aap direct call/WhatsApp bhi kar sakte hain: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+14. Q: mujhe human se baat karwa do
+A: Main Sunaar ka automated assistant hoon. Sunaar team member se seedhi baat ke liye call/WhatsApp karein: +91 7028970289. Agar complaint hai to CRM Helpline 8968827022 behtar rahega.
+Intent/route: public_template_brain | confidence: 0.94
+
+15. Q: senior se baat karni hai
+A: Samajh gaya, aap kisi senior/manager se baat karna chahte hain. Apna naam, phone number, city/showroom, aur 1-line concern share karein. Senior team se seedhi baat ke liye CRM Helpline 8968827022 par bhi call kar sakte hain.
+Intent/route: public_template_brain | confidence: 0.96
+
+16. Q: manager se baat karni hai
+A: Samajh gaya, aap kisi senior/manager se baat karna chahte hain. Apna naam, phone number, city/showroom, aur 1-line concern share karein. Senior team se seedhi baat ke liye CRM Helpline 8968827022 par bhi call kar sakte hain.
+Intent/route: public_template_brain | confidence: 0.96
+
+17. Q: abhi call kar sakte ho?
+A: Samajh gaya, yeh urgent hai. Sabse fast tarika: abhi call/WhatsApp karein +91 7028970289. Aap chaahein to apna naam, number, city, aur requirement bhi share karein.
+Intent/route: public_template_brain | confidence: 0.94
+
+18. Q: can you tell me callback chahiye
+A: Bilkul. Callback ke liye apna naam, phone number, city, aur requirement share kar dein. Aap direct call/WhatsApp bhi kar sakte hain: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+19. Q: mujhe phone karo gold chain ke liye
+A: Bilkul. Callback ke liye apna naam, phone number, city, aur requirement share kar dein. Aap direct call/WhatsApp bhi kar sakte hain: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+20. Q: team member se baat karni hai
+A: Main Sunaar ka automated assistant hoon. Sunaar team member se seedhi baat ke liye call/WhatsApp karein: +91 7028970289. Agar complaint hai to CRM Helpline 8968827022 behtar rahega.
+Intent/route: public_template_brain | confidence: 0.94
+
+21. Q: koi response nahi de raha
+A: Samajh gaya, aapko delay ya response issue face ho raha hai. Apna naam, phone number, city/showroom, aur issue short me share karein. Complaint ya urgent support ke liye CRM Helpline 8968827022 par bhi call kar sakte hain.
+Intent/route: public_template_brain | confidence: 0.95
+
+22. Q: call nahi aayi complaint hai
+A: Samajh gaya, aapko delay ya response issue face ho raha hai. Apna naam, phone number, city/showroom, aur issue short me share karein. Complaint ya urgent support ke liye CRM Helpline 8968827022 par bhi call kar sakte hain.
+Intent/route: public_template_brain | confidence: 0.95
+
+23. Q: main kab se wait kar raha hu
+A: Samajh gaya, aapko delay ya response issue face ho raha hai. Apna naam, phone number, city/showroom, aur issue short me share karein. Complaint ya urgent support ke liye CRM Helpline 8968827022 par bhi call kar sakte hain.
+Intent/route: public_template_brain | confidence: 0.95
+
+24. Q: false promise mila hai
+A: Mujhe afsos hai ki jo commit kiya gaya wo pura nahi hua - yeh sahi nahi hai. Apna naam, phone number, city/showroom, aur kya commit hua tha vs kya hua, short me batayein. Resolution ke liye CRM Helpline 8968827022 par baat karein.
+Intent/route: public_template_brain | confidence: 0.96
+
+25. Q: service bahut bekaar hai
+A: Aapki naraazgi samajh sakta hoon, aur feedback ke liye shukriya. Apna naam, phone number, city/showroom, aur issue 1-2 line me share karein. Turant support ke liye CRM Helpline 8968827022.
+Intent/route: public_template_brain | confidence: 0.95
+
+26. Q: complaint raise karni hai
+A: Complaint ya concern ke liye showroom staff se baat karein; agar issue resolve na ho to showroom manager handle karta hai. Still unresolved ho to Sunaar CRM Helpline 8968827022 par call karein. Team aapki concern record karke next step me help karegi.
+Intent/route: public_template_brain | confidence: 0.95
+
+27. Q: owner se baat karni hai
+A: Samajh gaya, aap kisi senior/manager se baat karna chahte hain. Apna naam, phone number, city/showroom, aur 1-line concern share karein. Senior team se seedhi baat ke liye CRM Helpline 8968827022 par bhi call kar sakte hain.
+Intent/route: public_template_brain | confidence: 0.96
+
+28. Q: galat promise kiya tha
+A: I am sorry a commitment made to you was not kept - that is not acceptable. Please share your name, phone number, city/showroom, and what was promised vs what happened. For resolution, please call the CRM Helpline 8968827022.
+Intent/route: public_template_brain | confidence: 0.96
+
+29. Q: reply nahi aa raha hai
+A: Samajh gaya, aapko delay ya response issue face ho raha hai. Apna naam, phone number, city/showroom, aur issue short me share karein. Complaint ya urgent support ke liye CRM Helpline 8968827022 par bhi call kar sakte hain.
+Intent/route: public_template_brain | confidence: 0.95
+
+30. Q: staff rude tha complaint hai
+A: Aapki naraazgi samajh sakta hoon, aur feedback ke liye shukriya. Apna naam, phone number, city/showroom, aur issue 1-2 line me share karein. Turant support ke liye CRM Helpline 8968827022.
+Intent/route: public_template_brain | confidence: 0.95
+
+31. Q: nearest showroom kaunsa hai
+A: Aap apna city, area, ya pincode bata dijiye. Main current Sunaar showroom network me se best available option suggest kar dunga. Current details ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.92
+
+32. Q: nearest showroom from jaipur
+A: Sunaar does not have a showroom in Jaipur. Please share your area or pincode and I will suggest the nearest practical showroom in the current Sunaar network. Sunaar is currently listed only in Chandigarh, NAC Manimajra/Panchkula-side, and Delhi showrooms (Lajpat Nagar, Rajouri Garden, Pitampura).
+Intent/route: public_template_brain | confidence: 0.96
+
+33. Q: Delhi me showroom kahan hai
+A: Delhi me Sunaar ke verified showrooms yeh hain:
+
+1. New Delhi Lajpat Nagar showroom
+Address: E 23 A Central Market, Lajpat Nagar-2
+Phone: +91 90569-04615
+
+2. New Delhi Rajouri Garden showroom
+Address: A-21, Block D, Opp. Metro Pillar 403, Vishal Enclave, New Delhi
+Phone: +91 9875929296
+
+3. New Delhi Pitampura showroom
+Address: 35, Nishant Kunj, Metro Pillar 334, North EX, Pitampura, Delhi-34
+Phone: +91 90569-05222
+
+Aap area ya pincode bata dein to main closest practical option suggest kar dunga.
+Intent/route: public_template_brain | confidence: 0.96
+
+34. Q: Panchkula side showroom details
+A: For the Panchkula side, Sunaar's verified customer showroom option is:
+
+NAC Manimajra showroom
+Address: SCO 821, Sector 13
+Phone: +91 90565-55022
+Intent/route: public_template_brain | confidence: 0.96
+
+35. Q: Chandigarh branch location batao
+A: Hamara Sector 22 Chandigarh showroom SCF 22, Sector 22D, Chandigarh mein hai. Roz 10:00 AM-8:00 PM khula rehta hai. Phone: +91 86997-77022. Map: https://maps.app.goo.gl/sJ3y1EwTMkKDiEc76. Pin: 160022.
+Intent/route: exact_customer_kb | confidence: 0.96
+
+36. Q: Rajouri Garden phone number
+A: Our Rajouri Garden Delhi showroom is at A-21, Block D, Vishal Enclave, Rajouri Garden, New Delhi. Open daily 10:30 AM-8:30 PM. Phone: +91 98759-29296. Map: https://maps.app.goo.gl/basZeUGELP2CNw6h7. Pin: 110027.
+Intent/route: exact_customer_kb | confidence: 0.96
+
+37. Q: Pitampura location bhejo
+A: Yeh verified Sunaar showroom detail hai:
+
+New Delhi Pitampura showroom
+Address: 35, Nishant Kunj, Metro Pillar 334, North EX, Pitampura, Delhi-34
+Phone: +91 90569-05222
+Intent/route: public_template_brain | confidence: 0.96
+
+38. Q: Mohali showroom hai kya?
+A: Mohali Sunaar ka head office side hai; customer showroom ke roop me Mohali branch current verified showroom list me nahi hai. Customer visit ke liye practical options yeh hain:
+
+1. Chandigarh showroom
+Address: Sector 22D, SCF 22, Jewellery Market
+Phone: +91 86997-77022
+
+2. NAC Manimajra showroom (Panchkula-side option)
+Address: SCO 821, Sector 13
+Phone: +91 90565-55022
+
+Visit se pehle call/WhatsApp kar lein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.96
+
+39. Q: Ambala me store hai?
+A: Ambala me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga. Aapke side ke liye usual options Chandigarh showroom aur NAC Manimajra/Panchkula-side showroom hain. Visit se pehle call/WhatsApp kar lein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.96
+
+40. Q: 110024 nearest showroom
+A: Closest verified Sunaar showroom for 110024:
+
+Here is the verified Sunaar showroom detail:
+
+New Delhi Lajpat Nagar showroom
+Address: E 23 A Central Market, Lajpat Nagar-2
+Phone: +91 90569-04615
+Intent/route: public_template_brain | confidence: 0.92
+
+41. Q: aaj sone ka rate kya hai
+A: Aaj ka Sunaar 22kt sone ka rate: Rs.1,35,320/- (10g) 22kt.
+Rate as on: 29 Jun 2026, 5:22 pm.
+Intent/route: public_template_brain | confidence: 0.98
+
+42. Q: 10 gram chain kitne ki padegi
+A: 10g 22kt sone ki jewellery ki rough pre-GST metal value Rs.1,35,320 hogi.
+
+Maine yeh estimate 22kt ke reference par diya hai. Agar aap 18kt ya 14kt chahte hain to purity bata dijiye, main amount adjust kar dunga.
+Sunaar par sone ki jewellery par 0% making charges hain, koi scheme zaroori nahi. Ye final quote nahi hai; final invoice billed weight, purity, GST, product details, aur showroom quote ke hisaab se confirm hota hai.
+Rate as on: 29 Jun 2026, 5:22 pm.
+Intent/route: public_template_brain | confidence: 0.94
+
+43. Q: 5 gram ring ka approx amount
+A: 5g 22kt sone ki jewellery ki rough pre-GST metal value Rs.67,660 hogi.
+
+Maine yeh estimate 22kt ke reference par diya hai. Agar aap 18kt ya 14kt chahte hain to purity bata dijiye, main amount adjust kar dunga.
+Sunaar par sone ki jewellery par 0% making charges hain, koi scheme zaroori nahi. Ye final quote nahi hai; final invoice billed weight, purity, GST, product details, aur showroom quote ke hisaab se confirm hota hai.
+Rate as on: 29 Jun 2026, 5:22 pm.
+Intent/route: public_template_brain | confidence: 0.94
+
+44. Q: 2 gram 18kt bracelet price?
+A: For 2g 18kt gold jewellery, the rough pre-GST metal value is Rs.22,143.
+
+This estimate is for 18kt, adjusted from Sunaar's live 22kt website rate by purity.
+Sunaar has 0% making charges on gold jewellery, with no scheme required. This is not a final quote; the final invoice depends on billed weight, purity, GST, product details, and the showroom quote.
+Rate as on: 29 Jun 2026, 5:22 pm.
+Intent/route: public_template_brain | confidence: 0.94
+
+45. Q: 10 gram 14k chain estimate
+A: For 10g 14kt gold jewellery, the rough pre-GST metal value is Rs.86,113.
+
+This estimate is for 14kt, adjusted from Sunaar's live 22kt website rate by purity.
+Sunaar has 0% making charges on gold jewellery, with no scheme required. This is not a final quote; the final invoice depends on billed weight, purity, GST, product details, and the showroom quote.
+Rate as on: 29 Jun 2026, 5:22 pm.
+Intent/route: public_template_brain | confidence: 0.94
+
+46. Q: 1 tola sona kitne ka
+A: 10g 22kt sone ki jewellery ki rough pre-GST metal value Rs.1,35,320 hogi.
+
+Maine yeh estimate 22kt ke reference par diya hai. Agar aap 18kt ya 14kt chahte hain to purity bata dijiye, main amount adjust kar dunga.
+Sunaar par sone ki jewellery par 0% making charges hain, koi scheme zaroori nahi. Ye final quote nahi hai; final invoice billed weight, purity, GST, product details, aur showroom quote ke hisaab se confirm hota hai.
+Rate as on: 29 Jun 2026, 5:22 pm.
+Intent/route: public_template_brain | confidence: 0.94
+
+47. Q: aadha tola gold price
+A: For 5g 22kt gold jewellery, the rough pre-GST metal value is Rs.67,660.
+
+I have given this estimate using 22kt as the reference. If you want 18kt or 14kt, please share the purity and I will adjust the amount.
+Sunaar has 0% making charges on gold jewellery, with no scheme required. This is not a final quote; the final invoice depends on billed weight, purity, GST, product details, and the showroom quote.
+Rate as on: 29 Jun 2026, 5:22 pm.
+Intent/route: public_template_brain | confidence: 0.94
+
+48. Q: 24kt gold rate batao
+A: 24kt sone ka rate ya value estimate ke liye manual confirmation zaroori hai. Current confirmation ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+49. Q: pure gold 6 gram price
+A: 24kt gold rate or value estimate needs manual confirmation. For current confirmation, please call or WhatsApp Sunaar at +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+50. Q: GST ke sath 1.25 gram ka final
+A: 1.25g 22kt sone ki jewellery ki rough pre-GST metal value Rs.16,915 hogi.
+GST jewellery par approx 3% extra apply hota hai; is metal value par GST approx Rs.507, aur rough GST-inclusive value approx Rs.17,422 hogi.
+
+Maine yeh estimate 22kt ke reference par diya hai. Agar aap 18kt ya 14kt chahte hain to purity bata dijiye, main amount adjust kar dunga.
+Sunaar par sone ki jewellery par 0% making charges hain, koi scheme zaroori nahi. Ye final quote nahi hai; final invoice billed weight, purity, GST, product details, aur showroom quote ke hisaab se confirm hota hai.
+Rate as on: 29 Jun 2026, 5:22 pm.
+Intent/route: public_template_brain | confidence: 0.94
+
+51. Q: making charges kitni hai?
+A: Sunaar par saari sone ki jewellery par 0% making charges hain, sab customers ke liye. Per gram ya percentage making charge apply nahi hota, aur koi scheme/membership zaroori nahi. Final bill sone ka weight, current sone ka rate, purity, GST, aur selected design/product details ke hisaab se confirm hota hai.
+Intent/route: public_template_brain | confidence: 0.97
+
+52. Q: making charges per gram ya percentage?
+A: Sunaar par saari sone ki jewellery par 0% making charges hain, sab customers ke liye. Per gram ya percentage making charge apply nahi hota, aur koi scheme/membership zaroori nahi. Final bill sone ka weight, current sone ka rate, purity, GST, aur selected design/product details ke hisaab se confirm hota hai.
+Intent/route: public_template_brain | confidence: 0.97
+
+53. Q: 0 making kis par hai
+A: Sunaar par saari sone ki jewellery par 0% making charges hain, sab customers ke liye. Per gram ya percentage making charge apply nahi hota, aur koi scheme/membership zaroori nahi. Final bill sone ka weight, current sone ka rate, purity, GST, aur selected design/product details ke hisaab se confirm hota hai.
+Intent/route: public_template_brain | confidence: 0.97
+
+54. Q: diamond jewellery exchange krwani hai
+A: Diamond jewellery exchange ke liye original invoice aur IGI certificate zaroor saath le aayein. Manual ke hisaab se har diamond piece IGI certificate ke saath aata hai; exchange/return ke time certificate missing ho to SEP ke according extra 10% deduction apply hota hai. Diamond valuation me diamond value 100% returned, gold today ke rate par, making 50% returned, aur GST fully deducted hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+55. Q: diamond certificate milega?
+A: Haan, Sunaar par diamond jewellery available hai aur manual ke hisaab se har diamond jewellery piece ke saath IGI certificate aata hai. Certificate safe rakhna zaroori hai; exchange/return ke time certificate missing ho to SEP policy ke according extra 10% deduction apply hota hai.
+Intent/route: public_template_brain | confidence: 0.94
+
+56. Q: diamond 50% off kis par hai?
+A: Manual ke according Sunaar diamond jewellery ki total value par Flat 50% OFF deta hai: Gold + Diamond + Making + GST. Ye manual policy example hai; live product quote design, diamond quality, carat, setting, certificate, stones aur current showroom offer terms par depend karta hai.
+Intent/route: exact_customer_kb | confidence: 0.96
+
+57. Q: 10 gram diamond ring price?
+A: As per the manual, diamond jewellery has Flat 50% OFF on total value: Gold + Diamond + Making + GST. A live product quote is confirmed by design, diamond quality, carat, setting, certificate, stones, and current showroom offer terms. Please confirm with product photo/code at the showroom or on WhatsApp: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+58. Q: diamond real hai kaise verify karoge?
+A: Haan, Sunaar par diamond jewellery available hai aur manual ke hisaab se har diamond jewellery piece ke saath IGI certificate aata hai. Certificate safe rakhna zaroori hai; exchange/return ke time certificate missing ho to SEP policy ke according extra 10% deduction apply hota hai.
+Intent/route: public_template_brain | confidence: 0.94
+
+59. Q: diamond pendant ka quote chahiye
+A: Manual ke according diamond jewellery par Flat 50% OFF total value par apply hota hai: Gold + Diamond + Making + GST. Live product quote design, diamond quality, carat, setting, certificate, stones, aur current showroom offer terms ke hisaab se confirm hota hai. Product photo/code ke saath showroom ya WhatsApp par confirm karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+60. Q: wedding diamond collection hai kya?
+A: Wedding/bridal jewellery ke liye Sunaar website par Bridal Edit, Kundan Glory, Diamond Love, aur Mangalam jaise collections listed hain. Exact design, size, stock, aur price ke liye showroom ya WhatsApp par photo/category share karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.93
+
+61. Q: chain ki photo bhejo
+A: Design/photo dekhne ke liye Sunaar website/app par collections browse kar sakte hain, ya product category, budget, weight, aur city/showroom preference share kar dein. Exact design stock aur final price showroom/WhatsApp par confirm hoga: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.92
+
+62. Q: bangle designs dikhao
+A: Design/photo dekhne ke liye Sunaar website/app par collections browse kar sakte hain, ya product category, budget, weight, aur city/showroom preference share kar dein. Exact design stock aur final price showroom/WhatsApp par confirm hoga: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.92
+
+63. Q: catalogue hai kya
+A: Design/photo dekhne ke liye Sunaar website/app par collections browse kar sakte hain, ya product category, budget, weight, aur city/showroom preference share kar dein. Exact design stock aur final price showroom/WhatsApp par confirm hoga: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.92
+
+64. Q: daily wear ring photos
+A: To view designs/photos, you can browse Sunaar website/app collections, or share the product category, budget, weight, and city/showroom preference. Exact design stock and final price are confirmed at the showroom/WhatsApp: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.92
+
+65. Q: website par designs kaise dekhu
+A: Sunaar website par collections me Turkish Treasure, Mohini, Luxe Gents, Mangalam, Bridal Edit, Diamond Love, Kundan Glory, aur Daily Bling listed hain. Exact design/stock/price daily change ho sakte hain; current details ke liye WhatsApp karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.93
+
+66. Q: bridal collection dikhao
+A: Wedding/bridal jewellery ke liye Sunaar website par Bridal Edit, Kundan Glory, Diamond Love, aur Mangalam jaise collections listed hain. Exact design, size, stock, aur price ke liye showroom ya WhatsApp par photo/category share karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.93
+
+67. Q: men kada collection hai?
+A: Men's jewellery ke liye Sunaar website par Luxe Gents collection listed hai. Exact kada/chain/ring design, availability, aur price ke liye showroom ya WhatsApp par confirm karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.93
+
+68. Q: daily wear jewellery hai?
+A: Daily wear jewellery ke liye Sunaar website par Daily Bling collection listed hai. Exact design, size, stock, aur current price showroom/WhatsApp par confirm karna best rahega: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.93
+
+69. Q: custom design banwa sakta hu?
+A: Custom jewellery design showroom-only hai. Online custom orders accept nahi hote. Customer showroom par design select/provide karta hai; custom orders par 5% making charges hain, aur delivery usually design complexity ke hisaab se 15-30 days lagti hai.
+Intent/route: public_template_brain | confidence: 0.95
+
+70. Q: photo se design banega kya?
+A: Custom jewellery design showroom-only hai. Online custom orders accept nahi hote. Customer showroom par design select/provide karta hai; custom orders par 5% making charges hain, aur delivery usually design complexity ke hisaab se 15-30 days lagti hai.
+Intent/route: public_template_brain | confidence: 0.95
+
+71. Q: purana sona exchange karwana hai
+A: Purana sona exchange/evaluation customer ke saamne hota hai: consent letter, melting, certified Karatmeter par purity test, purity ke hisaab se rate, aur value = Weight x rate. Manual ke hisaab se 100% value with ZERO deductions milti hai. Ye value sirf new purchase ke against use hoti hai; cash payout nahi hota. Showroom par jewellery le aayein ya pehle WhatsApp/call par details share karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+72. Q: old gold ka value kaise niklega
+A: Purana sona exchange/evaluation customer ke saamne hota hai: consent letter, melting, certified Karatmeter par purity test, purity ke hisaab se rate, aur value = Weight x rate. Manual ke hisaab se 100% value with ZERO deductions milti hai. Ye value sirf new purchase ke against use hoti hai; cash payout nahi hota. Showroom par jewellery le aayein ya pehle WhatsApp/call par details share karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+73. Q: gold exchange possible hai kya
+A: Purana sona exchange/evaluation customer ke saamne hota hai: consent letter, melting, certified Karatmeter par purity test, purity ke hisaab se rate, aur value = Weight x rate. Manual ke hisaab se 100% value with ZERO deductions milti hai. Ye value sirf new purchase ke against use hoti hai; cash payout nahi hota. Showroom par jewellery le aayein ya pehle WhatsApp/call par details share karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+74. Q: old jewellery dekar nayi le sakta hu
+A: Purana sona exchange/evaluation customer ke saamne hota hai: consent letter, melting, certified Karatmeter par purity test, purity ke hisaab se rate, aur value = Weight x rate. Manual ke hisaab se 100% value with ZERO deductions milti hai. Ye value sirf new purchase ke against use hoti hai; cash payout nahi hota. Showroom par jewellery le aayein ya pehle WhatsApp/call par details share karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+75. Q: melt karke check karte ho?
+A: Purana sona exchange/evaluation customer ke saamne hota hai: consent letter, melting, certified Karatmeter par purity test, purity ke hisaab se rate, aur value = Weight x rate. Manual ke hisaab se 100% value with ZERO deductions milti hai. Ye value sirf new purchase ke against use hoti hai; cash payout nahi hota. Showroom par jewellery le aayein ya pehle WhatsApp/call par details share karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+76. Q: return policy kya hai
+A: Sunaar me return/exchange timeline ke hisaab se handle hota hai. Invoice se 7 days ke andar GRN par original invoice value par ZERO deductions hain. 7 days ke baad SEP me original invoice aur certificate chahiye. Plain gold/antique par exchange 3% aur refund 5% deduction rule apply hota hai. Diamond SEP me diamond value 100% returned, gold today ke rate par, making 50% returned, GST fully deducted, refund par extra 10%, aur missing IGI certificate par extra 10% deduction hota hai. Diamond refund without IGI ka total deduction 20% hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+77. Q: refund milega kya
+A: Sunaar me return/exchange timeline ke hisaab se handle hota hai. Invoice se 7 days ke andar GRN par original invoice value par ZERO deductions hain. 7 days ke baad SEP me original invoice aur certificate chahiye. Plain gold/antique par exchange 3% aur refund 5% deduction rule apply hota hai. Diamond SEP me diamond value 100% returned, gold today ke rate par, making 50% returned, GST fully deducted, refund par extra 10%, aur missing IGI certificate par extra 10% deduction hota hai. Diamond refund without IGI ka total deduction 20% hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+78. Q: GRN kya hota hai
+A: Sunaar me return/exchange timeline ke hisaab se handle hota hai. Invoice se 7 days ke andar GRN par original invoice value par ZERO deductions hain. 7 days ke baad SEP me original invoice aur certificate chahiye. Plain gold/antique par exchange 3% aur refund 5% deduction rule apply hota hai. Diamond SEP me diamond value 100% returned, gold today ke rate par, making 50% returned, GST fully deducted, refund par extra 10%, aur missing IGI certificate par extra 10% deduction hota hai. Diamond refund without IGI ka total deduction 20% hota hai. Final confirmation showroom par jewellery check karke milegi: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+79. Q: SEP policy explain karo
+A: Sunaar handles return/exchange based on the timeline. Within 7 days from invoice, GRN gives ZERO deductions on the original invoice value. After 7 days, SEP requires the original invoice and certificate. Plain gold/antique exchange has a 3% deduction and refund has a 5% deduction. For diamond SEP, diamond value is returned 100%, gold is calculated at today's rate, making is returned 50%, GST is fully deducted, refund adds an extra 10%, and a missing IGI certificate adds another 10%. Diamond refund without IGI has 20% total deduction. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+80. Q: diamond certificate kho gaya exchange hoga?
+A: For diamond jewellery exchange, please carry the original invoice and IGI certificate. As per the manual, every diamond piece comes with an IGI certificate; if the certificate is missing during exchange/return, an extra 10% deduction applies under SEP. In diamond valuation, diamond value is returned 100%, gold is calculated at today's rate, making is returned 50%, and GST is fully deducted. Final confirmation is done at the showroom after checking the jewellery: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.94
+
+81. Q: HUID kya hota hai?
+A: Sunaar ki primary verified gold offering 22 Karat BIS Hallmark jewellery with unique HUID (Hallmark Unique Identification) hai. 18kt aur 14kt sone ki jewellery bhi available hai, jinka rough adjusted rate live 22kt website rate ke basis par bataya ja sakta hai. HUID purity aur traceability verify karne mein help karta hai. Separate BIS certificate issue nahi hota; customer HUID ko https://bis.gov.in par verify kar sakta hai.
+Intent/route: exact_customer_kb | confidence: 0.96
+
+82. Q: hallmark jewellery milegi kya
+A: Sunaar par 22kt BIS hallmarked/HUID sone ki jewellery primary verified offering hai, aur 18kt/14kt sone ki jewellery bhi available hai. HUID ka matlab Hallmark Unique Identification number hota hai; isse purity verified aur traceable rehti hai. Aap HUID ko bis.gov.in/BIS Care par verify kar sakte hain. Separate BIS certificate issue nahi hota; hallmark/HUID jewellery tag ya bill par verify hota hai.
+Intent/route: public_template_brain | confidence: 0.95
+
+83. Q: asli sone ki guarantee kaise milegi
+A: Sunaar par 22kt BIS hallmarked/HUID sone ki jewellery primary verified offering hai, aur 18kt/14kt sone ki jewellery bhi available hai. HUID ka matlab Hallmark Unique Identification number hota hai; isse purity verified aur traceable rehti hai. Aap HUID ko bis.gov.in/BIS Care par verify kar sakte hain. Separate BIS certificate issue nahi hota; hallmark/HUID jewellery tag ya bill par verify hota hai.
+Intent/route: public_template_brain | confidence: 0.95
+
+84. Q: 18kt gold milta hai?
+A: Haan, Sunaar par 18kt sone ki jewellery available hai.
+
+18kt sone ka rough adjusted rate Rs.1,10,716/- per 10g (Rs.11,072 per gram) hai.
+
+Yeh Sunaar website ke live 22kt rate Rs.1,35,320/- per 10g se purity ke hisaab se calculate kiya gaya hai. Final product price exact weight, GST, product details, aur showroom quote par depend karta hai. Sunaar par sone ki jewellery par 0% making charges hain.
+Rate as on: 29 Jun 2026, 5:22 pm.
+Intent/route: public_template_brain | confidence: 0.94
+
+85. Q: 14kt jewellery bechte ho?
+A: Yes, Sunaar sells 14kt gold jewellery.
+
+The rough adjusted 14kt gold rate is Rs.86,113/- per 10g (Rs.8,611 per gram).
+
+This is calculated from Sunaar's live 22kt website rate of Rs.1,35,320/- per 10g by purity. Final product price depends on exact weight, GST, product details, and the showroom quote. Sunaar has 0% making charges on gold jewellery.
+Rate as on: 29 Jun 2026, 5:22 pm.
+Intent/route: public_template_brain | confidence: 0.94
+
+86. Q: payment options kya hain?
+A: Sunaar cash, major Credit/Debit cards, UPI jaise Google Pay, PhonePe aur Paytm, NEFT/RTGS bank transfer, aur new purchase ke against old-gold exchange accept karta hai. EMI available nahi hai.
+Intent/route: public_template_brain | confidence: 0.95
+
+87. Q: EMI available hai?
+A: Sunaar cash, major Credit/Debit cards, UPI jaise Google Pay, PhonePe aur Paytm, NEFT/RTGS bank transfer, aur new purchase ke against old-gold exchange accept karta hai. EMI available nahi hai.
+Intent/route: public_template_brain | confidence: 0.95
+
+88. Q: UPI payment accept karte ho?
+A: Sunaar cash, major Credit/Debit cards, UPI jaise Google Pay, PhonePe aur Paytm, NEFT/RTGS bank transfer, aur sirf new purchase ke against old-gold exchange accept karta hai. EMI available nahi hai.
+Intent/route: exact_customer_kb | confidence: 0.96
+
+89. Q: GST bill milega?
+A: Haan, Sunaar purchase par GST bill/invoice provide karta hai. Final invoice billed weight, purity, GST, product details, aur showroom quote ke hisaab se confirm hota hai. Current details ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.96
+
+90. Q: kitty scheme kya hai?
+A: Sunaar Kitty ek monthly savings plan hai: 200 accounts per group, monthly deposit Rs.2,000-Rs.6,000, fixed duration 8 months, aur har group me har month 1 lucky-draw winner. Kitty cash me non-refundable aur non-transferable hai. Payment Sunaar mobile app ya showroom par offline ho sakti hai.
+Intent/route: exact_customer_kb | confidence: 0.96
+
+91. Q: app login issue aa raha hai
+A: Sunaar app/login/passcode issue ke liye OTP, passcode, ya private code public chat me share na karein. Technical help ke liye CRM Helpline 8968827022 par call karein, ya WhatsApp par issue screenshot/short note share karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.93
+
+92. Q: otp nahi aa raha
+A: Sunaar app/login/passcode issue ke liye OTP, passcode, ya private code public chat me share na karein. Technical help ke liye CRM Helpline 8968827022 par call karein, ya WhatsApp par issue screenshot/short note share karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.93
+
+93. Q: passcode issue hai
+A: Sunaar app/login/passcode issue ke liye OTP, passcode, ya private code public chat me share na karein. Technical help ke liye CRM Helpline 8968827022 par call karein, ya WhatsApp par issue screenshot/short note share karein: +91 7028970289.
+Intent/route: public_template_brain | confidence: 0.93
+
+94. Q: job vacancy hai kya?
+A: Job/vacancy ya HR query ke liye main current opening verify nahi kar sakta. Aap apna naam, city, role/experience, aur contact number official Sunaar HR/showroom channel ke liye share kar sakte hain. Jewellery shopping help chahiye ho to main showroom, rate, collection, ya policy me help kar sakta hoon.
+Intent/route: public_template_brain | confidence: 0.9
+
+95. Q: sales job chahiye
+A: Job/vacancy ya HR query ke liye main current opening verify nahi kar sakta. Aap apna naam, city, role/experience, aur contact number official Sunaar HR/showroom channel ke liye share kar sakte hain. Jewellery shopping help chahiye ho to main showroom, rate, collection, ya policy me help kar sakta hoon.
+Intent/route: public_template_brain | confidence: 0.9
+
+96. Q: facebook confirmation code aaya
+A: This looks like a code or wrong-number message. Please do not share OTP, passcode, or confirmation codes in public chat. If you want help with Sunaar jewellery, I can assist with showrooms, rates, collections, or policies.
+Intent/route: public_template_brain | confidence: 0.91
+
+97. Q: silver rate kya hai?
+A: Sunaar par sirf sone aur diamond jewellery milti hai. Silver, platinum, aur white gold Sunaar offer nahi karta. Plain sone ki jewellery, antique jewellery, ya diamond jewellery ke liye main help kar sakta hoon.
+Intent/route: public_template_brain | confidence: 0.94
+
+98. Q: platinum ring available hai?
+A: Sunaar par sirf sone aur diamond jewellery milti hai. Silver, platinum, aur white gold Sunaar offer nahi karta. Plain sone ki jewellery, antique jewellery, ya diamond jewellery ke liye main help kar sakta hoon.
+Intent/route: public_template_brain | confidence: 0.94
+
+99. Q: white gold chain price kya hai?
+A: Sunaar par sirf sone aur diamond jewellery milti hai. Silver, platinum, aur white gold Sunaar offer nahi karta. Plain sone ki jewellery, antique jewellery, ya diamond jewellery ke liye main help kar sakta hoon.
+Intent/route: public_template_brain | confidence: 0.94
+
+100. Q: chandi payal repair hoti hai?
+A: Sunaar sirf gold, diamond aur antique jewellery offer karta hai. Silver, platinum aur white gold Sunaar mein available nahi hain. Main gold, diamond ya antique jewellery mein help kar sakta hoon.
+Intent/route: exact_customer_kb | confidence: 0.96

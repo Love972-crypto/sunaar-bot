@@ -13,6 +13,9 @@
     "kb:build": "tsx src/scripts/buildSunaarKbIndex.ts",
     "eval:sunaar": "tsx src/scripts/runSunaarKbEval.ts",
     "eval:public": "tsx src/scripts/runPublicGoldenEval.ts",
+    "real-customer:build": "tsx src/scripts/buildRealCustomerIntentBank.ts",
+    "eval:real-customer": "tsx src/scripts/runRealCustomerEval.ts",
+    "eval:real-world": "tsx src/scripts/runRealWorldCustomerQa.ts",
     "samples:public": "tsx src/scripts/generatePublicBrainSamples.ts",
     "test": "vitest run",
     "lint": "tsc -p tsconfig.json --noEmit"

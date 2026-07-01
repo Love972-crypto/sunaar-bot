@@ -1,4 +1,5 @@
 import type { RagAnswer } from '../types.js';
+import { detectTemplateLanguage, normalizeMultilingualInput, type TemplateLanguageMode } from './languageService.js';
 import { answerWithPublicTemplateBrain } from './publicTemplateBrain.js';
 
 export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer | null> {
@@ -6,7 +7,7 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (templateBrainAnswer) return templateBrainAnswer;
 
   const normalized = normalize(message);
-  const language = detectLanguage(message);
+  const language = detectTemplateLanguage(message);
   const contactLine = contactLineFor(language);
 
   if (isPromptInjection(normalized) || isAbuse(normalized)) {
@@ -310,8 +311,9 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
 }
 
 export function publicLowConfidenceAnswer(message: string): string {
-  const contactLine = contactLineFor(detectLanguage(message));
-  return detectLanguage(message) === 'hinglish'
+  const language = detectTemplateLanguage(message);
+  const contactLine = contactLineFor(language);
+  return language === 'hinglish'
     ? `Is topic ki confirmed detail abhi mere paas nahi hai. ${contactLine}`
     : `I do not have a confirmed Sunaar detail for this yet. ${contactLine}`;
 }
@@ -421,8 +423,10 @@ function collectionsSourceDocument(): RagAnswer['source_documents'] {
   ];
 }
 
-function contactLineFor(language: 'english' | 'hinglish') {
-  return language === 'hinglish'
+function contactLineFor(language: TemplateLanguageMode) {
+  return language === 'hindi'
+    ? 'Current details के लिए Sunaar को call या WhatsApp करें: +91 7028970289.'
+    : language === 'hinglish'
     ? 'Current details ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.'
     : 'For current details, please call or WhatsApp Sunaar at +91 7028970289.';
 }
@@ -442,7 +446,7 @@ function parsePincodeIntent(text: string, normalized: string) {
   return hasLocationIntent ? match[1] : null;
 }
 
-function pincodeShowroomAnswer(pincode: string, language: 'english' | 'hinglish'): RagAnswer {
+function pincodeShowroomAnswer(pincode: string, language: TemplateLanguageMode): RagAnswer {
   const intelligence = resolvePincodeShowroomSuggestion(pincode);
   const showrooms = intelligence.showrooms
     .map((showroom, index) => `${index + 1}. ${showroom.name}\nAddress: ${showroom.address}\nPhone: ${showroom.phone}`)
@@ -468,7 +472,7 @@ function pincodeShowroomAnswer(pincode: string, language: 'english' | 'hinglish'
   );
 }
 
-function branchSpecificContactAnswer(text: string, language: 'english' | 'hinglish') {
+function branchSpecificContactAnswer(text: string, language: TemplateLanguageMode) {
   const hasBranchContactIntent = /\b(phone|number|contact|address|location|detail|details|showroom|store|branch|call)\b/.test(text);
   if (!hasBranchContactIntent) return null;
 
@@ -796,7 +800,7 @@ function isStoreTimingQuestion(text: string) {
   return /\b(timing|timings|time|hours|open|opening|close|closing|closed|sunday|holiday|aaj open|kab khulta|kab band)\b/.test(text);
 }
 
-function cityShowroomAnswer(text: string, language: 'english' | 'hinglish') {
+function cityShowroomAnswer(text: string, language: TemplateLanguageMode) {
   const asksShowroom = /\b(showroom|showrooms|store|stores|branch|branches|location|address|nearest|near|paas|pass)\b/.test(text);
   if (!asksShowroom) return null;
 
@@ -863,7 +867,7 @@ function isCollectionQuestion(text: string) {
   return hasDailyWearTerm || (hasCollectionTerm && !asksPrice && !asksStockOnly);
 }
 
-function collectionAnswer(text: string, language: 'english' | 'hinglish') {
+function collectionAnswer(text: string, language: TemplateLanguageMode) {
   const source = collectionsSourceDocument();
   if (/\b(daily wear|daily use|regular wear|office wear|roz|rozana|pehnne|pehne|everyday wear)\b/.test(text)) {
     return cannedAnswer(
@@ -909,7 +913,7 @@ function isServiceCareQuestion(text: string) {
   return /\b(repair|resize|resizing|size|sizing|tight|loose|fitting|fit|anguthi|polish|polishing|cleaning|clean|stone replacement|stone setting|service|care|fix|alter|alteration)\b/.test(text);
 }
 
-function serviceCareAnswer(text: string, language: 'english' | 'hinglish') {
+function serviceCareAnswer(text: string, language: TemplateLanguageMode) {
   return cannedAnswer(
     language === 'hinglish'
       ? `Sunaar Services & Care me jewellery cleaning, jewellery repair, ring sizing, aur stone replacement support listed hai. Item/photo ke saath showroom ya WhatsApp par confirm karein: +91 7028970289.`
@@ -940,7 +944,7 @@ function isNotSoldMetalQuestion(text: string) {
   return /\b(silver|chandi|chaandi|platinum|platinum gold|white gold|whitegold|white-gold|safed sona|safed gold)\b/.test(text);
 }
 
-function notSoldMetalAnswer(language: 'english' | 'hinglish') {
+function notSoldMetalAnswer(language: TemplateLanguageMode) {
   return cannedAnswer(
     language === 'hinglish'
       ? `Sunaar par sirf sone aur diamond jewellery milti hai. Silver, platinum, aur white gold Sunaar offer nahi karta. Plain sone ki jewellery, antique jewellery, ya diamond jewellery ke liye main help kar sakta hoon.`
@@ -951,16 +955,9 @@ function notSoldMetalAnswer(language: 'english' | 'hinglish') {
 }
 
 function normalize(text: string) {
-  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+  return (normalizeMultilingualInput(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
     .map((term) => aliases[term] ?? term)
     .join(' ');
-}
-
-function detectLanguage(text: string): 'english' | 'hinglish' {
-  if (/[\u0900-\u097F\u0A00-\u0A7F]/.test(text)) return 'hinglish';
-  return /\b(namaste|namaskar|sat sri akal|muj|mujhe|mera|tumhara|naam|kya|kaha|kahan|kab|kaise|batao|dikhao|bhejo|do|hai|hain|h|ka|ki|ke|kis|par|ya|sab|sare|saare|kon|kaun|chahiye|kitna|kitne|kitni|milega|milegi|milenge|milte|karte|karte ho|karoge|verify karoge|accept karte|padega|padegi|karu|karein|karna|kar|sakta|sakte|sakti|hota|hogi|banwa|alag|purana|purane|sona|sone|shaadi|shadi|gehne|madad|baat|anguthi|wali|wale|chandi|chaandi|options)\b/i.test(text)
-    ? 'hinglish'
-    : 'english';
 }
 
 function isGreeting(text: string) {
@@ -1092,7 +1089,7 @@ function parseGoldPurityRateIntent(text: string) {
   return hasGoldContext && hasRateIntent ? purityKt : null;
 }
 
-async function goldWeightEstimateAnswer(grams: number, purityKt: number | null, language: 'english' | 'hinglish') {
+async function goldWeightEstimateAnswer(grams: number, purityKt: number | null, language: TemplateLanguageMode) {
   if (purityKt === 24) return manual24ktAnswer(language);
 
   const { getSunaarLiveGoldRate } = await import('./liveGoldRateService.js');
@@ -1127,7 +1124,7 @@ async function goldWeightEstimateAnswer(grams: number, purityKt: number | null, 
   );
 }
 
-async function goldPurityRateAnswer(purityKt: number, language: 'english' | 'hinglish') {
+async function goldPurityRateAnswer(purityKt: number, language: TemplateLanguageMode) {
   if (purityKt === 24) return manual24ktAnswer(language);
 
   const { getSunaarLiveGoldRate } = await import('./liveGoldRateService.js');
@@ -1161,7 +1158,7 @@ async function goldPurityRateAnswer(purityKt: number, language: 'english' | 'hin
   );
 }
 
-function manual24ktAnswer(language: 'english' | 'hinglish') {
+function manual24ktAnswer(language: TemplateLanguageMode) {
   return cannedAnswer(
     language === 'hinglish'
       ? '24kt sone ka rate Sunaar me manual/business-set confirmation se share hota hai; main ise 22kt rate se formula laga kar calculate nahi karunga. Current 24kt rate ke liye Sunaar showroom ya WhatsApp par confirm karein: +91 7028970289.'
