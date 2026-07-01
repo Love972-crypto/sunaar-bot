@@ -1,6 +1,6 @@
 # Sunaar Bot Production-Readiness Gap Report
 
-Generated: 2026-07-01T04:27:51.592Z
+Generated: 2026-07-01T07:56:53.256Z
 
 ## Files Changed By This QA Pass
 
@@ -54,8 +54,8 @@ Generated: 2026-07-01T04:27:51.592Z
 
 ## Results
 
-- Total cases: 820
-- Passed: 820
+- Total cases: 870
+- Passed: 870
 - Bugs: 0
 - Weak passes: 0
 - Route coverage gaps: none
@@ -64,8 +64,8 @@ Generated: 2026-07-01T04:27:51.592Z
 
 | Expected Language | Total | Pass | Bugs |
 |---|---:|---:|---:|
-| english | 254 | 254 | 0 |
-| hinglish | 304 | 304 | 0 |
+| english | 281 | 281 | 0 |
+| hinglish | 327 | 327 | 0 |
 | punjabi | 60 | 60 | 0 |
 | hindi | 202 | 202 | 0 |
 
@@ -73,9 +73,9 @@ Generated: 2026-07-01T04:27:51.592Z
 
 | Answer Mode | Count |
 |---|---:|
-| english | 179 |
-| english_mismatch | 75 |
-| hinglish | 304 |
+| english | 202 |
+| english_mismatch | 79 |
+| hinglish | 327 |
 | punjabi_to_english_fallback | 47 |
 | native_hindi | 202 |
 | punjabi_to_hinglish_fallback | 13 |

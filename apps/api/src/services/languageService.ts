@@ -1,3 +1,5 @@
+import { Buffer } from 'node:buffer';
+
 export type SupportedLanguageCode =
   | 'en'
   | 'hi'
@@ -14,6 +16,14 @@ export type SupportedLanguageCode =
 
 export type ResponseLanguageCode = 'en' | 'hi' | 'hinglish';
 export type TemplateLanguageMode = 'english' | 'hindi' | 'hinglish';
+export type LanguageDirection = 'ltr' | 'rtl';
+export type LanguageSupportLevel =
+  | 'customer_ready'
+  | 'production_copy_ready'
+  | 'fallback_level'
+  | 'detection_only'
+  | 'disabled';
+export type LanguageResponseMode = ResponseLanguageCode;
 export type ScriptFamily =
   | 'latin'
   | 'devanagari'
@@ -29,160 +39,336 @@ export type ScriptFamily =
 
 export interface LanguageConfig {
   code: SupportedLanguageCode;
+  displayName: string;
+  nativeName: string;
+  script: ScriptFamily;
+  direction: LanguageDirection;
+  enabled: boolean;
+  supportLevel: LanguageSupportLevel;
+  fallbackLanguage: ResponseLanguageCode;
+  responseMode: LanguageResponseMode;
+  notes: string;
+  detectionMarkers: readonly string[];
+  // Backwards-compatible aliases for older call sites and tests.
   name: string;
   scriptFamily: ScriptFamily;
-  enabled: boolean;
-  fallbackLanguage: ResponseLanguageCode;
-  direction: 'ltr' | 'rtl';
-  detectionMarkers: readonly string[];
 }
 
 export interface LanguageDetection {
   language: SupportedLanguageCode;
   confidence: number;
   script: ScriptFamily;
+  normalizedText: string;
+  responseMode: ResponseLanguageCode;
 }
+
+export const SUPPORTED_LANGUAGE_CODES: readonly SupportedLanguageCode[] = [
+  'en',
+  'hi',
+  'hinglish',
+  'pa',
+  'gu',
+  'mr',
+  'bn',
+  'ta',
+  'te',
+  'kn',
+  'ml',
+  'ur'
+] as const;
 
 export const LANGUAGE_REGISTRY: Record<SupportedLanguageCode, LanguageConfig> = {
   en: {
     code: 'en',
-    name: 'English',
-    scriptFamily: 'latin',
-    enabled: true,
-    fallbackLanguage: 'en',
+    displayName: 'English',
+    nativeName: 'English',
+    script: 'latin',
     direction: 'ltr',
-    detectionMarkers: ['gold', 'showroom', 'price', 'exchange', 'certificate']
+    enabled: true,
+    supportLevel: 'customer_ready',
+    fallbackLanguage: 'en',
+    responseMode: 'en',
+    notes: 'Customer-ready English templates and KB answers are stable.',
+    detectionMarkers: ['gold', 'showroom', 'price', 'exchange', 'certificate'],
+    name: 'English',
+    scriptFamily: 'latin'
   },
   hi: {
     code: 'hi',
-    name: 'Hindi',
-    scriptFamily: 'devanagari',
-    enabled: true,
-    fallbackLanguage: 'hi',
+    displayName: 'Hindi',
+    nativeName: 'हिन्दी',
+    script: 'devanagari',
     direction: 'ltr',
-    detectionMarkers: ['kya', 'hai', 'kitna', 'sone', 'batao']
+    enabled: true,
+    supportLevel: 'production_copy_ready',
+    fallbackLanguage: 'hi',
+    responseMode: 'hi',
+    notes: 'Production-copy-ready Hindi for covered public routes; expansion still needs route-by-route tests.',
+    detectionMarkers: ['kya', 'hai', 'kitna', 'sone', 'batao'],
+    name: 'Hindi',
+    scriptFamily: 'devanagari'
   },
   hinglish: {
     code: 'hinglish',
-    name: 'Hinglish',
-    scriptFamily: 'latin',
-    enabled: true,
-    fallbackLanguage: 'hinglish',
+    displayName: 'Hinglish',
+    nativeName: 'Hinglish',
+    script: 'latin',
     direction: 'ltr',
-    detectionMarkers: ['kya', 'hai', 'batao', 'milega', 'sone', 'kaise']
+    enabled: true,
+    supportLevel: 'customer_ready',
+    fallbackLanguage: 'hinglish',
+    responseMode: 'hinglish',
+    notes: 'Customer-ready Roman Hinglish templates are stable.',
+    detectionMarkers: ['kya', 'hai', 'batao', 'milega', 'sone', 'kaise'],
+    name: 'Hinglish',
+    scriptFamily: 'latin'
   },
   pa: {
     code: 'pa',
-    name: 'Punjabi',
-    scriptFamily: 'gurmukhi',
-    enabled: false,
-    fallbackLanguage: 'en',
+    displayName: 'Punjabi',
+    nativeName: 'ਪੰਜਾਬੀ',
+    script: 'gurmukhi',
     direction: 'ltr',
-    detectionMarkers: ['gurmukhi']
+    enabled: true,
+    supportLevel: 'fallback_level',
+    fallbackLanguage: 'en',
+    responseMode: 'en',
+    notes: 'Gurmukhi detection and public fallback only; no native Punjabi customer answer pack yet.',
+    detectionMarkers: ['gurmukhi'],
+    name: 'Punjabi',
+    scriptFamily: 'gurmukhi'
   },
   gu: {
     code: 'gu',
-    name: 'Gujarati',
-    scriptFamily: 'gujarati',
-    enabled: false,
-    fallbackLanguage: 'en',
+    displayName: 'Gujarati',
+    nativeName: 'ગુજરાતી',
+    script: 'gujarati',
     direction: 'ltr',
-    detectionMarkers: ['gujarati']
+    enabled: false,
+    supportLevel: 'detection_only',
+    fallbackLanguage: 'en',
+    responseMode: 'en',
+    notes: 'Detection/normalization foundation only; no native Gujarati customer answer pack.',
+    detectionMarkers: ['gujarati'],
+    name: 'Gujarati',
+    scriptFamily: 'gujarati'
   },
   mr: {
     code: 'mr',
-    name: 'Marathi',
-    scriptFamily: 'devanagari',
-    enabled: false,
-    fallbackLanguage: 'en',
+    displayName: 'Marathi',
+    nativeName: 'मराठी',
+    script: 'devanagari',
     direction: 'ltr',
-    detectionMarkers: ['marathi']
+    enabled: false,
+    supportLevel: 'detection_only',
+    fallbackLanguage: 'en',
+    responseMode: 'en',
+    notes: 'Detection registry only; Marathi needs separate handling from Hindi before customer use.',
+    detectionMarkers: ['marathi'],
+    name: 'Marathi',
+    scriptFamily: 'devanagari'
   },
   bn: {
     code: 'bn',
-    name: 'Bengali',
-    scriptFamily: 'bengali',
-    enabled: false,
-    fallbackLanguage: 'en',
+    displayName: 'Bengali',
+    nativeName: 'বাংলা',
+    script: 'bengali',
     direction: 'ltr',
-    detectionMarkers: ['bengali']
+    enabled: false,
+    supportLevel: 'detection_only',
+    fallbackLanguage: 'en',
+    responseMode: 'en',
+    notes: 'Detection/normalization foundation only; no native Bengali customer answer pack.',
+    detectionMarkers: ['bengali'],
+    name: 'Bengali',
+    scriptFamily: 'bengali'
   },
   ta: {
     code: 'ta',
-    name: 'Tamil',
-    scriptFamily: 'tamil',
-    enabled: false,
-    fallbackLanguage: 'en',
+    displayName: 'Tamil',
+    nativeName: 'தமிழ்',
+    script: 'tamil',
     direction: 'ltr',
-    detectionMarkers: ['tamil']
+    enabled: false,
+    supportLevel: 'detection_only',
+    fallbackLanguage: 'en',
+    responseMode: 'en',
+    notes: 'Detection/normalization foundation only; no native Tamil customer answer pack.',
+    detectionMarkers: ['tamil'],
+    name: 'Tamil',
+    scriptFamily: 'tamil'
   },
   te: {
     code: 'te',
-    name: 'Telugu',
-    scriptFamily: 'telugu',
-    enabled: false,
-    fallbackLanguage: 'en',
+    displayName: 'Telugu',
+    nativeName: 'తెలుగు',
+    script: 'telugu',
     direction: 'ltr',
-    detectionMarkers: ['telugu']
+    enabled: false,
+    supportLevel: 'detection_only',
+    fallbackLanguage: 'en',
+    responseMode: 'en',
+    notes: 'Detection/normalization foundation only; no native Telugu customer answer pack.',
+    detectionMarkers: ['telugu'],
+    name: 'Telugu',
+    scriptFamily: 'telugu'
   },
   kn: {
     code: 'kn',
-    name: 'Kannada',
-    scriptFamily: 'kannada',
-    enabled: false,
-    fallbackLanguage: 'en',
+    displayName: 'Kannada',
+    nativeName: 'ಕನ್ನಡ',
+    script: 'kannada',
     direction: 'ltr',
-    detectionMarkers: ['kannada']
+    enabled: false,
+    supportLevel: 'detection_only',
+    fallbackLanguage: 'en',
+    responseMode: 'en',
+    notes: 'Detection/normalization foundation only; no native Kannada customer answer pack.',
+    detectionMarkers: ['kannada'],
+    name: 'Kannada',
+    scriptFamily: 'kannada'
   },
   ml: {
     code: 'ml',
-    name: 'Malayalam',
-    scriptFamily: 'malayalam',
-    enabled: false,
-    fallbackLanguage: 'en',
+    displayName: 'Malayalam',
+    nativeName: 'മലയാളം',
+    script: 'malayalam',
     direction: 'ltr',
-    detectionMarkers: ['malayalam']
+    enabled: false,
+    supportLevel: 'detection_only',
+    fallbackLanguage: 'en',
+    responseMode: 'en',
+    notes: 'Detection/normalization foundation only; no native Malayalam customer answer pack.',
+    detectionMarkers: ['malayalam'],
+    name: 'Malayalam',
+    scriptFamily: 'malayalam'
   },
   ur: {
     code: 'ur',
-    name: 'Urdu',
-    scriptFamily: 'arabic',
-    enabled: false,
-    fallbackLanguage: 'en',
+    displayName: 'Urdu',
+    nativeName: 'اردو',
+    script: 'arabic',
     direction: 'rtl',
-    detectionMarkers: ['urdu', 'arabic']
+    enabled: false,
+    supportLevel: 'detection_only',
+    fallbackLanguage: 'en',
+    responseMode: 'en',
+    notes: 'RTL detection foundation only; native Urdu copy and RTL UI are not customer-ready.',
+    detectionMarkers: ['urdu', 'arabic'],
+    name: 'Urdu',
+    scriptFamily: 'arabic'
   }
 };
 
 const HINGLISH_MARKERS =
-  /\b(namaste|namastey|namste|namaskar|sat sri akal|ji|abhi|muj|mujhe|mera|tumhara|naam|kya|kaha|kahan|kab|kaise|batao|btao|dikhao|bhejo|share karo|list do|data do|hai|hain|h|hu|ho|ka|ki|ke|se|kis|koi|nahi|nhi|raha|rahi|mila|par|ya|sab|sare|saare|kon|kaun|chahiye|chahie|kitna|kitne|kitni|milega|milegi|milenge|milte|karte|karte ho|karoge|doge|verify karoge|accept karte|chalega|chalenga|padega|padegi|pdega|pdegi|karu|karo|karein|karna|kar|karwa|karwa do|karvao|sakta|sakte|sakti|hota|hogi|tha|thi|kiya|diya|hui|hua|laga|jaisa|banwa|alag|purana|purane|sona|sone|shaadi|shadi|gehne|madad|baat|anguthi|wali|wale|chandi|chaandi|aaj|bhav|daam|paas|pass|shukriya|dhanyavaad|dhanyavad|theek|thik|acha|achha|zaroori|kist|kisht|jhootha|vaada|wada|dhokha|badtameezi|rude tha|staff rude)\b/i;
+  /\b(namaste|namastey|namste|namaskar|sat sri akal|ji|abhi|muj|mujhe|mera|tumhara|naam|kya|kaha|kahan|kab|kaise|batao|btao|dikhao|bhejo|share karo|list do|data do|number do|hai|hain|h|hu|ho|ka|ki|ke|se|kis|koi|nahi|nhi|raha|rahi|mila|par|ya|sab|sare|saare|kon|kaun|chahiye|chahie|kitna|kitne|kitni|milega|milegi|milenge|milte|karte|karte ho|karoge|doge|verify karoge|accept karte|chalega|chalenga|padega|padegi|pdega|pdegi|karu|karo|karein|karna|kar|karwa|karwa do|karvao|sakta|sakte|sakti|hota|hogi|tha|thi|kiya|diya|hui|hua|laga|jaisa|banwa|alag|purana|purane|sona|sone|shaadi|shadi|gehne|madad|baat|anguthi|wali|wale|chandi|chaandi|aaj|bhav|daam|paas|pass|shukriya|dhanyavaad|dhanyavad|theek|thik|acha|achha|zaroori|kist|kisht|jhootha|vaada|wada|dhokha|badtameezi|kharab|rude tha|staff rude)\b/i;
 
-export function getLanguageConfig(code: SupportedLanguageCode): LanguageConfig {
-  return LANGUAGE_REGISTRY[code];
+const ROMAN_PUNJABI_MARKERS =
+  /\b(paaji|paji|dasso|daso|das do|dasna|kithe|kithhe|kinni|kine|kiven|kidda|milda|mildi|milde|karni aa|karna aa|chahidi|chahida|sakde haan|kar sakde haan|naal|gal karni|gall karni|call karwa do ji|bill milda|purana sona exchange karna)\b|^emi hai\??$|\b(gold|sona|showroom|rate|bill|emi|manager|payment|complaint|ring|chain|service)\s+da\b|\bda\s+(rate|bhav|price|amount)\b/i;
+
+const MARATHI_MARKERS =
+  /(काय|आहे|आहे का|कुठे|सोन्याचा|सोन्याचे|दर|मला|जुनं|जुने|करायचं|करायचे|दुकान|किती)/;
+
+const ENGLISH_FALSE_POSITIVE_PATTERNS =
+  /^(par value report|se certificate status|h rate card|ka code sample)$/i;
+
+export function normalizeLanguageCode(input: unknown): SupportedLanguageCode {
+  const value = String(input ?? '').trim().toLowerCase().replace(/_/g, '-');
+  const aliases: Record<string, SupportedLanguageCode> = {
+    english: 'en',
+    eng: 'en',
+    hindi: 'hi',
+    devanagari: 'hi',
+    roman_hindi: 'hinglish',
+    'roman-hindi': 'hinglish',
+    hinglish: 'hinglish',
+    punjabi: 'pa',
+    gurmukhi: 'pa',
+    gujarati: 'gu',
+    marathi: 'mr',
+    bengali: 'bn',
+    bangla: 'bn',
+    tamil: 'ta',
+    telugu: 'te',
+    kannada: 'kn',
+    malayalam: 'ml',
+    urdu: 'ur',
+    arabic: 'ur'
+  };
+
+  if (SUPPORTED_LANGUAGE_CODES.includes(value as SupportedLanguageCode)) return value as SupportedLanguageCode;
+  return aliases[value] ?? 'en';
+}
+
+export function getLanguageConfig(code: SupportedLanguageCode | string): LanguageConfig {
+  return LANGUAGE_REGISTRY[normalizeLanguageCode(code)];
+}
+
+export function isLanguageEnabled(code: SupportedLanguageCode | string): boolean {
+  return getLanguageConfig(code).enabled;
+}
+
+export function getFallbackLanguage(code: SupportedLanguageCode | string): ResponseLanguageCode {
+  return getLanguageConfig(code).fallbackLanguage;
+}
+
+export function getResponseMode(code: SupportedLanguageCode | string): LanguageResponseMode {
+  return getLanguageConfig(code).responseMode;
+}
+
+export function isRtlLanguage(code: SupportedLanguageCode | string): boolean {
+  return getLanguageConfig(code).direction === 'rtl';
+}
+
+export function getPublicEnabledLanguages(): LanguageConfig[] {
+  return SUPPORTED_LANGUAGE_CODES.map((code) => LANGUAGE_REGISTRY[code]).filter((config) => config.enabled);
+}
+
+export function getSupportLevel(code: SupportedLanguageCode | string): LanguageSupportLevel {
+  return getLanguageConfig(code).supportLevel;
+}
+
+export function isCustomerReadyLanguage(code: SupportedLanguageCode | string): boolean {
+  const level = getSupportLevel(code);
+  return level === 'customer_ready' || level === 'production_copy_ready';
 }
 
 export function detectInputLanguage(text: string): LanguageDetection {
-  const script = detectScript(text);
-  if (script === 'devanagari') return { language: 'hi', confidence: 0.98, script };
-  if (script === 'gurmukhi') return { language: 'pa', confidence: 0.98, script };
-  if (script === 'gujarati') return { language: 'gu', confidence: 0.98, script };
-  if (script === 'bengali') return { language: 'bn', confidence: 0.98, script };
-  if (script === 'tamil') return { language: 'ta', confidence: 0.98, script };
-  if (script === 'telugu') return { language: 'te', confidence: 0.98, script };
-  if (script === 'kannada') return { language: 'kn', confidence: 0.98, script };
-  if (script === 'malayalam') return { language: 'ml', confidence: 0.98, script };
-  if (script === 'arabic') return { language: 'ur', confidence: 0.98, script };
+  const normalizedText = repairMojibakeText(text);
+  const mojibakeScript = detectMojibakeScript(normalizedText);
+  const script = mojibakeScript ?? detectScript(normalizedText);
+  if (script === 'devanagari') {
+    const language = MARATHI_MARKERS.test(normalizedText) ? 'mr' : 'hi';
+    return languageDetection(language, language === 'mr' ? 0.82 : 0.98, script, normalizedText);
+  }
+  if (script === 'gurmukhi') return languageDetection('pa', 0.98, script, normalizedText);
+  if (script === 'gujarati') return languageDetection('gu', 0.98, script, normalizedText);
+  if (script === 'bengali') return languageDetection('bn', 0.98, script, normalizedText);
+  if (script === 'tamil') return languageDetection('ta', 0.98, script, normalizedText);
+  if (script === 'telugu') return languageDetection('te', 0.98, script, normalizedText);
+  if (script === 'kannada') return languageDetection('kn', 0.98, script, normalizedText);
+  if (script === 'malayalam') return languageDetection('ml', 0.98, script, normalizedText);
+  if (script === 'arabic') return languageDetection('ur', 0.98, script, normalizedText);
 
-  if (HINGLISH_MARKERS.test(text)) {
-    return { language: 'hinglish', confidence: 0.9, script: script === 'unknown' ? 'latin' : script };
+  if (ENGLISH_FALSE_POSITIVE_PATTERNS.test(normalizedText.trim())) {
+    return languageDetection('en', 0.82, script === 'unknown' ? 'latin' : script, normalizedText);
   }
 
-  return { language: 'en', confidence: text.trim() ? 0.7 : 0.2, script };
+  if (ROMAN_PUNJABI_MARKERS.test(normalizedText)) {
+    return languageDetection('pa', 0.78, script === 'unknown' ? 'latin' : script, normalizedText);
+  }
+
+  if (HINGLISH_MARKERS.test(normalizedText)) {
+    return languageDetection('hinglish', 0.9, script === 'unknown' ? 'latin' : script, normalizedText);
+  }
+
+  return languageDetection('en', normalizedText.trim() ? 0.7 : 0.2, script, normalizedText);
 }
 
 export function resolveResponseLanguage(detected: LanguageDetection | SupportedLanguageCode): ResponseLanguageCode {
+  if (typeof detected !== 'string' && detected.responseMode) return detected.responseMode;
   const language = typeof detected === 'string' ? detected : detected.language;
-  return LANGUAGE_REGISTRY[language].fallbackLanguage;
+  return getResponseMode(language);
 }
 
 export function toTemplateLanguageMode(responseLanguage: ResponseLanguageCode): TemplateLanguageMode {
@@ -195,7 +381,7 @@ export function detectTemplateLanguage(text: string): TemplateLanguageMode {
 }
 
 export function normalizeMultilingualInput(text: string): string {
-  let value = text.normalize('NFC');
+  let value = repairMojibakeText(text);
   const replacements: Array<[RegExp, string]> = [
     [/\u0A1A\u0A70\u0A21\u0A40\u0A17\u0A5C\u0A4D\u0A39|\u0A1A\u0A70\u0A21\u0A40\u0A17\u0A5C|\u0A1A\u0A70\u0A21\u0A40\u0A17\u0A5D|\u0A1A\u0A70\u0A21\u0A40\u0A17\u0A21\u0A4D\u0A39|\u0A1A\u0A70\u0A21\u0A40\u0A17\u0A21/g, ' chandigarh '],
     [/\u0A38\u0A4B\u0A28\u0A47|\u0A38\u0A4B\u0A28\u0A3E/g, ' sona gold '],
@@ -342,15 +528,81 @@ export function normalizeMultilingualInput(text: string): string {
   return value;
 }
 
+function languageDetection(
+  language: SupportedLanguageCode,
+  confidence: number,
+  script: ScriptFamily,
+  normalizedText: string
+): LanguageDetection {
+  return {
+    language,
+    confidence,
+    script,
+    normalizedText,
+    responseMode: getResponseMode(language)
+  };
+}
+
+function repairMojibakeText(text: string): string {
+  const value = text.normalize('NFC');
+  if (!/[ÃÂàØÙÚÛ]/.test(value)) return value;
+
+  try {
+    const repaired = Buffer.from(value, 'latin1').toString('utf8').normalize('NFC');
+    return countNativeScriptCharacters(repaired) > countNativeScriptCharacters(value) ? repaired : value;
+  } catch {
+    return value;
+  }
+}
+
+function detectMojibakeScript(text: string): ScriptFamily | null {
+  if (/à¤|Ã Â¤/.test(text)) return 'devanagari';
+  if (/à¨|Ã Â¨/.test(text)) return 'gurmukhi';
+  if (/àª|Ã Âª/.test(text)) return 'gujarati';
+  if (/à¦|Ã Â¦/.test(text)) return 'bengali';
+  if (/à®|Ã Â®/.test(text)) return 'tamil';
+  if (/à°|Ã Â°/.test(text)) return 'telugu';
+  if (/à²|Ã Â²/.test(text)) return 'kannada';
+  if (/à´|Ã Â´/.test(text)) return 'malayalam';
+  if (/[ØÙÚÛ]|Ã˜|Ã™|Ãš|Ã›/.test(text)) return 'arabic';
+  return null;
+}
+
 function detectScript(text: string): ScriptFamily {
-  if (/[\u0900-\u097F]/.test(text)) return 'devanagari';
-  if (/[\u0A00-\u0A7F]/.test(text)) return 'gurmukhi';
-  if (/[\u0A80-\u0AFF]/.test(text)) return 'gujarati';
-  if (/[\u0980-\u09FF]/.test(text)) return 'bengali';
-  if (/[\u0B80-\u0BFF]/.test(text)) return 'tamil';
-  if (/[\u0C00-\u0C7F]/.test(text)) return 'telugu';
-  if (/[\u0C80-\u0CFF]/.test(text)) return 'kannada';
-  if (/[\u0D00-\u0D7F]/.test(text)) return 'malayalam';
-  if (/[\u0600-\u06FF]/.test(text)) return 'arabic';
+  const scriptCounts: Array<[ScriptFamily, number]> = [
+    ['devanagari', countMatches(text, /[\u0900-\u097F]/g)],
+    ['gurmukhi', countMatches(text, /[\u0A00-\u0A7F]/g)],
+    ['gujarati', countMatches(text, /[\u0A80-\u0AFF]/g)],
+    ['bengali', countMatches(text, /[\u0980-\u09FF]/g)],
+    ['tamil', countMatches(text, /[\u0B80-\u0BFF]/g)],
+    ['telugu', countMatches(text, /[\u0C00-\u0C7F]/g)],
+    ['kannada', countMatches(text, /[\u0C80-\u0CFF]/g)],
+    ['malayalam', countMatches(text, /[\u0D00-\u0D7F]/g)],
+    ['arabic', countMatches(text, /[\u0600-\u06FF]/g)]
+  ];
+  const [dominantScript, dominantCount] = scriptCounts.reduce(
+    (best, current) => (current[1] > best[1] ? current : best),
+    ['unknown', 0] as [ScriptFamily, number]
+  );
+
+  if (dominantCount > 0) return dominantScript;
   return /[a-z]/i.test(text) ? 'latin' : 'unknown';
+}
+
+function countMatches(text: string, pattern: RegExp): number {
+  return text.match(pattern)?.length ?? 0;
+}
+
+function countNativeScriptCharacters(text: string): number {
+  return (
+    countMatches(text, /[\u0900-\u097F]/g) +
+    countMatches(text, /[\u0A00-\u0A7F]/g) +
+    countMatches(text, /[\u0A80-\u0AFF]/g) +
+    countMatches(text, /[\u0980-\u09FF]/g) +
+    countMatches(text, /[\u0B80-\u0BFF]/g) +
+    countMatches(text, /[\u0C00-\u0C7F]/g) +
+    countMatches(text, /[\u0C80-\u0CFF]/g) +
+    countMatches(text, /[\u0D00-\u0D7F]/g) +
+    countMatches(text, /[\u0600-\u06FF]/g)
+  );
 }

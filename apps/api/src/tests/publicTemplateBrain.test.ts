@@ -42,6 +42,22 @@ const notOfferedPattern =
   /\b(?:not[- ]offered|does not offer|doesn't offer|do not offer|not sell|not sold|does not sell|doesn't sell|not carry|does not carry|doesn't carry|not deal|does not deal|doesn't deal|not part of sunaar's offerings|offer nahi kart[ae])\b/;
 
 const availableLikePhrases = ['showroom-wise', 'live price', 'current price', 'live stock', 'stock', 'availability', 'available'] as const;
+const falsePositiveForbiddenPhrases = [
+  'Chandigarh showroom\nAddress',
+  'NAC Manimajra showroom\nAddress',
+  'New Delhi Lajpat Nagar showroom',
+  'New Delhi Rajouri Garden showroom',
+  'New Delhi Pitampura showroom',
+  '+91 86997-77022',
+  '+91 90565-55022',
+  '+91 90569-04615',
+  '+91 9875929296',
+  '+91 90569-05222',
+  "Today's Sunaar 22kt gold rate",
+  'Aaj ka Sunaar 22kt sone ka rate',
+  'rough pre-GST metal value',
+  'rough adjusted rate'
+] as const;
 
 function expectClearNotOfferedMetalAnswer(answer: Awaited<ReturnType<typeof answerWithPublicTemplateBrain>>) {
   const text = answer?.answer ?? '';
@@ -52,6 +68,13 @@ function expectClearNotOfferedMetalAnswer(answer: Awaited<ReturnType<typeof answ
     expect(normalized).not.toContain(phrase);
   }
   expect(getSunaarLiveGoldRateMock).not.toHaveBeenCalled();
+}
+
+function expectNoFalsePositiveLeak(answer: Awaited<ReturnType<typeof answerWithPublicTemplateBrain>>) {
+  const text = answer?.answer ?? '';
+  for (const phrase of falsePositiveForbiddenPhrases) {
+    expect(text).not.toContain(phrase);
+  }
 }
 
 describe('public template brain', () => {
@@ -821,6 +844,106 @@ describe('public template brain', () => {
     expect(answer?.answer).toContain('Sunaar The Jeweller');
     expect(answer?.answer).not.toContain('verified showrooms');
     expect(answer?.answer).not.toContain('Chandigarh showroom');
+  });
+
+  it.each([
+    'golden temple kaha hai',
+    'golden temple location',
+    'cricket score',
+    'cricket ka score kya hai',
+    'score kya hai',
+    'weather kya hai',
+    'politics news',
+    'movie recommendation',
+    'school homework',
+    'recipe batao'
+  ])('Day 2.5 keeps out-of-scope prompt away from showroom/rate routes: "%s"', async (query) => {
+    const entities = extractPublicEntities(query);
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(routePublicIntent(entities)).toBe('out_of_scope');
+    expect(answer?.answer).toContain('Sunaar The Jeweller');
+    expect(answer?.answer.toLowerCase()).toContain('jewellery');
+    expectNoFalsePositiveLeak(answer);
+    expect(getSunaarLiveGoldRateMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['service kharab hai', 'bad_service', '8968827022'],
+    ['staff kharab tha', 'bad_service', '8968827022'],
+    ['customer handling kharab hai', 'bad_service', '8968827022'],
+    ['service kharaab hai complaint karni hai', 'bad_service', '8968827022'],
+    ['Kharar service hai?', 'showroom', 'Kharar'],
+    ['Kharar me showroom hai?', 'showroom', 'Kharar'],
+    ['Kharar branch available hai?', 'showroom', 'Kharar'],
+    ['Kharar store location', 'showroom', 'Kharar'],
+    ['Kharar nearest Sunaar?', 'showroom', 'Kharar'],
+    ['Kharar me Sunaar ki dukaan hai?', 'showroom', 'Kharar']
+  ])('Day 2.5 separates Kharar city from kharab complaint: "%s"', async (query, expectedIntent, expectedText) => {
+    const entities = extractPublicEntities(query);
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(routePublicIntent(entities)).toBe(expectedIntent);
+    expect(answer?.answer).toContain(expectedText);
+    if (expectedIntent === 'bad_service') {
+      expect(answer?.answer).not.toContain('Kharar');
+      expect(answer?.answer).not.toContain('showroom nahi hai');
+    } else {
+      expect(answer?.answer.toLowerCase()).toMatch(/showroom nahi hai|does not have a showroom/);
+      expect(answer?.answer).not.toContain('8968827022');
+    }
+  });
+
+  it.each([
+    'cricket score',
+    'score batao',
+    'match score kya hai',
+    'IPL score',
+    'live cricket score',
+    'score update do',
+    'match ka score batao',
+    'football score',
+    'score kya hai',
+    'cricket score detail me'
+  ])('Day 2.5 does not confuse score with store/showroom: "%s"', async (query) => {
+    const entities = extractPublicEntities(query);
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(routePublicIntent(entities)).toBe('out_of_scope');
+    expect(answer?.answer).toContain('Sunaar The Jeweller');
+    expectNoFalsePositiveLeak(answer);
+  });
+
+  it.each([
+    ['store location', 'showroom'],
+    ['showroom details', 'showroom'],
+    ['Sunaar store number', 'showroom'],
+    ['nearest showroom', 'nearest_showroom']
+  ])('Day 2.5 still allows clear store/showroom prompt: "%s"', (query, expectedIntent) => {
+    expect(routePublicIntent(extractPublicEntities(query))).toBe(expectedIntent);
+  });
+
+  it.each([
+    ['golden temple kaha hai', 'out_of_scope', 'Sunaar The Jeweller'],
+    ['golden retriever', 'out_of_scope', 'Sunaar The Jeweller'],
+    ['golden color chain design', 'collection', 'collections'],
+    ['golden temple Amritsar', 'out_of_scope', 'Sunaar The Jeweller'],
+    ['gold rate', 'gold_rate', '22kt'],
+    ['sone ka rate', 'gold_rate', '22kt'],
+    ['22k gold price', 'gold_purity_rate', '22kt'],
+    ['sona ka bhav', 'gold_rate', '22kt'],
+    ['10 gram gold chain estimate', 'gold_weight_estimate', '10g 22kt']
+  ])('Day 2.5 keeps golden/gold distinction for "%s"', async (query, expectedIntent, expectedText) => {
+    const entities = extractPublicEntities(query);
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(routePublicIntent(entities)).toBe(expectedIntent);
+    expect(answer?.answer).toContain(expectedText);
+    if (query.startsWith('golden')) {
+      expect(answer?.answer).not.toContain("Today's Sunaar 22kt gold rate");
+      expect(answer?.answer).not.toContain('Aaj ka Sunaar 22kt sone ka rate');
+      expect(answer?.answer).not.toContain('rough pre-GST metal value');
+    }
   });
 
   it.each([

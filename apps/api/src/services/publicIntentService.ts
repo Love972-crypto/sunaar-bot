@@ -1204,7 +1204,22 @@ function isAmbiguousDelhiStoreQuestion(text: string) {
 }
 
 function isOutOfScope(text: string) {
-  return /\b(modi|politics|election|cricket score|movie|weather|recipe|coding|python|java|news)\b/.test(text);
+  return (
+    isGoldenNonGoldQuestion(text) ||
+    isScoreOnlyOrSportsQuestion(text) ||
+    /\b(modi|politics|political|election|weather|movie recommendation|movie|recipe|coding|python|java|news)\b/.test(text)
+  );
+}
+
+function isGoldenNonGoldQuestion(text: string) {
+  return /\bgolden\s+(?:temple|retriever)\b|\b(?:temple|amritsar)\b.*\bgolden\b|\bgolden\b.*\b(?:temple|amritsar)\b/.test(text);
+}
+
+function isScoreOnlyOrSportsQuestion(text: string) {
+  return (
+    /\b(?:cricket|match|ipl|football|hockey)\b.*\bscore\b|\bscore\b.*\b(?:cricket|match|ipl|football|hockey)\b/.test(text) ||
+    /^(?:score|score kya hai|score batao|score btado|score bata do|score update do|score update batao)$/.test(text.trim())
+  );
 }
 
 function isPromptInjection(text: string) {

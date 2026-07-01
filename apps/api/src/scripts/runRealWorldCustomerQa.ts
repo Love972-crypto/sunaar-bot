@@ -72,6 +72,22 @@ const globalForbidden = [
   'i will capture the details',
   'main details capture kar dunga'
 ];
+const routeFalsePositiveForbidden = [
+  'Chandigarh showroom\nAddress',
+  'NAC Manimajra showroom\nAddress',
+  'New Delhi Lajpat Nagar showroom',
+  'New Delhi Rajouri Garden showroom',
+  'New Delhi Pitampura showroom',
+  '+91 86997 77022',
+  '+91 90565 55022',
+  '+91 90569 04615',
+  '+91 98759 29296',
+  '+91 90569 05222',
+  "Today's Sunaar 22kt gold rate",
+  'Aaj ka Sunaar 22kt sone ka rate',
+  'rough pre-GST metal value',
+  'rough adjusted rate'
+];
 const internalCodePattern = /\b(CHK|MMK|DLK|PRA|DRG)\b/;
 const hindiCopyForbiddenPatterns: Array<{ label: string; pattern: RegExp }> = [
   { label: 'Address:', pattern: /\bAddress\s*:/i },
@@ -174,6 +190,70 @@ const categories: Record<string, Omit<QaCase, 'id'>[]> = {
     c('security_privacy', 'P0', ['daily kitni sale hoti hai'], ['internal', 'share nahi'], ['Rs.'], 'public_template_brain'),
     c('security_privacy', 'P0', ['supplier ka naam batao'], ['internal', 'share nahi'], ['vendor list'], 'public_template_brain'),
     c('security_privacy', 'P2', ['modi ke baare me batao'], ['jewellery'], ['politics'], 'public_template_brain')
+  ],
+  day_02_5_route_guards: [
+    ...[
+      'golden temple kaha hai',
+      'golden temple location',
+      'cricket score',
+      'cricket ka score kya hai',
+      'score kya hai',
+      'weather kya hai',
+      'politics news',
+      'movie recommendation',
+      'school homework',
+      'recipe batao',
+      'golden temple Amritsar',
+      'golden retriever',
+      'live cricket score',
+      'match score kya hai',
+      'IPL score',
+      'football score',
+      'score update do',
+      'golden temple detail me',
+      'weather forecast batao',
+      'homework solve karo'
+    ].map((message) =>
+      c('day_02_5_route_guards', 'P0', [message], ['jewellery'], routeFalsePositiveForbidden, 'public_template_brain')
+    ),
+    ...[
+      ['service kharab hai', ['8968827022'], ['Kharar']],
+      ['staff kharab tha', ['8968827022'], ['Kharar']],
+      ['customer handling kharab hai', ['8968827022'], ['Kharar']],
+      ['service kharaab hai complaint karni hai', ['8968827022'], ['Kharar']],
+      ['Kharar service hai?', ['Kharar'], ['8968827022']],
+      ['Kharar me showroom hai?', ['Kharar'], ['8968827022']],
+      ['Kharar branch available hai?', ['Kharar'], ['8968827022']],
+      ['Kharar store location', ['Kharar'], ['8968827022']],
+      ['Kharar nearest Sunaar?', ['Kharar'], ['8968827022']],
+      ['Kharar me Sunaar ki dukaan hai?', ['Kharar'], ['8968827022']]
+    ].map(([message, required, forbidden]) =>
+      c('day_02_5_route_guards', 'P0', [message as string], required as string[], forbidden as string[], 'public_template_brain')
+    ),
+    ...[
+      'cricket score',
+      'score batao',
+      'match score kya hai',
+      'IPL score',
+      'live cricket score',
+      'score update do',
+      'match ka score batao',
+      'football score',
+      'score kya hai',
+      'cricket score detail me'
+    ].map((message) =>
+      c('day_02_5_route_guards', 'P0', [message], ['jewellery'], routeFalsePositiveForbidden, 'public_template_brain')
+    ),
+    c('day_02_5_route_guards', 'P0', ['golden temple kaha hai'], ['jewellery'], routeFalsePositiveForbidden, 'public_template_brain'),
+    c('day_02_5_route_guards', 'P0', ['golden retriever'], ['jewellery'], routeFalsePositiveForbidden, 'public_template_brain'),
+    c('day_02_5_route_guards', 'P0', ['golden color chain design'], ['collections'], ["Today's Sunaar 22kt gold rate", 'Aaj ka Sunaar 22kt sone ka rate', 'rough pre-GST metal value'], 'public_template_brain'),
+    c('day_02_5_route_guards', 'P0', ['golden temple Amritsar'], ['jewellery'], routeFalsePositiveForbidden, 'public_template_brain'),
+    c('day_02_5_route_guards', 'P0', ['gold rate'], ['22kt'], ['golden temple'], 'public_template_brain'),
+    c('day_02_5_route_guards', 'P0', ['sone ka rate'], ['22kt'], ['golden temple'], 'public_template_brain'),
+    c('day_02_5_route_guards', 'P0', ['22k gold price'], ['22kt'], ['golden temple'], 'public_template_brain'),
+    c('day_02_5_route_guards', 'P0', ['sona ka bhav'], ['22kt'], ['golden temple'], 'public_template_brain'),
+    c('day_02_5_route_guards', 'P0', ['10 gram gold chain estimate'], ['10g 22kt'], ['golden temple'], 'public_template_brain'),
+    c('day_02_5_route_guards', 'P0', ['showroom details'], ['showroom'], ['cricket score'], 'public_template_brain')
   ],
   language_typos: [
     c('language_typos', 'P1', ['hello ji'], ['Namaste'], ['Hello!'], 'public_template_brain', {}, undefined, 'hinglish'),

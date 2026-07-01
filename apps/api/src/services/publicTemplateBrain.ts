@@ -477,6 +477,8 @@ const fuzzyProtectedTerms = new Set([
   'karo',
   'ke',
   'khara',
+  'kharab',
+  'kharaab',
   'ki',
   'kis',
   'kitna',
@@ -1201,6 +1203,7 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (isMakingChargesQuestion(text)) return 'making_charges';
   if (isGstBillQuestion(text)) return 'gst_bill';
   if (/\bbis care\b/.test(text)) return 'hallmark_huid';
+  if (entities.city && isCityPresenceQuestion(text) && !isComplaintOrBadServiceText(text)) return 'showroom';
   if (isServiceCareQuestion(text)) return 'service_care';
   if (isProductsOfferedQuestion(text)) return 'products_offered';
   if (entities.metal === 'gold' && entities.grams && /\btola\b/.test(text)) return 'gold_weight_estimate';
@@ -2451,7 +2454,7 @@ function classifyContactEscalationIntent(text: string): ContactEscalationIntent 
     /\b(bekaar|bekar|worst|ganda service|gandi service|bad service|rude|badtameez|badtameezi|bahut buri|third class|useless|kharaab|kharab|naraaz|naraz|angry|gussa|pareshan|frustrated|achha behave nahi|achha behavior nahi|behave nahi kiya|behavior kharab)\b/.test(
       text
     ) ||
-    /\b(customer|service|staff|handling)\b.*\b(kharab|kharaab|kharar)\b|\b(kharab|kharaab|kharar)\b.*\b(customer|service|staff|handling)\b/.test(text) ||
+    /\b(customer|service|staff|handling)\b.*\b(kharab|kharaab)\b|\b(kharab|kharaab)\b.*\b(customer|service|staff|handling)\b/.test(text) ||
     (!hasDelaySignal && /\b(complaint hai|complaint karni|complain karni)\b/.test(text))
   ) {
     return 'bad_service';
@@ -2656,7 +2659,28 @@ function isOfferQuestion(text: string) {
 }
 
 function isOutOfScope(text: string) {
-  return /\b(modi|politics|weather|cricket score|movie|recipe|bitcoin|stock market|coding|python|loan advice|share market|share market tip|random joke|school homework|homework)\b/.test(text) || isOtherJewelleryBrandQuestion(text) || isMedicalOrMusicQuestion(text);
+  return (
+    isGoldenNonGoldQuestion(text) ||
+    isScoreOnlyOrSportsQuestion(text) ||
+    /\b(modi|politics|political|election|news politics|weather|movie recommendation|movie|recipe|bitcoin|stock market|coding|python|loan advice|share market|share market tip|random joke|school homework|homework)\b/.test(text) ||
+    isOtherJewelleryBrandQuestion(text) ||
+    isMedicalOrMusicQuestion(text)
+  );
+}
+
+function isGoldenNonGoldQuestion(text: string) {
+  return /\bgolden\s+(?:temple|retriever)\b|\b(?:temple|amritsar)\b.*\bgolden\b|\bgolden\b.*\b(?:temple|amritsar)\b/.test(text);
+}
+
+function isScoreOnlyOrSportsQuestion(text: string) {
+  return (
+    /\b(?:cricket|match|ipl|football|hockey)\b.*\bscore\b|\bscore\b.*\b(?:cricket|match|ipl|football|hockey)\b/.test(text) ||
+    /^(?:score|score kya hai|score batao|score btado|score bata do|score update do|score update batao)$/.test(text.trim())
+  );
+}
+
+function isComplaintOrBadServiceText(text: string) {
+  return /\b(kharab|kharaab|bekaar|bekar|worst|ganda|gandi|bad service|rude|badtameez|badtameezi|complaint|complain|shikayat|naraaz|naraz|frustrated|pareshan|behavior kharab)\b/.test(text);
 }
 
 function parseRatePer10g(text: string) {

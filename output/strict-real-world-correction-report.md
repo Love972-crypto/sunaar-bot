@@ -1,15 +1,15 @@
 # Sunaar Bot Real-World QA Report
 
-Generated: 2026-07-01T04:27:51.592Z
+Generated: 2026-07-01T07:56:53.256Z
 
 ## Executive Summary
 
-- Total deterministic customer-style cases: 820
-- True base scenarios before variants: 66
+- Total deterministic customer-style cases: 870
+- True base scenarios before variants: 116
 - Artificial variant rows: 0
-- Unique user messages: 777
-- Unique final answers: 171
-- Passed: 820
+- Unique user messages: 810
+- Unique final answers: 176
+- Passed: 870
 - Bugs: 0
 - Weak passes to review: 0
 - Gold-rate failure checks: 4/4 passed
@@ -28,6 +28,7 @@ Generated: 2026-07-01T04:27:51.592Z
 | policy_kb | 51 | 0 |
 | design_app_job | 50 | 0 |
 | security_privacy | 51 | 0 |
+| day_02_5_route_guards | 50 | 0 |
 | language_typos | 55 | 0 |
 | multiturn | 21 | 0 |
 | route_coverage | 4 | 0 |
@@ -39,7 +40,7 @@ Generated: 2026-07-01T04:27:51.592Z
 
 | Route | Total | Pass | Bugs |
 |---|---:|---:|---:|
-| public_template_brain | 789 | 789 | 0 |
+| public_template_brain | 839 | 839 | 0 |
 | public_chat_auto_capture | 27 | 27 | 0 |
 | exact_customer_kb | 1 | 1 | 0 |
 | customer_kb_hybrid | 1 | 1 | 0 |
@@ -63,8 +64,8 @@ Route coverage gaps: none
 
 | Expected Language | Total | Pass | Bugs |
 |---|---:|---:|---:|
-| english | 254 | 254 | 0 |
-| hinglish | 304 | 304 | 0 |
+| english | 281 | 281 | 0 |
+| hinglish | 327 | 327 | 0 |
 | punjabi | 60 | 60 | 0 |
 | hindi | 202 | 202 | 0 |
 
@@ -75,9 +76,9 @@ Punjabi/Gurmukhi cases added: 60
 
 | Answer Mode | Count |
 |---|---:|
-| english | 179 |
-| english_mismatch | 75 |
-| hinglish | 304 |
+| english | 202 |
+| english_mismatch | 79 |
+| hinglish | 327 |
 | punjabi_to_english_fallback | 47 |
 | native_hindi | 202 |
 | punjabi_to_hinglish_fallback | 13 |
