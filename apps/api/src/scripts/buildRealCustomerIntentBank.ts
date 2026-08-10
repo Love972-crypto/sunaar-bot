@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import xlsx from 'xlsx';
+import xlsx from '../utils/xlsx.js';
 import { resolveProjectPath } from '../utils/paths.js';
 
 type WorkbookRow = Record<string, unknown>;

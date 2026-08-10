@@ -1,0 +1,25 @@
+import type { NativeAnswerLanguage } from './nativeAnswerCopyTypes.js';
+
+export const NATIVE_NOT_SOLD_COPY: Record<NativeAnswerLanguage, string> = {
+  hi: 'Sunaar में सिर्फ सोने और diamond के आभूषण मिलते हैं। silver, platinum और white gold यहाँ उपलब्ध नहीं हैं। मैं सादे सोने, एंटीक या हीरे के आभूषण चुनने में आपकी सहायता कर सकता हूँ।',
+  gu: 'Sunaar માં માત્ર gold અને diamond ઘરેણાં મળે છે. silver, platinum અથવા white gold અહીં ઉપલબ્ધ નથી. સાદા સોનાના, એન્ટિક અથવા હીરાના ઘરેણાં પસંદ કરવામાં હું તમારી મદદ કરી શકું છું.',
+  mr: 'Sunaar मध्ये फक्त gold आणि diamond दागिने मिळतात. silver, platinum किंवा white gold उपलब्ध नाही. साधे सोन्याचे, अँटिक किंवा हिऱ्याचे दागिने निवडण्यासाठी मी मदत करू शकतो.',
+  bn: 'Sunaar-এ শুধু gold ও diamond গয়না পাওয়া যায়। silver, platinum বা white gold এখানে পাওয়া যায় না। সাধারণ সোনার, অ্যান্টিক বা হীরার গয়না বেছে নিতে আমি সাহায্য করতে পারি।',
+  as: 'Sunaar-ত কেৱল gold আৰু diamond গহনা পোৱা যায়। silver, platinum বা white gold ইয়াত উপলব্ধ নহয়। সাধাৰণ সোণৰ, এণ্টিক বা হীৰাৰ গহনা বাছনি কৰাত মই সহায় কৰিব পাৰোঁ।',
+  or: 'Sunaarରେ କେବଳ gold ଓ diamond ଅଳଙ୍କାର ମିଳେ। silver, platinum କିମ୍ବା white gold ଏଠାରେ ମିଳେ ନାହିଁ। ସାଧା ସୁନା, ଆଣ୍ଟିକ୍ କିମ୍ବା ହୀରା ଅଳଙ୍କାର ବାଛିବାରେ ମୁଁ ସାହାଯ୍ୟ କରିପାରିବି।',
+  ne: 'Sunaar मा gold र diamond का गहना मात्र पाइन्छन्। silver, platinum वा white gold उपलब्ध छैन। सादा सुन, एन्टिक वा हिराका गहना छान्न म तपाईंलाई सहयोग गर्न सक्छु।',
+  mai: 'Sunaar मे केवल gold आ diamond कऽ गहना भेटैत अछि। silver, platinum वा white gold एतय उपलब्ध नहि अछि। सादा सोनाक, एंटीक वा हीराक गहना चुनय मे हम अहाँक सहायता कऽ सकैत छी।',
+  ks: 'Sunaar پٮ۪ٹھ صرف gold تہٕ diamond زیوَر میلان چھِ۔ silver، platinum یا white gold اتھۍ دستیاب چھُنہٕ۔ سادٕ سۄنہٕ، اینٹیک یا ہیٖرٕ زیوَر ژارنَس منٛز بہٕ کرٕ تہۍ مدد۔',
+  sd: 'Sunaar وٽ رڳو gold ۽ diamond جا زيور ملن ٿا. silver، platinum يا white gold هتي موجود ناهن. سادا سونا، اينٽيڪ يا هيري جا زيور چونڊڻ ۾ مان اوهان جي مدد ڪري سگهان ٿو.',
+  mni: 'Sunaar ꯗ gold ꯑꯃꯁꯨꯡ diamond ꯂꯩꯁꯤꯡꯈꯛ ꯐꯪꯏ। silver, platinum ꯅꯠꯇ꯭ꯔꯒ white gold ꯃꯐꯝ ꯑꯁꯤꯗ ꯐꯪꯗꯦ। ꯑꯩꯅ ꯃꯔꯨꯑꯣꯏꯕ ꯁꯅꯥ, ꯑꯦꯟꯇꯤꯛ ꯅꯠꯇ꯭ꯔꯒ ꯗꯥꯏꯃꯟꯗ ꯂꯩꯁꯤꯡ ꯈꯅꯕꯗ ꯅꯍꯥꯛꯄꯨ ꯃꯇꯦꯡ ꯄꯥꯡꯒꯅꯤ।',
+  sat: 'Sunaar ᱨᱮ gold ᱟᱨ diamond ᱜᱟᱦᱱᱟ ᱜᱮ ᱧᱟᱢᱚᱜ-ᱟ᱾ silver, platinum ᱟᱨ white gold ᱱᱚᱰᱮ ᱵᱟᱝ ᱧᱟᱢᱚᱜ-ᱟ᱾ ᱥᱟᱫᱟ ᱥᱚᱱᱟ, ᱮᱱᱴᱤᱠ ᱟᱨ ᱦᱤᱨᱟ ᱜᱟᱦᱱᱟ ᱵᱟᱪᱷᱟᱣ ᱨᱮ ᱤᱧ ᱟᱢᱟᱜ ᱜᱚᱲᱚ ᱫᱟᱲᱮᱭᱟᱢᱟ᱾',
+  brx: 'Sunaar आवलाय gold आरो diamond गहनासोलाय मोननो हायो। silver, platinum एबा white gold बेयाव मोननो नङा। गोरलै सोना, एन्टिक एबा हिरा गहना सायखोनायाव आं नोंथांखौ मदद खालामनो हायो।',
+  doi: 'Sunaar च सिर्फ gold ते diamond दे गै गहने मिलदे न। silver, platinum जां white gold इत्थें उपलब्ध नेईं ऐ। सादे सोने, एंटीक जां हीरे दे गहने चुनने च में तुंदी मदद करी सकनां।',
+  kok: 'Sunaar हांगा फकत gold आनी diamond दागिने मेळटात. silver, platinum वा white gold हांगा उपलब्ध ना. सादे भांगराचे, अँटिक वा हिऱ्याचे दागिने निवडपाक हांव तुमची मदत करूंक शकता.',
+  sa: 'Sunaar इत्यत्र केवलं gold तथा diamond आभूषणानि लभ्यन्ते। silver, platinum अथवा white gold न लभ्यते। सरलसुवर्णस्य, प्राचीनशैल्याः अथवा वज्रस्य आभूषणानां चयने अहं भवतः साहाय्यं कर्तुं शक्नोमि।',
+  ta: 'Sunaar-இல் gold மற்றும் diamond நகைகள் மட்டுமே கிடைக்கும். silver, platinum அல்லது white gold இங்கு கிடையாது. சாதாரண தங்கம், ஆன்டிக் அல்லது வைர நகைகளைத் தேர்ந்தெடுக்க நான் உதவ முடியும்.',
+  te: 'Sunaar వద్ద gold మరియు diamond ఆభరణాలు మాత్రమే లభిస్తాయి. silver, platinum లేదా white gold ఇక్కడ లభించవు. సాధారణ బంగారు, యాంటిక్ లేదా వజ్రాభరణాలను ఎంచుకోవడంలో నేను సహాయం చేయగలను.',
+  kn: 'Sunaar ನಲ್ಲಿ gold ಮತ್ತು diamond ಆಭರಣಗಳು ಮಾತ್ರ ಲಭ್ಯ. silver, platinum ಅಥವಾ white gold ಇಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ. ಸರಳ ಚಿನ್ನದ, ಆಂಟಿಕ್ ಅಥವಾ ವಜ್ರದ ಆಭರಣಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ನಾನು ಸಹಾಯ ಮಾಡಬಹುದು.',
+  ml: 'Sunaar-ൽ gold, diamond ആഭരണങ്ങൾ മാത്രമാണ് ലഭിക്കുന്നത്. silver, platinum, white gold എന്നിവ ഇവിടെ ലഭ്യമല്ല. സാധാരണ സ്വർണം, ആന്റിക്, വജ്രാഭരണങ്ങൾ തിരഞ്ഞെടുക്കാൻ ഞാൻ സഹായിക്കാം.',
+  ur: 'Sunaar میں صرف gold اور diamond کے زیورات دستیاب ہیں۔ silver، platinum یا white gold یہاں دستیاب نہیں ہیں۔ سادہ سونے، اینٹیک یا ہیرے کے زیورات منتخب کرنے میں میں آپ کی مدد کر سکتا ہوں۔',
+};

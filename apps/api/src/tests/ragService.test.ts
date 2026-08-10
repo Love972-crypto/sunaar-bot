@@ -1,16 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RetrievedChunk } from '../types.js';
 
+const queryMock = vi.hoisted(() => vi.fn());
+const generateChatCompletionMock = vi.hoisted(() => vi.fn());
+const generateDeterministicChatCompletionMock = vi.hoisted(() => vi.fn());
+const retrieveChunksMock = vi.hoisted(() => vi.fn());
+
 vi.mock('../db.js', () => ({
-  query: vi.fn()
+  query: queryMock
 }));
 
 vi.mock('../services/llmService.js', () => ({
-  generateChatCompletion: vi.fn()
+  generateChatCompletion: generateChatCompletionMock,
+  generateDeterministicChatCompletion: generateDeterministicChatCompletionMock
 }));
 
 vi.mock('../services/retrievalService.js', () => ({
-  retrieveChunks: vi.fn()
+  retrieveChunks: retrieveChunksMock
 }));
 
 function chunk(content: string, score: number): RetrievedChunk {
@@ -49,5 +55,21 @@ describe('RAG confidence calibration', () => {
 
     expect(confidence).toBeGreaterThan(0.9);
     expect(confidence).toBeLessThan(1);
+  });
+
+  it('honors deterministic RAG answer mode without calling a configured cloud chat provider', async () => {
+    vi.clearAllMocks();
+    retrieveChunksMock.mockResolvedValue([
+      chunk('Sunaar pe all gold jewellery par 0% making charges hai. No per gram making charge applies.', 0.95)
+    ]);
+    queryMock.mockResolvedValue({ rows: [{ value: JSON.stringify({ text: 'Use verified context only.' }) }], rowCount: 1 });
+    generateDeterministicChatCompletionMock.mockReturnValue('Sunaar pe all gold jewellery par 0% making charges hai.');
+    const { answerWithRag } = await import('../services/ragService.js');
+
+    const answer = await answerWithRag({ message: 'making charges kitne hain?', mode: 'public' });
+
+    expect(answer.answer).toContain('0% making charges');
+    expect(generateDeterministicChatCompletionMock).toHaveBeenCalledOnce();
+    expect(generateChatCompletionMock).not.toHaveBeenCalled();
   });
 });

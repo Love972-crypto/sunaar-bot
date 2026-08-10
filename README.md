@@ -4,7 +4,7 @@ Sunaar Bot is a production-oriented RAG chatbot scaffold for Sunaar The Jeweller
 
 ## Quick Start
 
-1. Copy `.env.example` to `.env` and fill `JWT_SECRET` plus optional AI provider settings.
+1. Copy `.env.example` to `.env`, set a strong `JWT_SECRET` and `SEED_ADMIN_PASSWORD`, then review the provider settings.
 2. Install dependencies:
    ```bash
    npm install
@@ -22,13 +22,15 @@ Sunaar Bot is a production-oriented RAG chatbot scaffold for Sunaar The Jeweller
 
 The API runs on `http://localhost:4000`. The web app runs on `http://localhost:5173`.
 
-If `AI_API_KEY` is not set, the app uses deterministic local embeddings and a development answer adapter. Add a real provider key before production use.
+The default configuration uses local `Xenova/bge-m3` transformer embeddings and deterministic, verified public-answer templates. LLM answer mode is optional and requires a configured provider plus a successful production canary.
 
 Local metadata is stored in `data/sunaar-bot.sqlite`. Local vector records are stored in `data/chroma`.
 
-## Default Admin
+The optional [observe-only learning engine](docs/LEARNING_ENGINE_GUIDE.md) uses accepted QA evidence to train a shadow intent classifier and discover REVIEW clusters. It cannot change live answers or promote customer chat into the knowledge base.
 
-The seed script creates `admin@sunaar.local` with password `ChangeMe123!`. Change it before using real data.
+## Admin Bootstrap
+
+Set `SEED_ADMIN_PASSWORD` to a unique value of at least 12 characters before running the seed command. `SEED_ADMIN_EMAIL` defaults to `admin@sunaar.local`; no built-in password is accepted. The web admin uses an HttpOnly session cookie, while Bearer JWT support remains available for trusted automation clients.
 
 ## Project Layout
 

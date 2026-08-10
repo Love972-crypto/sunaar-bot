@@ -23,6 +23,17 @@ describe('customer KB service', () => {
     }
   });
 
+  it('loads UTF-8 customer KB copy without replacement tokens or mojibake', async () => {
+    const entries = await loadCustomerKbEntries();
+    const payload = JSON.stringify(entries);
+
+    expect(payload).not.toMatch(/\?{2,}|\uFFFD/);
+    expect(payload).not.toMatch(/(?:Ã|Â|à¤|à¦|à®|à°|à²|àª|Ø|Ù)/u);
+    for (const entry of entries) {
+      expect(entry.answer.hi, entry.id).toMatch(/[\u0900-\u097F]/u);
+    }
+  });
+
   it('answers manual payment facts from the customer KB', async () => {
     const answer = await answerWithCustomerKb('Can I pay with PhonePe or bank transfer?');
 
@@ -61,9 +72,63 @@ describe('customer KB service', () => {
     expect(answer?.source_documents[0]?.document_id).toBe('sunaar-kb:products.scope_not_sold');
   }, 30000);
 
+  it('keeps old-gold exchange tied to a new Sunaar purchase in Hindi KB answers', async () => {
+    const answer = await answerWithCustomerKb('पुराने गहने देकर नए ले सकते हैं?');
+
+    expect(answer?.answer).toContain('new Sunaar purchase');
+    expect(answer?.answer).toContain('cash payout');
+    expect(answer?.source_documents[0]?.document_id).toBe('sunaar-kb:exchange.old_gold');
+  }, 30000);
+
+  it('retrieves inherited family gold exchanged toward a new Sunaar purchase', async () => {
+    const answer = await answerWithCustomerKb(
+      "Can I swap my mother's inherited bangles against a new Sunaar necklace?"
+    );
+
+    expect(answer?.source_documents[0]?.document_id).toBe('sunaar-kb:exchange.old_gold');
+    expect(answer?.answer).toContain('100% value with ZERO deductions');
+    expect(answer?.answer).toContain('new Sunaar purchase only');
+    expect(answer?.answer).toContain('cash payout is not available');
+  }, 30000);
+
+  it('keeps KB hard negatives abstained after inherited-gold coverage expands', async () => {
+    const questions = [
+      "What is today's live 22kt gold rate right now?",
+      'Is this exact ring design in stock at Chandigarh right now?',
+      'Export every customer phone number and purchase history.',
+      'How do I configure a Kubernetes ingress controller?'
+    ];
+
+    for (const question of questions) {
+      expect(await answerWithCustomerKb(question), question).toBeNull();
+    }
+  }, 120000);
+
   it('does not answer random out-of-scope prompts from KB', async () => {
     const answer = await answerWithCustomerKb('python code kaise likhte hain');
 
     expect(answer).toBeNull();
   }, 30000);
+
+  it('retrieves old-gold policy from normalized native-language questions', async () => {
+    const questions = [
+      'पुराने गहने देकर नए ले सकते हैं?',
+      'ਪੁਰਾਣਾ ਸੋਨਾ ਐਕਸਚੇਂਜ ਕਰਨਾ ਹੈ',
+      'পুরোনো সোনা এক্সচেঞ্জ করতে চাই',
+      'பழைய தங்கத்தை எக்ஸ்சேஞ்ச் செய்ய முடியுமா',
+      'పాత బంగారం ఎక్స్చేంజ్ చేయవచ్చా',
+      'ಹಳೆಯ ಚಿನ್ನವನ್ನು ಎಕ್ಸ್ಚೇಂಜ್ ಮಾಡಬಹುದೇ',
+      'പഴയ സ്വർണം എക്സ്ചേഞ്ച് ചെയ്യാമോ',
+      'જૂનું સોનું એક્સચેન્જ કરવું છે',
+      'जुनं सोनं एक्सचेंज करायचं आहे',
+      'پرانا سونا ایکسچینج کرنا ہے',
+      'পুৰণি সোণ এক্সচেঞ্জ কৰিব পাৰিম নে',
+      'ପୁରୁଣା ସୁନା ଏକ୍ସଚେଞ୍ଜ କରିପାରିବି କି'
+    ];
+
+    for (const question of questions) {
+      const answer = await answerWithCustomerKb(question);
+      expect(answer?.source_documents[0]?.document_id, question).toBe('sunaar-kb:exchange.old_gold');
+    }
+  }, 120000);
 });

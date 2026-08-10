@@ -1,61 +1,167 @@
 import { config } from '../config.js';
 
+const chatProviderTimeoutMs = 15_000;
+const chatCanaryTimeoutMs = 10_000;
+const chatCanaryTtlMs = 30_000;
+
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
 }
 
+export type ChatProviderHealth = {
+  answer_mode: 'deterministic' | 'llm';
+  checked: boolean;
+  status: 'active' | 'offline' | 'failed';
+  provider: string;
+  model: string;
+  latency_ms: number;
+  checked_at: string;
+  error?: string;
+};
+
+type ChatCompletionOptions = {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  maxOutputTokens?: number;
+  temperature?: number;
+};
+
+let chatCanaryPromise: Promise<ChatProviderHealth> | null = null;
+let lastChatCanary: ChatProviderHealth | null = null;
+let lastChatCanaryAt = 0;
+
 export async function generateChatCompletion(messages: ChatMessage[]) {
+  return requestChatCompletion(messages, { timeoutMs: chatProviderTimeoutMs });
+}
+
+export async function getChatProviderHealth(options: { timeoutMs?: number } = {}): Promise<ChatProviderHealth> {
+  if (config.RAG_ANSWER_MODE !== 'llm') {
+    return {
+      answer_mode: 'deterministic',
+      checked: false,
+      status: 'offline',
+      provider: config.AI_PROVIDER,
+      model: config.AI_CHAT_MODEL,
+      latency_ms: 0,
+      checked_at: new Date().toISOString()
+    };
+  }
+
+  if (lastChatCanary && Date.now() - lastChatCanaryAt < chatCanaryTtlMs) return lastChatCanary;
+  if (chatCanaryPromise) return chatCanaryPromise;
+
+  const configuredTimeout = options.timeoutMs ?? chatCanaryTimeoutMs;
+  const timeoutMs = Number.isFinite(configuredTimeout) ? Math.max(1, configuredTimeout) : chatCanaryTimeoutMs;
+  let tracked: Promise<ChatProviderHealth>;
+  tracked = runChatProviderCanary(timeoutMs)
+    .then((result) => {
+      lastChatCanary = result;
+      lastChatCanaryAt = Date.now();
+      return result;
+    })
+    .finally(() => {
+      if (chatCanaryPromise === tracked) chatCanaryPromise = null;
+    });
+  chatCanaryPromise = tracked;
+  return tracked;
+}
+
+async function runChatProviderCanary(timeoutMs: number): Promise<ChatProviderHealth> {
+  const startedAt = Date.now();
+  try {
+    await requestChatCompletion(
+      [
+        { role: 'system', content: 'This is a production readiness canary. Reply only with OK.' },
+        { role: 'user', content: 'OK' }
+      ],
+      { timeoutMs, maxOutputTokens: 8, temperature: 0 }
+    );
+    return {
+      answer_mode: 'llm',
+      checked: true,
+      status: 'active',
+      provider: config.AI_PROVIDER,
+      model: config.AI_CHAT_MODEL,
+      latency_ms: Date.now() - startedAt,
+      checked_at: new Date().toISOString()
+    };
+  } catch (error) {
+    return {
+      answer_mode: 'llm',
+      checked: true,
+      status: 'failed',
+      provider: config.AI_PROVIDER,
+      model: config.AI_CHAT_MODEL,
+      latency_ms: Date.now() - startedAt,
+      checked_at: new Date().toISOString(),
+      error: singleLine(error)
+    };
+  }
+}
+
+async function requestChatCompletion(messages: ChatMessage[], options: ChatCompletionOptions) {
   if (config.AI_PROVIDER === 'ollama') {
-    try {
-      const response = await fetch(`${config.OLLAMA_BASE_URL}/api/chat`, {
+    const response = await withChatRequestTimeout('Ollama', options, (signal) =>
+      fetch(`${config.OLLAMA_BASE_URL}/api/chat`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
+        signal,
         body: JSON.stringify({
           model: config.AI_CHAT_MODEL,
           stream: false,
           options: {
-            temperature: 0.2
+            temperature: options.temperature ?? 0.2,
+            num_predict: options.maxOutputTokens
           },
           messages
         })
-      });
+      })
+    );
 
-      if (!response.ok) {
-        throw new Error(`Ollama chat provider failed: ${response.status}`);
-      }
-
-      const payload = (await response.json()) as { message?: { content?: string } };
-      if (payload.message?.content) return payload.message.content;
-    } catch {
-      return deterministicFallback(messages);
+    if (!response.ok) {
+      throw new Error(`Ollama chat provider failed: ${response.status}`);
     }
+
+    const payload = (await response.json()) as { message?: { content?: string } };
+    const content = payload.message?.content?.trim();
+    if (!content) throw new Error('Ollama chat provider returned an empty response');
+    return content;
   }
 
-  if (config.AI_PROVIDER === 'openai' && config.AI_API_KEY) {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${config.AI_API_KEY}`,
-        'content-type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: config.AI_CHAT_MODEL,
-        temperature: 0.2,
-        messages
+  if (config.AI_PROVIDER === 'openai') {
+    if (!config.AI_API_KEY) throw new Error('AI_API_KEY is required when AI_PROVIDER=openai');
+    const response = await withChatRequestTimeout('OpenAI', options, (signal) =>
+      fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${config.AI_API_KEY}`,
+          'content-type': 'application/json'
+        },
+        signal,
+        body: JSON.stringify({
+          model: config.AI_CHAT_MODEL,
+          temperature: options.temperature ?? 0.2,
+          max_tokens: options.maxOutputTokens,
+          messages
+        })
       })
-    });
+    );
 
     if (!response.ok) {
       throw new Error(`Chat provider failed: ${response.status}`);
     }
 
-    const payload = (await response.json()) as { choices: Array<{ message: { content: string } }> };
-    return payload.choices[0]?.message.content ?? '';
+    const payload = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    const content = payload.choices?.[0]?.message?.content?.trim();
+    if (!content) throw new Error('OpenAI chat provider returned an empty response');
+    return content;
   }
 
-  if (config.AI_PROVIDER === 'gemini' && config.GEMINI_API_KEY) {
-    const model = config.AI_CHAT_MODEL.startsWith('gemini') ? config.AI_CHAT_MODEL : 'gemini-2.5-flash';
+  if (config.AI_PROVIDER === 'gemini') {
+    const geminiApiKey = config.GEMINI_API_KEY;
+    if (!geminiApiKey) throw new Error('GEMINI_API_KEY is required when AI_PROVIDER=gemini');
+    const model = config.AI_CHAT_MODEL;
     const system = messages
       .filter((message) => message.role === 'system')
       .map((message) => message.content)
@@ -66,22 +172,23 @@ export async function generateChatCompletion(messages: ChatMessage[]) {
         role: message.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: message.content }]
       }));
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
+    const response = await withChatRequestTimeout('Gemini', options, (signal) =>
+      fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          'x-goog-api-key': config.GEMINI_API_KEY
+          'x-goog-api-key': geminiApiKey
         },
+        signal,
         body: JSON.stringify({
           systemInstruction: system ? { parts: [{ text: system }] } : undefined,
           contents,
           generationConfig: {
-            temperature: config.RAG_LLM_TEMPERATURE
+            temperature: options.temperature ?? config.RAG_LLM_TEMPERATURE,
+            maxOutputTokens: options.maxOutputTokens
           }
         })
-      }
+      })
     );
 
     if (!response.ok) {
@@ -91,13 +198,51 @@ export async function generateChatCompletion(messages: ChatMessage[]) {
     const payload = (await response.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     };
-    return payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim() ?? '';
+    const content = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim();
+    if (!content) throw new Error('Gemini chat provider returned an empty response');
+    return content;
   }
 
-  return deterministicFallback(messages);
+  if (config.RAG_ANSWER_MODE === 'llm') {
+    throw new Error('AI_PROVIDER=local does not provide an LLM; configure ollama, openai, or gemini');
+  }
+
+  return generateDeterministicChatCompletion(messages);
 }
 
-function deterministicFallback(messages: ChatMessage[]) {
+async function withChatRequestTimeout<T>(
+  provider: string,
+  options: ChatCompletionOptions,
+  request: (signal: AbortSignal) => Promise<T>
+) {
+  const timeoutMs = options.timeoutMs ?? chatProviderTimeoutMs;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const relayAbort = () => controller.abort(options.signal?.reason);
+  if (options.signal?.aborted) relayAbort();
+  else options.signal?.addEventListener('abort', relayAbort, { once: true });
+
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      controller.abort(new Error(`${provider} chat provider timed out after ${timeoutMs}ms`));
+      reject(new Error(`${provider} chat provider timed out after ${timeoutMs}ms`));
+    }, timeoutMs);
+    timer.unref?.();
+  });
+
+  try {
+    return await Promise.race([request(controller.signal), timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+    options.signal?.removeEventListener('abort', relayAbort);
+  }
+}
+
+function singleLine(error: unknown) {
+  return (error instanceof Error ? error.message : String(error)).replace(/[\r\n]+/g, ' ').slice(0, 300);
+}
+
+export function generateDeterministicChatCompletion(messages: ChatMessage[]) {
   const user = [...messages].reverse().find((message: ChatMessage) => message.role === 'user')?.content ?? '';
   const context = [...messages].reverse().find((message) => message.role === 'system' && message.content.includes('Source 1:'))?.content ?? '';
   const sources = extractSources(context);

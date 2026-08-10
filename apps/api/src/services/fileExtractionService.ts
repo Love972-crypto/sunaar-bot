@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parse as parseCsv } from 'csv-parse/sync';
 import mammoth from 'mammoth';
 import pdf from 'pdf-parse';
-import xlsx from 'xlsx';
+import xlsx from '../utils/xlsx.js';
 import { AppError } from '../utils/errors.js';
 import type { Chunk } from './chunkService.js';
 

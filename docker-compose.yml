@@ -1,20 +1,95 @@
 services:
-  postgres:
-    image: pgvector/pgvector:pg16
+  api:
+    build:
+      context: .
+      target: api
     environment:
-      POSTGRES_USER: sunaar
-      POSTGRES_PASSWORD: sunaar
-      POSTGRES_DB: sunaar_bot
+      NODE_ENV: production
+      PORT: 4000
+      WEB_ORIGIN: ${WEB_ORIGIN:?WEB_ORIGIN must be set to the public HTTPS web origin}
+      PUBLIC_API_ORIGIN: ${PUBLIC_API_ORIGIN:?PUBLIC_API_ORIGIN must be set to the public HTTPS API origin}
+      DATABASE_PROVIDER: sqlite
+      SQLITE_DB_PATH: /data/sunaar-bot.sqlite
+      VECTOR_PROVIDER: chroma
+      CHROMA_PATH: /data/chroma
+      CHROMA_COLLECTION: ${CHROMA_COLLECTION:-sunaar_document_chunks}
+      UPLOAD_DIR: /data/uploads
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set for production compose}
+      PUBLIC_RATE_LIMIT_PER_MINUTE: ${PUBLIC_RATE_LIMIT_PER_MINUTE:-30}
+      WEBHOOK_RATE_LIMIT_PER_MINUTE: ${WEBHOOK_RATE_LIMIT_PER_MINUTE:-3000}
+      INTERNAL_RATE_LIMIT_PER_MINUTE: ${INTERNAL_RATE_LIMIT_PER_MINUTE:-120}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:?TRUST_PROXY_HOPS must match the production reverse-proxy hop count}
+      HTTP_REQUEST_TIMEOUT_MS: ${HTTP_REQUEST_TIMEOUT_MS:-30000}
+      HTTP_HEADERS_TIMEOUT_MS: ${HTTP_HEADERS_TIMEOUT_MS:-15000}
+      HTTP_KEEP_ALIVE_TIMEOUT_MS: ${HTTP_KEEP_ALIVE_TIMEOUT_MS:-5000}
+      SHUTDOWN_GRACE_MS: ${SHUTDOWN_GRACE_MS:-35000}
+      AI_PROVIDER: ${AI_PROVIDER:-local}
+      AI_API_KEY: ${AI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-llama3.1}
+      RAG_ANSWER_MODE: ${RAG_ANSWER_MODE:-deterministic}
+      RAG_LLM_TEMPERATURE: ${RAG_LLM_TEMPERATURE:-0.1}
+      RAG_MAX_CONTEXT_CHUNKS: ${RAG_MAX_CONTEXT_CHUNKS:-5}
+      RAG_REQUIRE_USED_SOURCES: ${RAG_REQUIRE_USED_SOURCES:-true}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-transformers}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-Xenova/bge-m3}
+      AI_EMBEDDING_REVISION: ${AI_EMBEDDING_REVISION:-4de13258303883538bd53b696b452bf8099f0858}
+      AI_EMBEDDING_ARTIFACT_DIGEST: ${AI_EMBEDDING_ARTIFACT_DIGEST:-sha256:4f6d9786712f8dbf00efbb08ffd819395ef05d860249e852b4efc16022f753a6}
+      AI_EMBEDDING_RUNTIME_IDENTITY: ${AI_EMBEDDING_RUNTIME_IDENTITY:-}
+      EMBEDDING_REQUEST_TIMEOUT_MS: ${EMBEDDING_REQUEST_TIMEOUT_MS:-15000}
+      EMBEDDING_CANARY_TIMEOUT_MS: ${EMBEDDING_CANARY_TIMEOUT_MS:-90000}
+      PRODUCTION_PREFLIGHT_RUNTIME_TIMEOUT_MS: ${PRODUCTION_PREFLIGHT_RUNTIME_TIMEOUT_MS:-120000}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1024}
+      LOCAL_EMBEDDING_POOLING: ${LOCAL_EMBEDDING_POOLING:-cls}
+      LOCAL_EMBEDDING_DTYPE: ${LOCAL_EMBEDDING_DTYPE:-q4}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      VECTOR_TOP_K: ${VECTOR_TOP_K:-8}
+      RAG_MIN_CONFIDENCE: ${RAG_MIN_CONFIDENCE:-0.2}
+      KB_MIN_CONFIDENCE: ${KB_MIN_CONFIDENCE:-0.45}
+      KB_HYBRID_ALPHA: ${KB_HYBRID_ALPHA:-0.6}
+      KB_TOP_K: ${KB_TOP_K:-5}
+      WHATSAPP_HANDOFF_URL: ${WHATSAPP_HANDOFF_URL:-https://wa.me/}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_GRAPH_API_VERSION: ${WHATSAPP_GRAPH_API_VERSION:-}
+      WHATSAPP_SEND_MODE: ${WHATSAPP_SEND_MODE:-dry_run}
+      META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_PAGE_ACCESS_TOKEN: ${META_PAGE_ACCESS_TOKEN:-}
+      META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-}
+      META_SEND_MODE: ${META_SEND_MODE:-dry_run}
+      CHANNEL_SEND_TIMEOUT_MS: ${CHANNEL_SEND_TIMEOUT_MS:-5000}
+      CHANNEL_SEND_MAX_ATTEMPTS: ${CHANNEL_SEND_MAX_ATTEMPTS:-2}
+      CHANNEL_SEND_RETRY_DELAY_MS: ${CHANNEL_SEND_RETRY_DELAY_MS:-250}
+      CHANNEL_EVENT_STALE_AFTER_SECONDS: ${CHANNEL_EVENT_STALE_AFTER_SECONDS:-300}
     ports:
-      - "5432:5432"
+      - "${API_BIND_HOST:-127.0.0.1}:${API_PORT:-4000}:4000"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./apps/api/migrations:/docker-entrypoint-initdb.d:ro
+      - sunaar_data:/data
+      - sunaar_model_cache:/app/data/model-cache
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sunaar -d sunaar_bot"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/health/ready').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"
+        ]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 45s
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 40s
 
 volumes:
-  postgres_data:
+  sunaar_data:
+  sunaar_model_cache:

@@ -6,6 +6,7 @@ const suspiciousKey = 'live_gold_rate_suspicious_candidate';
 const sanityKey = 'live_gold_rate_sanity';
 const cacheTtlMs = 10 * 60 * 1000;
 const maxStaleCacheMs = 24 * 60 * 60 * 1000;
+const maxFutureClockSkewMs = 5 * 60 * 1000;
 const fetchTimeoutMs = 4500;
 const minSaneRatePerGram = 8_000;
 const maxSaneRatePerGram = 20_000;
@@ -33,30 +34,50 @@ export interface LiveGoldRate {
   valueSanityFail?: boolean;
 }
 
+export type GoldRateHealth = {
+  status: 'active' | 'failed';
+  available: boolean;
+  sane: boolean;
+  fresh: boolean;
+  stale: boolean;
+  refresh_attempted: boolean;
+  source_url: string;
+  sanity_status: GoldRateSanityStatus;
+  value_sanity_fail: boolean;
+  rate_22kt_per_g: number | null;
+  fetched_at: string | null;
+  age_ms: number | null;
+  freshness_limit_ms: number;
+  updated_at: string | null;
+  error?: string;
+};
+
 export async function getSunaarLiveGoldRate(): Promise<LiveGoldRate | null> {
   const cached = await readCachedRate();
-  if (cached && Date.now() - Date.parse(cached.fetchedAt) < cacheTtlMs) {
+  const cachedAgeMs = cached ? timestampAgeMs(cached.fetchedAt) : null;
+  if (cached && isFreshAge(cachedAgeMs)) {
     return { ...cached, fromCache: true, stale: false, sanityStatus: 'cached_fresh' };
   }
+  const usableCached = cached && isUsableCachedAge(cachedAgeMs) ? cached : null;
 
   if (pendingFetch) return pendingFetch;
-  pendingFetch = fetchFreshRate(cached).finally(() => {
+  pendingFetch = fetchFreshRate(usableCached).finally(() => {
     pendingFetch = null;
   });
   return pendingFetch;
 }
 
 async function fetchFreshRate(cached: LiveGoldRate | null): Promise<LiveGoldRate | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), fetchTimeoutMs);
+  timeout.unref?.();
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), fetchTimeoutMs);
     const response = await fetch(sourceUrl, {
       signal: controller.signal,
       headers: {
         'user-agent': 'SunaarBot/0.1 public gold rate fetcher'
       }
     });
-    clearTimeout(timeout);
     if (!response.ok) throw new Error(`Sunaar website returned ${response.status}`);
     const html = await response.text();
     const candidate = extractGoldRateDetails(html);
@@ -86,6 +107,8 @@ async function fetchFreshRate(cached: LiveGoldRate | null): Promise<LiveGoldRate
     const ageMs = Date.now() - Date.parse(cached.fetchedAt);
     if (ageMs > maxStaleCacheMs) return null;
     return { ...cached, fromCache: true, stale: ageMs > cacheTtlMs, sanityStatus: ageMs > cacheTtlMs ? 'cached_stale' : 'fetch_failed' };
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -136,8 +159,8 @@ export function extractGoldRateDetails(html: string, fetchedAt = new Date().toIS
 
 function usableCachedAfterRejection(cached: LiveGoldRate | null, status: GoldRateSanityStatus): LiveGoldRate | null {
   if (!cached) return null;
-  const ageMs = Date.now() - Date.parse(cached.fetchedAt);
-  if (ageMs > maxStaleCacheMs) return null;
+  const ageMs = timestampAgeMs(cached.fetchedAt);
+  if (!isUsableCachedAge(ageMs)) return null;
   return {
     ...cached,
     fromCache: true,
@@ -145,6 +168,19 @@ function usableCachedAfterRejection(cached: LiveGoldRate | null, status: GoldRat
     sanityStatus: status,
     valueSanityFail: true
   };
+}
+
+function timestampAgeMs(value: string, now = Date.now()) {
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? now - timestamp : null;
+}
+
+function isFreshAge(ageMs: number | null): ageMs is number {
+  return ageMs !== null && ageMs >= -maxFutureClockSkewMs && ageMs < cacheTtlMs;
+}
+
+function isUsableCachedAge(ageMs: number | null): ageMs is number {
+  return ageMs !== null && ageMs >= -maxFutureClockSkewMs && ageMs <= maxStaleCacheMs;
 }
 
 export function assessGoldRateCandidate(candidate: GoldRateCandidate, lastKnownGood: Pick<LiveGoldRate, 'rate22ktPerGram'> | null) {
@@ -158,17 +194,88 @@ export function assessGoldRateCandidate(candidate: GoldRateCandidate, lastKnownG
   return { status: 'accepted' as const, valueSanityFail: false };
 }
 
-export async function getGoldRateHealth() {
-  const cached = await readCachedRate();
-  const sanity = await readJsonSetting<{ status: GoldRateSanityStatus; valueSanityFail: boolean; rate22ktPerGram?: number; updatedAt: string }>(
-    sanityKey
+export async function getGoldRateHealth(
+  options: { refresh?: boolean; now?: number } = {}
+): Promise<GoldRateHealth> {
+  const refresh = options.refresh !== false;
+  const now = options.now ?? Date.now();
+  try {
+    const rate = refresh ? await getSunaarLiveGoldRate() : await readCachedRate();
+    const sanity = await readJsonSetting<{
+      status: GoldRateSanityStatus;
+      valueSanityFail: boolean;
+      rate22ktPerGram?: number;
+      updatedAt: string;
+    }>(sanityKey);
+    return buildGoldRateHealth(rate, sanity, now, refresh);
+  } catch (error) {
+    return {
+      status: 'failed',
+      available: false,
+      sane: false,
+      fresh: false,
+      stale: true,
+      refresh_attempted: refresh,
+      source_url: sourceUrl,
+      sanity_status: 'fetch_failed',
+      value_sanity_fail: false,
+      rate_22kt_per_g: null,
+      fetched_at: null,
+      age_ms: null,
+      freshness_limit_ms: cacheTtlMs,
+      updated_at: null,
+      error: singleLine(error)
+    };
+  }
+}
+
+function buildGoldRateHealth(
+  rate: LiveGoldRate | null,
+  sanity: {
+    status: GoldRateSanityStatus;
+    valueSanityFail: boolean;
+    rate22ktPerGram?: number;
+    updatedAt: string;
+  } | null,
+  now: number,
+  refreshAttempted: boolean
+): GoldRateHealth {
+  const fetchedAtMs = rate?.fetchedAt ? Date.parse(rate.fetchedAt) : Number.NaN;
+  const rawAgeMs = Number.isFinite(fetchedAtMs) ? now - fetchedAtMs : null;
+  const timestampWithinClockSkew = rawAgeMs !== null && rawAgeMs >= -maxFutureClockSkewMs;
+  const ageMs = timestampWithinClockSkew ? Math.max(0, rawAgeMs) : rawAgeMs;
+  const numericRate = rate?.rate22ktPerGram;
+  const available = Boolean(
+    rate?.text &&
+      rate.sourceUrl === sourceUrl &&
+      Number.isFinite(numericRate) &&
+      typeof numericRate === 'number'
   );
+  const valueSanityFail = Boolean(rate?.valueSanityFail || sanity?.valueSanityFail);
+  const sane = Boolean(
+    available &&
+      typeof numericRate === 'number' &&
+      numericRate >= minSaneRatePerGram &&
+      numericRate <= maxSaneRatePerGram &&
+      !valueSanityFail
+  );
+  const fresh = Boolean(available && timestampWithinClockSkew && ageMs !== null && ageMs < cacheTtlMs);
+  const sanityStatus = sanity?.status ?? rate?.sanityStatus ?? (available ? (fresh ? 'cached_fresh' : 'cached_stale') : 'not_available');
+
   return {
+    status: available && sane && fresh ? 'active' : 'failed',
+    available,
+    sane,
+    fresh,
+    stale: !fresh,
+    refresh_attempted: refreshAttempted,
     source_url: sourceUrl,
-    sanity_status: sanity?.status ?? (cached ? 'cached_stale' : 'not_available'),
-    value_sanity_fail: Boolean(sanity?.valueSanityFail),
-    rate_22kt_per_g: cached?.rate22ktPerGram ?? sanity?.rate22ktPerGram ?? null,
-    fetched_at: cached?.fetchedAt ?? null,
+    sanity_status: sanityStatus,
+    value_sanity_fail: valueSanityFail,
+    rate_22kt_per_g: available && typeof numericRate === 'number' ? numericRate : null,
+    fetched_at: rate?.fetchedAt ?? null,
+    age_ms: ageMs,
+    freshness_limit_ms: cacheTtlMs,
     updated_at: sanity?.updatedAt ?? null
   };
 }
@@ -252,4 +359,8 @@ function parseRatePerGram(text: string | undefined) {
   if (!match) return undefined;
   const value = Number(match[1].replace(/,/g, ''));
   return Number.isFinite(value) ? value / 10 : undefined;
+}
+
+function singleLine(error: unknown) {
+  return (error instanceof Error ? error.message : String(error)).replace(/[\r\n]+/g, ' ').slice(0, 300);
 }

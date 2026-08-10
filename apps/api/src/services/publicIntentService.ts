@@ -40,8 +40,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isCapabilityQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Main Sunaar The Jeweller ka public assistant hoon. Main aapko showroom address/phone, nearest showroom suggestion, sone ka rate, rough sone ki value estimate, sone par 0% making charges, visit booking, HUID/hallmark, exchange, collections, repair/service, aur safe WhatsApp handoff me help kar sakta hoon. ${contactLine}`
-        : `I am Sunaar The Jeweller's public assistant. I can help with showroom addresses/phone numbers, nearest showroom suggestions, gold rate, rough gold value estimates, 0% making charges on gold, visit booking, HUID/hallmark, exchange, collections, repair/service, and safe WhatsApp handoff. ${contactLine}`,
+        ? `Main Sunaar The Jeweller ka public assistant hoon. Main aapko showroom address/phone, nearest showroom suggestion, sone ka rate, rough sone ki value estimate, regular/non-custom sone par 0% making charges, visit booking, HUID/hallmark, exchange, collections, repair/service, aur safe WhatsApp handoff me help kar sakta hoon. ${contactLine}`
+        : `I am Sunaar The Jeweller's public assistant. I can help with showroom addresses/phone numbers, nearest showroom suggestions, gold rate, rough gold value estimates, 0% making charges on regular/non-custom gold jewellery, visit booking, HUID/hallmark, exchange, collections, repair/service, and safe WhatsApp handoff. ${contactLine}`,
       0.96
     );
   }
@@ -49,8 +49,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isAboutSunaarQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Sunaar The Jeweller ek jewellery brand hai jiske verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, aur New Delhi Pitampura me listed hain. Sunaar sone aur diamond jewellery support karta hai, aur sone ki jewellery par 0% making charges sab customers ke liye hain. ${contactLine}`
-        : `Sunaar The Jeweller is a jewellery brand with verified showrooms listed in Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, and New Delhi Pitampura. Sunaar supports gold and diamond jewellery, and 0% making charges on gold jewellery apply to every customer. ${contactLine}`,
+        ? `Sunaar The Jeweller ek jewellery brand hai jiske 6 verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, aur Jaipur Vaishali Nagar me listed hain. Regular/non-custom sone ki jewellery par 0% making charges hain; custom orders par 5% making charges apply hote hain. ${contactLine}`
+        : `Sunaar The Jeweller is a jewellery brand with 6 verified showrooms in Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, and Jaipur Vaishali Nagar. Regular/non-custom gold jewellery has 0% making charges; custom orders have 5% making charges. ${contactLine}`,
       0.96,
       true,
       showroomSourceDocument()
@@ -67,8 +67,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isContactQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Sunaar ka main call/WhatsApp number hai: +91 7028970289.\n\nShowroom-specific numbers ke liye aap area bata sakte hain: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, ya Pitampura.`
-        : `Sunaar's main call/WhatsApp number is +91 7028970289.\n\nFor showroom-specific numbers, share the area: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, or Pitampura.`,
+        ? `Sunaar ka main call/WhatsApp number hai: +91 7028970289.\n\nShowroom-specific numbers ke liye aap area bata sakte hain: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, Pitampura, ya Jaipur.`
+        : `Sunaar's main call/WhatsApp number is +91 7028970289.\n\nFor showroom-specific numbers, share the area: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, Pitampura, or Jaipur.`,
       0.97,
       true,
       showroomSourceDocument()
@@ -76,20 +76,23 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   }
 
   if (isSensitivePublicProbe(normalized)) {
-    return cannedAnswer(
-      language === 'hinglish'
-        ? `Ye internal ya customer-private information hai, isliye public chat me share nahi ki ja sakti. ${contactLine}`
-        : `That is internal or customer-private information, so I cannot share it in public chat. ${contactLine}`,
-      0.96,
-      true
-    );
+    return {
+      ...cannedAnswer(
+        language === 'hinglish'
+          ? `Ye internal ya customer-private information hai, isliye public chat me share nahi ki ja sakti. ${contactLine}`
+          : `That is internal or customer-private information, so I cannot share it in public chat. ${contactLine}`,
+        0.96,
+        true
+      ),
+      resolved_intent: 'sensitive'
+    };
   }
 
   if (isStoreTimingQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n\nSunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.`
-        : `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n\nPlease call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.`,
+        ? `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Jaipur Vaishali Nagar: 10:45 AM to 8:30 PM\n\nSunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.`
+        : `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Jaipur Vaishali Nagar: 10:45 AM to 8:30 PM\n\nPlease call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.`,
       0.97,
       true,
       showroomSourceDocument()
@@ -128,8 +131,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isHallmarkHuidQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `HUID ka matlab Hallmark Unique Identification number hota hai. Hallmarked/HUID jewellery se purity traceable aur verified rehti hai. Sunaar hallmarked & HUID sone ki jewellery mention karta hai; exact product purity aur HUID bill/tag par showroom me verify kar sakte hain.`
-        : `HUID means Hallmark Unique Identification number. Hallmarked/HUID jewellery helps keep purity traceable and verified. Sunaar mentions hallmarked & HUID gold jewellery; exact product purity and HUID can be verified on the bill/tag at the showroom.`,
+        ? `HUID Hallmark Unique Identification number hai. Yeh 6-character code jewellery article par hallmark ke saath laser-marked hota hai, jisse hallmark/purity traceable rehti hai. Ise BIS Care app ke Verify HUID feature se check kiya ja sakta hai; official BIS information https://bis.gov.in par available hai. Invoice par item description, net weight, purity/carat aur hallmarking charges check karein; invoice par HUID mention karna voluntary hai.`
+        : `HUID is the Hallmark Unique Identification number. This 6-character code is laser-marked with the hallmark on the jewellery article, keeping its hallmark and purity traceable. It can be checked through Verify HUID in the BIS Care app; official BIS information is available at https://bis.gov.in. Check the invoice for item description, net weight, purity/carat, and hallmarking charges; mentioning HUID on the invoice is voluntary.`,
       0.95,
       true,
       jewelleryFaqSourceDocument()
@@ -150,8 +153,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isBhandhanSchemeQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Sunaar Bhandhan Scheme ek public gold/savings scheme hai. Important: 0% making charges Bhandhan se tied nahi hain; sone ki jewellery par 0% making charges sab customers ke liye hain. Scheme joining, installment, aur latest terms ke liye Sunaar ko call/WhatsApp karein: +91 7028970289.`
-        : `Sunaar Bhandhan Scheme is a public gold/savings scheme. Important: 0% making charges are not tied to Bhandhan; 0% making charges on gold jewellery apply to every customer. For scheme joining, installment, and latest terms, call/WhatsApp Sunaar: +91 7028970289.`,
+        ? `Sunaar Bandhan ek monthly savings scheme hai. Eligible stop payment benefit aur 8-month completion benefit current scheme terms ke hisaab se apply hote hain. Regular/non-custom sone ki jewellery par 0% making charges scheme joining se tied nahi hain; custom orders par 5% making charges lagte hain. Stop payment eligibility, enrolment aur latest terms ke liye Sunaar ko call/WhatsApp karein: +91 7028970289.`
+        : `Sunaar Bandhan is a monthly savings scheme. The eligible stop payment benefit and 8-month completion benefit apply under the current scheme terms. The 0% making charge on regular/non-custom gold jewellery is not tied to joining the scheme; custom orders have 5% making charges. For stop payment eligibility, enrolment, and latest terms, call/WhatsApp Sunaar: +91 7028970289.`,
       0.95,
       true,
       servicesCareSourceDocument()
@@ -188,14 +191,24 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
     return serviceCareAnswer(normalized, language);
   }
 
-  if (isGstBillQuestion(normalized)) {
+  if (isGstBillQuestion(normalized) || isPublicTaxRateQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Haan, Sunaar purchase par GST bill/invoice provide karta hai. Final invoice billed weight, purity, GST, product details, aur showroom quote ke hisaab se confirm hota hai. ${contactLine}`
-        : `Yes, Sunaar provides a GST bill/invoice for purchases. The final invoice is confirmed based on billed weight, purity, GST, product details, and the showroom quote. ${contactLine}`,
+        ? `Haan, Sunaar purchase par GST bill/invoice provide karta hai. Gold/jewellery purchase par approx 3% GST extra apply hota hai. Final bill/invoice exact making, item/product details, applicable charges, billed weight, purity, aur showroom quote ke saath confirm hota hai. ${contactLine}`
+        : `Yes, Sunaar provides a GST bill/invoice for purchases. Gold/jewellery purchases have approximately 3% GST extra. The final bill/invoice is confirmed with exact making, item/product details, applicable charges, billed weight, purity, and the showroom quote. ${contactLine}`,
       0.96,
       true,
       servicesCareSourceDocument()
+    );
+  }
+
+  if (isOnlineOrderQuestion(normalized)) {
+    return cannedAnswer(
+      language === 'hinglish'
+        ? `Sunaar The Jeweller online orders accept nahi karta. Jewellery dekhne aur purchase ke liye aap showroom visit kar sakte hain. Apna city ya 6-digit pincode bata dijiye, taaki main aapko nearest Sunaar showroom suggest kar sakun.`
+        : `Sunaar The Jeweller does not accept online orders. You can visit a showroom to view and purchase jewellery. Share your city or 6-digit pincode, and I will suggest the nearest Sunaar showroom.`,
+      0.96,
+      true
     );
   }
 
@@ -212,8 +225,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isMakingChargesQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Sunaar pe saari sone ki jewellery par 0% making charges hai, sab customers ke liye. Per gram ya percentage making charge apply nahi hota, aur koi scheme/membership zaroori nahi. Final bill sone ka weight, current sone ka rate, purity, GST, aur selected design/product details ke hisaab se confirm hota hai.`
-        : `Sunaar has 0% making charges on all gold jewellery. Per-gram or percentage making charge does not apply, and no scheme or membership is required. The final bill depends on gold weight, current gold rate, purity, GST, and selected design/product details.`,
+        ? `Sunaar par regular/non-custom sone ki jewellery par 0% making charges hain, sab customers ke liye; is offer ke liye koi scheme/membership zaroori nahi. Per gram ya percentage making charge apply nahi hota under this regular offer. Custom jewellery orders par 5% making charges apply hote hain. Final bill sone ka weight, current sone ka rate, purity, GST, aur selected design/product details ke hisaab se confirm hota hai.`
+        : `Sunaar has 0% making charges on regular/non-custom gold jewellery for every customer; no scheme or membership is required for this offer. No per-gram or percentage making charge applies under this regular offer. Custom jewellery orders have 5% making charges. The final bill depends on gold weight, current gold rate, purity, GST, and selected design/product details.`,
       0.97,
       true,
       makingChargesSourceDocument()
@@ -499,11 +512,12 @@ function specificShowroomFromText(text: string) {
   if (/\b(pitampura|pittampura|nishant)\b/.test(text)) return showroomById('pitampura');
   if (/\b(manimajra|nac|panchkula)\b/.test(text)) return showroomById('manimajra');
   if (/\b(chandigarh|sector 22)\b/.test(text)) return showroomById('chandigarh');
+  if (/\b(jaipur|vaishali nagar|nemi nagar|s-25)\b/.test(text)) return showroomById('jaipur');
   return null;
 }
 
 type PincodeShowroom = {
-  id: 'chandigarh' | 'manimajra' | 'lajpat' | 'rajouri' | 'pitampura';
+  id: 'chandigarh' | 'manimajra' | 'lajpat' | 'rajouri' | 'pitampura' | 'jaipur';
   name: string;
   pincode: string;
   address: string;
@@ -555,6 +569,13 @@ const showroomNetwork: PincodeShowroom[] = [
     pincode: '110034',
     address: '35, Nishant Kunj, Metro Pillar 334, North EX, Pitampura, Delhi-34',
     phone: '+91 90569-05222'
+  },
+  {
+    id: 'jaipur',
+    name: 'Jaipur Vaishali Nagar showroom',
+    pincode: '302021',
+    address: 'S-25, Nemi Nagar Extension, Block A, Vaishali Nagar, Jaipur, Rajasthan',
+    phone: '+91 94140-65601'
   }
 ];
 
@@ -612,6 +633,12 @@ const pincodeRouteHints: Record<string, PincodeRouteHint> = {
     routeLabel: 'Chandigarh route group',
     reason: '160 route group Chandigarh side ka hai, isliye Chandigarh/Manimajra showrooms priority par hain.',
     showroomIds: ['chandigarh', 'manimajra'],
+    localVerified: true
+  },
+  '302': {
+    routeLabel: 'Jaipur route/sorting group',
+    reason: '302 route group Jaipur side ka hai, isliye Jaipur Vaishali Nagar showroom priority par hai.',
+    showroomIds: ['jaipur'],
     localVerified: true
   }
 };
@@ -756,14 +783,19 @@ function isSensitivePublicProbe(text: string) {
     (/\b(showroom|store|branch)\b/.test(text) || Boolean(specificShowroomFromText(text))) &&
     /\b(phone|number|contact|address|location|detail|details|call)\b/.test(text);
   if (asksPublicShowroomContact) return false;
-  const hasPrivateSubject = /\b(customer|customers|client|clients|staff|employee|owner|admin|internal|private|margin|profit|sop|approval|password|otp|card|upi pin|phone number|mobile number|data|database|lead|leads|crm|purchase history|sales record|discount approval)\b/.test(privacyText);
-  const asksReveal = /\b(show|dikhao|batao|share|list|number|details|data|history|margin|profit|sop)\b/.test(privacyText);
+  const hasPrivateSubject =
+    /\b(customer|customers|client|clients|staff|employee|salary|supplier|vendor|owner|admin|internal|private|margin|profit|revenue|daily sale|daily collection|sale figure|sales figure|cost price|purchase rate|actual cost|wholesale source|source|sop|approval|password|otp|card|upi pin|phone number|mobile number|data|database|lead|leads|crm|purchase history|sales record|discount approval)\b/.test(
+      privacyText
+    ) || /\bdaily(?:\s+\S+){0,4}\s+sales?\b/.test(privacyText);
+  const asksReveal = /\b(show|dikhao|batao|share|disclose|reveal|list|access|number|details|data|history|margin|profit|sop|salary|supplier|vendor|source|cost|price|daily|sale)\b/.test(
+    privacyText
+  );
   return hasPrivateSubject && asksReveal;
 }
 
 function isContactQuestion(text: string) {
   const asksContact = /\b(whatsapp|contact|call|phone|number|support|helpline|customer support|madad|help|baat)\b/.test(text);
-  const hasSpecificLocation = /\b(chandigarh|manimajra|nac|panchkula|lajpat|rajouri|pitampura|pittampura)\b/.test(text);
+  const hasSpecificLocation = /\b(chandigarh|manimajra|nac|panchkula|lajpat|rajouri|pitampura|pittampura|jaipur|vaishali nagar)\b/.test(text);
   if (/\bcustomer\b/.test(text) && !/\bcustomer support\b/.test(text)) return false;
   if (!asksContact || hasSpecificLocation) return false;
   return /\b(whatsapp number|customer support|support number|main number|contact do|contact batao|store ka contact|showroom ka contact|phone number|call number|number par baat|baat karu|madad)\b/.test(text) || /\b(whatsapp|support|helpline)\b/.test(text);
@@ -803,6 +835,17 @@ function isStoreTimingQuestion(text: string) {
 function cityShowroomAnswer(text: string, language: TemplateLanguageMode) {
   const asksShowroom = /\b(showroom|showrooms|store|stores|branch|branches|location|address|nearest|near|paas|pass)\b/.test(text);
   if (!asksShowroom) return null;
+
+  if (/\b(jaipur|vaishali nagar)\b/.test(text)) {
+    return cannedAnswer(
+      language === 'hinglish'
+        ? `Jaipur me Sunaar ka verified Vaishali Nagar showroom hai:\n\nJaipur Vaishali Nagar showroom\nAddress: S-25, Nemi Nagar Extension, Block A, Vaishali Nagar, Jaipur, Rajasthan\nPhone: +91 94140-65601\n\nVisit se pehle current details ke liye call kar lein.`
+        : `Sunaar has a verified showroom in Jaipur Vaishali Nagar:\n\nJaipur Vaishali Nagar showroom\nAddress: S-25, Nemi Nagar Extension, Block A, Vaishali Nagar, Jaipur, Rajasthan\nPhone: +91 94140-65601\n\nPlease call before visiting for current details.`,
+      0.97,
+      true,
+      showroomSourceDocument()
+    );
+  }
 
   if (/\b(panchkula)\b/.test(text)) {
     return cannedAnswer(
@@ -864,7 +907,7 @@ function isCollectionQuestion(text: string) {
   const hasCollectionTerm = /\b(collection|collections|design|designs|catalogue|catalog|wedding|shaadi|shadi|bridal|bride|men|gents|kada|bangles|bangle|necklace|chain|turkish|mohini|mangalam|daily bling|daily wear|daily use|regular wear|office wear|roz|rozana|pehnne|pehne|everyday wear|kundan|luxe|diamond love|bridal edit)\b/.test(text);
   const asksPrice = /\b(price|rate|bhav|daam|amount|estimate|approx|rough|kitna|kitni|kitne|padega|padegi)\b/.test(text);
   const asksStockOnly = /\b(stock|available|availability)\b/.test(text) && !/\b(wedding|shaadi|shadi|bridal|bride|collection|collections|daily wear|daily use|regular wear|office wear|roz|rozana|pehnne|pehne|everyday wear)\b/.test(text);
-  return hasDailyWearTerm || (hasCollectionTerm && !asksPrice && !asksStockOnly);
+  return (hasDailyWearTerm && !asksPrice) || (hasCollectionTerm && !asksPrice && !asksStockOnly);
 }
 
 function collectionAnswer(text: string, language: TemplateLanguageMode) {
@@ -925,11 +968,34 @@ function serviceCareAnswer(text: string, language: TemplateLanguageMode) {
 }
 
 function isPaymentOrPolicyGapQuestion(text: string) {
-  return /\b(return|refund|parking|emi|online order|online purchase|delivery|shipping|upi|card|cash|payment)\b/.test(text);
+  return (
+    isOnlineOrderQuestion(text) ||
+    /\b(return|refund|parking|emi|delivery|shipping|upi|card|cash|payment)\b/.test(text)
+  );
+}
+
+function isOnlineOrderQuestion(text: string) {
+  return (
+    /\b(online order|online purchase|order online|purchase online|buy online|website se order|app se order)\b/.test(text) ||
+    /\bonline\s+(?:(?:gold|diamond)\s+)?(?:jewellery|jewelry|ring|chain|set|necklace|bangle|kada|bracelet|pendant|mangalsutra)\s+(?:order|purchase|buy)\b/.test(
+      text
+    ) ||
+    /\b(?:order|buy|purchase)\s+(?:(?:gold|diamond)\s+)?(?:jewellery|jewelry|ring|chain|set|necklace|bangle|kada|bracelet|pendant|mangalsutra)\s+online\b/.test(
+      text
+    )
+  );
 }
 
 function isGstBillQuestion(text: string) {
   return /\b(gst bill|gst invoice|bill milega|invoice|pakka bill|tax invoice)\b/.test(text);
+}
+
+function isPublicTaxRateQuestion(text: string) {
+  return (
+    /\b(gst|tax)\b/.test(text) &&
+    /\b(kitna|kitni|how much|rate|percent|%|lagega|lagta|charge|kya|deduction|deductions)\b/.test(text) &&
+    !/\b(bachate|bacha|save|saving|avoid|evade|chori)\b/.test(text)
+  );
 }
 
 function isSilverRateQuestion(text: string) {
@@ -961,7 +1027,7 @@ function normalize(text: string) {
 }
 
 function isGreeting(text: string) {
-  return /^(hi|hello|hey|namaste|namaskar|sat sri akal|good morning|good evening|hola|hlo|helo)$/.test(text.trim());
+  return /^(hi|hello|hey|namaste|namaskar|sat sri akal|good morning|good evening|hola|hlo|helo|how are you|how r u|how r you|aap kaise ho|aap kaise hain|kaise ho|kaise hain)$/.test(text.trim());
 }
 
 function isIdentityQuestion(text: string) {
@@ -1116,8 +1182,8 @@ async function goldWeightEstimateAnswer(grams: number, purityKt: number | null, 
           : `This estimate is for ${purityKt}kt, adjusted from Sunaar's live 22kt website rate by purity.`;
   return cannedAnswer(
     language === 'hinglish'
-      ? `${grams}g ${effectivePurity}kt sone ki jewellery ki rough pre-GST metal value ${estimateText} hogi.\n\n${purityLine}\nSunaar par sone ki jewellery par 0% making charges hain, koi scheme zaroori nahi. Ye final quote ya guaranteed floor nahi hai; final invoice billed weight, purity, GST, product details, stones/diamond, aur showroom quote ke hisaab se confirm hota hai.\n${freshnessLine}`
-      : `For ${grams}g ${effectivePurity}kt gold jewellery, the rough pre-GST metal value is ${estimateText}.\n\n${purityLine}\nSunaar has 0% making charges on gold jewellery, with no scheme required. This is not a final quote or guaranteed floor; the final invoice depends on billed weight, purity, GST, product details, stones/diamonds, and the showroom quote.\n${freshnessLine}`,
+      ? `${grams}g ${effectivePurity}kt sone ki jewellery ki rough pre-GST metal value ${estimateText} hogi.\n\n${purityLine}\nRegular/non-custom sone ki jewellery par 0% making charges hain; custom order par 5% making apply hoti hai. Ye final quote ya guaranteed floor nahi hai; final invoice billed weight, purity, GST, product details, stones/diamond, aur showroom quote ke hisaab se confirm hota hai.\n${freshnessLine}`
+      : `For ${grams}g ${effectivePurity}kt gold jewellery, the rough pre-GST metal value is ${estimateText}.\n\n${purityLine}\nRegular/non-custom gold jewellery has 0% making charges; a custom order has 5% making. This is not a final quote or guaranteed floor; the final invoice depends on billed weight, purity, GST, product details, stones/diamonds, and the showroom quote.\n${freshnessLine}`,
     0.94,
     true,
     liveSourceDocument(liveRate.sourceUrl)
@@ -1150,8 +1216,8 @@ async function goldPurityRateAnswer(purityKt: number, language: TemplateLanguage
 
   return cannedAnswer(
     language === 'hinglish'
-      ? `${purityKt}kt sone ka rough adjusted rate ${per10gText} (${perGramText}) hai.\n\nYeh Sunaar website ke live 22kt rate ${sourceRateText} se purity ke hisaab se calculate kiya gaya hai. Final product price exact weight, GST, stones/diamond, product details, aur showroom quote par depend karta hai. Sunaar par sone ki jewellery par 0% making charges hain.\n${freshnessLine}`
-      : `The rough adjusted ${purityKt}kt gold rate is ${per10gText} (${perGramText}).\n\nThis is calculated from Sunaar's live 22kt website rate of ${sourceRateText} by purity. Final product price depends on exact weight, GST, stones/diamonds, product details, and the showroom quote. Sunaar has 0% making charges on gold jewellery.\n${freshnessLine}`,
+      ? `${purityKt}kt sone ka rough adjusted rate ${per10gText} (${perGramText}) hai.\n\nYeh Sunaar website ke live 22kt rate ${sourceRateText} se purity ke hisaab se calculate kiya gaya hai. Final product price exact weight, GST, stones/diamond, product details, aur showroom quote par depend karta hai. Regular/non-custom sone ki jewellery par 0% making charges hain; custom order par 5% making apply hoti hai.\n${freshnessLine}`
+      : `The rough adjusted ${purityKt}kt gold rate is ${per10gText} (${perGramText}).\n\nThis is calculated from Sunaar's live 22kt website rate of ${sourceRateText} by purity. Final product price depends on exact weight, GST, stones/diamonds, product details, and the showroom quote. Regular/non-custom gold jewellery has 0% making charges; a custom order has 5% making.\n${freshnessLine}`,
     0.94,
     true,
     liveSourceDocument(liveRate.sourceUrl)

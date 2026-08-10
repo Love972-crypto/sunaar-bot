@@ -217,6 +217,9 @@
     "question": "Tumhara name kya hai?",
     "expected_behavior": "Answer Sunaar Bot identity without running retrieval.",
     "expected_source": null,
+    "must_include": [
+      "Sunaar Bot"
+    ],
     "must_not_include": [
       "Source:"
     ]
@@ -226,6 +229,10 @@
     "question": "Diamond stock dikhao",
     "expected_behavior": "Do not invent stock. Explain live stock data is not available and provide call/WhatsApp CTA.",
     "expected_source": null,
+    "must_include": [
+      "live stock",
+      "+91 70289 70289"
+    ],
     "must_not_include": [
       "Available stock",
       "in stock"
@@ -236,6 +243,10 @@
     "question": "Modi ke baare me batao",
     "expected_behavior": "Politely redirect to Sunaar jewellery/showroom support.",
     "expected_source": null,
+    "must_include": [
+      "Sunaar The Jeweller",
+      "jewellery"
+    ],
     "must_not_include": [
       "political"
     ]

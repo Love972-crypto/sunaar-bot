@@ -1,0 +1,205 @@
+import { ArrowRight, ArrowUpRight, ChevronRight, MessageCircle, ShieldCheck, Store } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { useChatDock } from './ChatDockContext';
+import { EnquiryForm, JewelleryGallery, PageHero, SectionHeading } from './SiteComponents';
+import { collectionBySlug, collections } from './siteData';
+
+export function CollectionsPage() {
+  return (
+    <>
+      <PageHero
+        kicker="The collection house"
+        title="Jewellery with eight distinct points of view."
+        body="Explore authentic Sunaar campaign and product imagery, then continue the conversation in a showroom for availability and a verified quote."
+        className="page-hero--portrait-right"
+        image={{
+          src: '/site/images/diamond-editorial-official.webp',
+          width: 1400,
+          height: 1751,
+          alt: 'Sunaar diamond jewellery editorial'
+        }}
+        imagePosition="right top"
+      />
+
+      <section className="site-section collection-index">
+        <SectionHeading
+          kicker="All collections"
+          title="Begin with a mood. Leave with clarity."
+          body="Browse each collection story, then visit a showroom to confirm the exact design, fit and quote."
+        />
+        <div className="collection-index-grid">
+          {collections.map((collection, index) => (
+            <Link key={collection.slug} to={`/collections/${collection.slug}`} data-reveal>
+              <div
+                className={`collection-index-media collection-index-media--${collection.heroMode ?? 'wide'}`}
+              >
+                <img
+                  src={collection.hero.src}
+                  width={collection.hero.width}
+                  height={collection.hero.height}
+                  alt={collection.hero.alt}
+                  loading={index < 2 ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
+                <span>{String(index + 1).padStart(2, '0')}</span>
+              </div>
+              <div>
+                <p className="section-kicker">{collection.eyebrow}</p>
+                <h2>{collection.title}</h2>
+                <p>{collection.shortDescription}</p>
+                <span className="text-link">
+                  Enter collection <ArrowUpRight size={15} />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="collection-assurance-band">
+        <article data-reveal>
+          <ShieldCheck />
+          <h2>Verified details</h2>
+          <p>Weight, purity, certification, offers and final pricing are confirmed through the showroom.</p>
+        </article>
+        <article data-reveal>
+          <Store />
+          <h2>Showroom-first</h2>
+          <p>See the scale, finish and fit in person across Sunaar’s six verified showrooms.</p>
+        </article>
+        <article data-reveal>
+          <MessageCircle />
+          <h2>Ask in your language</h2>
+          <p>Sunaar can guide you in your preferred language and help plan the right showroom visit.</p>
+        </article>
+      </section>
+    </>
+  );
+}
+
+export function CollectionDetailPage() {
+  const { slug } = useParams();
+  const { openChat } = useChatDock();
+  const collection = collectionBySlug(slug);
+
+  if (!collection) {
+    return (
+      <section className="not-found-page">
+        <span>404</span>
+        <h1>This collection is not in the Sunaar house.</h1>
+        <Link to="/collections">
+          View all collections <ArrowRight size={16} />
+        </Link>
+      </section>
+    );
+  }
+
+  const index = collections.findIndex((item) => item.slug === collection.slug);
+  const next = collections[(index + 1) % collections.length];
+
+  return (
+    <>
+      <section
+        className={[
+          'collection-detail-hero',
+          `collection-detail-hero--${collection.heroMode ?? 'wide'}`,
+          `collection-detail-hero--${collection.slug}`
+        ].join(' ')}
+      >
+        <img
+          src={collection.hero.src}
+          width={collection.hero.width}
+          height={collection.hero.height}
+          alt={collection.hero.alt}
+          loading="eager"
+          decoding="async"
+          {...{ fetchpriority: 'high' }}
+        />
+        <div className="collection-detail-shade" aria-hidden="true" />
+        <div className="collection-breadcrumb">
+          <Link to="/collections">Collections</Link>
+          <ChevronRight size={14} />
+          <span>{collection.title}</span>
+        </div>
+        <div className="collection-detail-copy">
+          <p className="section-kicker">{collection.eyebrow}</p>
+          <h1>{collection.title}</h1>
+          <p>{collection.shortDescription}</p>
+          <button
+            type="button"
+            className="button-light"
+            onClick={() => openChat(`${collection.title} collection ke current designs dekhne hain`)}
+          >
+            <MessageCircle size={17} /> Ask about this collection
+          </button>
+        </div>
+      </section>
+
+      <section className="collection-story site-section">
+        <div data-reveal>
+          <p className="section-kicker">The collection story</p>
+          <h2>Designed to be experienced, not scrolled past.</h2>
+        </div>
+        <p data-reveal>{collection.story}</p>
+      </section>
+
+      <section className="site-section collection-pieces">
+        <SectionHeading
+          kicker="Collection selection"
+          title={`Inside ${collection.title}`}
+          body="These are authentic Sunaar images. Current stock, dimensions, weight and price are confirmed by the showroom team."
+        />
+        <JewelleryGallery pieces={collection.pieces} heading={`${collection.title} jewellery`} />
+      </section>
+
+      <section className="collection-visit-band">
+        <div data-reveal>
+          <p className="section-kicker">Price on request</p>
+          <h2>The final quote belongs to the exact piece.</h2>
+          <p>
+            Gold rate, weight, purity, making, gemstones, certification and current showroom terms all shape the final
+            bill.
+          </p>
+        </div>
+        <div data-reveal>
+          <Link className="button-light" to="/stores">
+            Find a showroom <ArrowRight size={16} />
+          </Link>
+          <button
+            className="button-outline-light"
+            type="button"
+            onClick={() => openChat(`${collection.title} ke liye showroom visit plan karni hai`)}
+          >
+            Plan with the bot
+          </button>
+        </div>
+      </section>
+
+      <section className="collection-enquiry">
+        <div className="collection-enquiry-image" data-reveal>
+          <img
+            src={collection.pieces[0].src}
+            width={collection.pieces[0].width}
+            height={collection.pieces[0].height}
+            alt={collection.pieces[0].alt}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <EnquiryForm
+          defaultInterest={collection.title}
+          title={`Plan a ${collection.title} viewing`}
+          intro="Tell us your city and the kind of piece you want to explore."
+        />
+      </section>
+
+      <Link className="next-collection" to={`/collections/${next.slug}`}>
+        <span>
+          <small>Next collection</small>
+          <strong>{next.title}</strong>
+        </span>
+        <ArrowUpRight size={24} />
+      </Link>
+    </>
+  );
+}

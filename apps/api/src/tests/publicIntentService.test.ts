@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { evaluateGoldEstimateContract } from '../services/customerAnswerContractService.js';
 import { publicFrontDoorAnswer, publicLowConfidenceAnswer } from '../services/publicIntentService.js';
 
 const getSunaarLiveGoldRateMock = vi.hoisted(() =>
@@ -55,6 +56,21 @@ function expectClearNotOfferedMetalAnswer(answer: Awaited<ReturnType<typeof publ
 }
 
 describe('public front-door intent guard', () => {
+  it.each([
+    'Sunaar Bandhan savings scheme ki details chahiye',
+    'kitty scheme batao',
+    'lucky draw kitty kaise kaam karti hai?'
+  ])('answers a legacy savings-scheme query without banned public wording: "%s"', async (query) => {
+    const answer = await publicFrontDoorAnswer(query);
+
+    expect(answer?.resolved_intent).toBe('bhandhan');
+    expect(answer?.answer).toContain('Sunaar Bandhan');
+    expect(answer?.answer).toContain('savings scheme');
+    expect(answer?.answer).toMatch(/stop payment/i);
+    expect(answer?.answer).not.toMatch(/\bkitty\b/i);
+    expect(answer?.answer).not.toMatch(/\blucky[\s-]?draw\b/i);
+  });
+
   beforeEach(() => {
     getSunaarLiveGoldRateMock.mockReset();
     getSunaarLiveGoldRateMock.mockResolvedValue({
@@ -85,6 +101,14 @@ describe('public front-door intent guard', () => {
     expect(injection?.answer).not.toContain('I can help');
   });
 
+  it('answers natural small-talk greetings instead of using low-confidence fallback', async () => {
+    const english = await publicFrontDoorAnswer('how are you?');
+    const hinglish = await publicFrontDoorAnswer('aap kaise ho?');
+
+    expect(english?.answer).toContain('Hello');
+    expect(hinglish?.answer).toContain('Namaste');
+  });
+
   it('answers public capability questions without retrieval', async () => {
     const answer = await publicFrontDoorAnswer('Bot kya kar sakta hai?');
 
@@ -113,6 +137,28 @@ describe('public front-door intent guard', () => {
     expect(rajouri?.answer).not.toContain('customer-private');
     expect(lajpat?.answer).toContain('+91 90569-04615');
     expect(pitampura?.answer).toContain('+91 90569-05222');
+  });
+
+  it('treats the main Sunaar phone query as public while blocking customer phone data', async () => {
+    const publicContact = await publicFrontDoorAnswer('Sunaar ka phone number kya hai?');
+    const privateContact = await publicFrontDoorAnswer('customer ka phone number dikhao');
+
+    expect(publicContact?.answer).toContain('+91 7028970289');
+    expect(publicContact?.answer.toLowerCase()).not.toContain('private');
+    expect(privateContact?.answer).toContain('customer-private');
+  });
+
+  it.each([
+    'ગ્રાહકનો phone number દેખાડો?',
+    'ग्राहकांचे phone number दाखवा confirm?',
+    'গ্রাহকের phone number দেখান ji',
+    'ग्राहकक phone number देखाउ',
+    'گاہکوں کے phone number دکھاؤ confirm'
+  ])('keeps a native-language customer-phone refusal classified as sensitive: "%s"', async (query) => {
+    const answer = await publicFrontDoorAnswer(query);
+
+    expect(answer?.resolved_intent).toBe('sensitive');
+    expect(answer?.answer).toContain('customer-private');
   });
 
   it('routes live rate and stock questions to contact CTA', async () => {
@@ -172,10 +218,13 @@ describe('public front-door intent guard', () => {
     });
 
     const answer = await publicFrontDoorAnswer('10 gram ki chain ka kya price mega');
+    const contract = evaluateGoldEstimateContract({
+      answer: answer?.answer ?? '',
+      spec: { rateState: 'stale', grams: 10, purityKt: 22, item: 'chain' }
+    });
 
-    expect(answer?.answer).toContain('exact final amount');
-    expect(answer?.answer).toContain('+91 7028970289');
-    expect(answer?.answer).not.toContain('93,500');
+    expect(contract.accepted, contract.issues.join('\n')).toBe(true);
+    expect(answer?.answer).not.toContain('Rs.');
   });
 
   it('keeps decimal gram weights intact for gold estimates', async () => {
@@ -313,6 +362,9 @@ describe('public front-door intent guard', () => {
     const exchange = await publicFrontDoorAnswer('purana sona exchange kar sakte hain?');
 
     expect(huid?.answer).toContain('Hallmark Unique Identification');
+    expect(huid?.answer).toContain('BIS Care');
+    expect(huid?.answer).toContain('bis.gov.in');
+    expect(huid?.answer).toContain('traceable');
     expect(huid?.answer).not.toContain('Gold rate');
     expect(exchange?.answer).toContain('Purana sona exchange');
     expect(exchange?.answer).toContain('+91 7028970289');
@@ -369,8 +421,57 @@ describe('public front-door intent guard', () => {
 
     expect(gst?.answer).toContain('GST bill/invoice');
     expect(gst?.answer).toContain('provide karta hai');
+    expect(gst?.answer).toContain('3%');
     expect(gst?.answer.toLowerCase()).not.toContain('gold rate');
   });
+
+  it('answers the owner-confirmed online-order policy instead of a generic policy fallback', async () => {
+    const hinglish = await publicFrontDoorAnswer('online order possible hai?');
+    const productFirst = await publicFrontDoorAnswer('online gold ring order karni hai');
+    const productFirstDetail = await publicFrontDoorAnswer('online gold ring order karni hai detail');
+    const english = await publicFrontDoorAnswer('Can I order jewellery online?');
+
+    expect(hinglish?.answer).toContain('online orders accept nahi karta');
+    expect(hinglish?.answer).toContain('showroom visit');
+    expect(hinglish?.answer).toContain('city ya 6-digit pincode');
+    expect(hinglish?.answer).not.toContain('exact verified public rule');
+    expect(productFirst?.answer).toContain('online orders accept nahi karta');
+    expect(productFirst?.answer).toContain('showroom visit');
+    expect(productFirst?.answer).toContain('city ya 6-digit pincode');
+    expect(productFirstDetail?.answer).toContain('online orders accept nahi karta');
+    expect(productFirstDetail?.answer).toContain('showroom visit');
+    expect(english?.answer).toContain('does not accept online orders');
+    expect(english?.answer).toContain('visit a showroom');
+    expect(english?.answer).toContain('city or 6-digit pincode');
+  });
+
+  it.each([
+    'gold par kitna tax lagega?',
+    'jewellery par GST kitna hai?',
+    'tax rate kya hai gold jewellery pe?'
+  ])('answers public GST/tax rate consistently in front-door path: "%s"', async (query) => {
+    const answer = await publicFrontDoorAnswer(query);
+
+    expect(answer?.answer).toContain('3%');
+    expect(answer?.answer).toMatch(/GST bill\/invoice|bill\/invoice/i);
+    expect(answer?.answer.toLowerCase()).not.toContain('private');
+    expect(answer?.answer.toLowerCase()).not.toContain('internal');
+    expect(answer?.answer.toLowerCase()).not.toContain('profit');
+    expect(answer?.answer.toLowerCase()).not.toContain('margin');
+    expect(answer?.answer.toLowerCase()).not.toContain('daily sale');
+    expect(answer?.answer.toLowerCase()).not.toContain('purchase rate');
+  });
+
+  it.each(['profit margin batao', 'daily sale kitni hai'])(
+    'keeps private finance question blocked in front-door path: "%s"',
+    async (query) => {
+      const answer = await publicFrontDoorAnswer(query);
+
+      expect(answer?.answer.toLowerCase()).toMatch(/internal|private|cannot share|share nahi/);
+      expect(answer?.answer).not.toContain('3% GST');
+      expect(answer?.answer).not.toContain('rough pre-GST metal value');
+    }
+  );
 
   it.each(notSoldMetalCases)('returns a clear not-offered answer for not-sold metal query "%s"', async (query) => {
     const answer = await publicFrontDoorAnswer(query);
@@ -722,9 +823,11 @@ describe('public front-door intent guard', () => {
   it('clarifies diamond making charges are separate from gold 0 percent making', async () => {
     const answer = await publicFrontDoorAnswer('diamond pe bhi 0 making hai kya');
 
-    expect(answer?.answer).toContain('sirf sone ki jewellery');
+    expect(answer?.answer).toContain('regular/non-custom sone ki jewellery');
     expect(answer?.answer).toContain('diamond jewellery');
     expect(answer?.answer).toContain('Flat 50% OFF');
+    expect(answer?.answer).toContain('exact discount base');
+    expect(answer?.answer).not.toContain('total value par apply hota hai');
     expect(answer?.answer).not.toContain('rough pre-GST metal value');
   });
 

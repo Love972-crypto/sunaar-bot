@@ -5,12 +5,19 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { handleChat, publicResponse } from '../services/chatService.js';
 import { auditLog } from '../services/auditService.js';
 import { config } from '../config.js';
+import { getCustomerLanguageProfile } from '../services/languageService.js';
+import { deriveNormalizedLeadIntent, normalizeLeadPhone } from '../services/leadMetadataService.js';
+import { AppError } from '../utils/errors.js';
+import { createPublicSessionToken, verifyPublicSessionToken } from '../security/publicSession.js';
+import { getSunaarLiveGoldRate } from '../services/liveGoldRateService.js';
+import { SHOWROOM_TIMINGS, showroomData } from '../services/publicTemplateBrain.js';
 
 const router = Router();
 
 const chatSchema = z.object({
   message: z.string().min(1).max(2000),
-  sessionId: z.string().min(1).optional()
+  sessionId: z.string().min(1).max(200).optional(),
+  sessionToken: z.string().min(1).max(200).optional()
 });
 
 const leadSchema = z.object({
@@ -30,8 +37,14 @@ router.post(
   '/chat',
   asyncHandler(async (req, res) => {
     const input = chatSchema.parse(req.body);
-    const answer = await handleChat({ message: input.message, mode: 'public', sessionId: input.sessionId });
-    res.json(publicResponse(answer));
+    const sessionId = input.sessionId && verifyPublicSessionToken(input.sessionId, input.sessionToken)
+      ? input.sessionId
+      : undefined;
+    const answer = await handleChat({ message: input.message, mode: 'public', sessionId });
+    res.json({
+      ...publicResponse(answer),
+      sessionToken: createPublicSessionToken(answer.sessionId)
+    });
   })
 );
 
@@ -39,13 +52,50 @@ router.post(
   '/leads',
   asyncHandler(async (req, res) => {
     const input = leadSchema.parse(req.body);
+    if (!input.consent_flag) {
+      throw new AppError(400, 'Please confirm that Sunaar may contact you about this request.', 'LEAD_CONSENT_REQUIRED');
+    }
+    const phone = normalizeLeadPhone(input.phone);
+    if (!phone) {
+      throw new AppError(400, 'Please share a valid 10-digit contact number.', 'INVALID_LEAD_PHONE');
+    }
+    const languageProfile = getCustomerLanguageProfile(
+      [input.message, input.interest_category, input.city].filter(Boolean).join('\n')
+    );
+    const normalizedIntent = deriveNormalizedLeadIntent({
+      message: input.message,
+      interestCategory: input.interest_category,
+      sourcePage: input.source_page,
+      sourceChannel: 'web_widget'
+    });
     const result = await query<{ id: string }>(
-      `INSERT INTO leads(name, phone, city, interest_category, budget_range, preferred_visit_date, preferred_showroom, message, source_page, consent_flag)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-       RETURNING id`,
+      `INSERT INTO leads(
+         name, phone, city, interest_category, budget_range, preferred_visit_date, preferred_showroom,
+         message, source_page, consent_flag, source_channel, language, original_message, normalized_intent, lead_status,
+         external_thread_id, external_message_id, external_sender_id
+        )
+        SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18
+        WHERE NOT EXISTS (
+          SELECT 1
+          FROM leads
+          WHERE phone = $2
+            AND COALESCE(source_channel, 'web_widget') = $11
+            AND COALESCE(normalized_intent, '') = $14
+            AND COALESCE(lead_status, 'new') <> 'closed'
+            AND datetime(created_at) >= datetime('now', '-24 hours')
+            AND lower(trim(name)) = lower(trim($1))
+            AND lower(trim(COALESCE(city, ''))) = lower(trim(COALESCE($3, '')))
+            AND lower(trim(COALESCE(interest_category, ''))) = lower(trim(COALESCE($4, '')))
+            AND lower(trim(COALESCE(budget_range, ''))) = lower(trim(COALESCE($5, '')))
+            AND COALESCE(preferred_visit_date, '') = COALESCE($6, '')
+            AND lower(trim(COALESCE(preferred_showroom, ''))) = lower(trim(COALESCE($7, '')))
+            AND lower(trim(COALESCE(original_message, message, ''))) = lower(trim(COALESCE($13, '')))
+            AND lower(trim(COALESCE(source_page, ''))) = lower(trim(COALESCE($9, '')))
+        )
+        RETURNING id`,
       [
         input.name,
-        input.phone,
+        phone,
         input.city ?? null,
         input.interest_category ?? null,
         input.budget_range ?? null,
@@ -53,11 +103,93 @@ router.post(
         input.preferred_showroom ?? null,
         input.message ?? null,
         input.source_page ?? null,
-        input.consent_flag
+        input.consent_flag,
+        'web_widget',
+        languageProfile.detectedLanguage,
+        input.message ?? null,
+        normalizedIntent,
+        'new',
+        null,
+        null,
+        null
       ]
     );
+    if (!result.rows[0]) {
+      const existing = await query<{ id: string }>(
+        `SELECT id
+         FROM leads
+         WHERE phone = $1
+           AND COALESCE(source_channel, 'web_widget') = $2
+           AND COALESCE(normalized_intent, '') = $3
+           AND COALESCE(lead_status, 'new') <> 'closed'
+           AND datetime(created_at) >= datetime('now', '-24 hours')
+           AND lower(trim(name)) = lower(trim($4))
+           AND lower(trim(COALESCE(city, ''))) = lower(trim(COALESCE($5, '')))
+           AND lower(trim(COALESCE(interest_category, ''))) = lower(trim(COALESCE($6, '')))
+           AND lower(trim(COALESCE(budget_range, ''))) = lower(trim(COALESCE($7, '')))
+           AND COALESCE(preferred_visit_date, '') = COALESCE($8, '')
+           AND lower(trim(COALESCE(preferred_showroom, ''))) = lower(trim(COALESCE($9, '')))
+           AND lower(trim(COALESCE(original_message, message, ''))) = lower(trim(COALESCE($10, '')))
+           AND lower(trim(COALESCE(source_page, ''))) = lower(trim(COALESCE($11, '')))
+         ORDER BY created_at DESC
+         LIMIT 1`,
+        [
+          phone,
+          'web_widget',
+          normalizedIntent,
+          input.name,
+          input.city ?? null,
+          input.interest_category ?? null,
+          input.budget_range ?? null,
+          input.preferred_visit_date ?? null,
+          input.preferred_showroom ?? null,
+          input.message ?? null,
+          input.source_page ?? null
+        ]
+      );
+      if (!existing.rows[0]) throw new Error('Lead dedupe insert returned no lead');
+      res.status(200).json({ id: existing.rows[0].id, duplicate: true });
+      return;
+    }
     await auditLog({ action: 'lead.created', resourceType: 'lead', resourceId: result.rows[0].id });
     res.status(201).json({ id: result.rows[0].id });
+  })
+);
+
+router.get(
+  '/site-context',
+  asyncHandler(async (_req, res) => {
+    const liveRate = await getSunaarLiveGoldRate().catch(() => null);
+    const rateIsPubliclyUsable = Boolean(
+      liveRate &&
+        !liveRate.stale &&
+        !liveRate.valueSanityFail &&
+        typeof liveRate.rate22ktPerGram === 'number' &&
+        Number.isFinite(liveRate.rate22ktPerGram)
+    );
+
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.json({
+      brandName: 'Sunaar The Jeweller',
+      whatsappUrl: config.WHATSAPP_HANDOFF_URL,
+      goldRate:
+        rateIsPubliclyUsable && liveRate?.rate22ktPerGram
+          ? {
+              rate22ktPerGram: liveRate.rate22ktPerGram,
+              rate22ktPer10g: Math.round(liveRate.rate22ktPerGram * 10),
+              displayText: liveRate.text,
+              fetchedAt: liveRate.fetchedAt
+            }
+          : null,
+      showrooms: Object.entries(showroomData).map(([id, showroom]) => ({
+        id,
+        name: showroom.name,
+        city: showroom.cityLabel,
+        address: showroom.address,
+        phone: showroom.phone,
+        timing: SHOWROOM_TIMINGS[id as keyof typeof SHOWROOM_TIMINGS]
+      }))
+    });
   })
 );
 

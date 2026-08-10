@@ -1,10 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { z } from 'zod';
 import { config } from '../config.js';
 import type { RagAnswer } from '../types.js';
 import { resolveProjectPath } from '../utils/paths.js';
 import { currentEmbeddingMetadata, embedText } from './embeddingService.js';
+import { normalizeMultilingualInput } from './languageService.js';
 import { publicSuggestedQuestions } from './publicIntentService.js';
 
 const Language = z.enum(['en', 'hi', 'hinglish']);
@@ -41,10 +43,12 @@ const KbEntrySchema = z.object({
 
 const IndexSchema = z.object({
   version: z.string(),
+  source_hash: z.string().optional(),
   embedding: z.object({
     provider: z.string(),
     model: z.string(),
-    dimensions: z.number()
+    dimensions: z.number(),
+    signature: z.string().optional()
   }),
   records: z.array(
     z.object({
@@ -62,8 +66,10 @@ export type CustomerKbEntry = z.infer<typeof KbEntrySchema>;
 export type CustomerKbIndex = z.infer<typeof IndexSchema>;
 
 const kbPath = resolveProjectPath('data/sunaar_kb.jsonl');
-const indexPath = resolveProjectPath('data/chroma/sunaar_kb_questions.json');
-const embeddingCachePath = resolveProjectPath('data/chroma/sunaar_kb_embedding_cache.json');
+const vectorDataPath = resolveProjectPath(config.CHROMA_PATH);
+const indexPath = path.join(vectorDataPath, 'sunaar_kb_questions.json');
+const embeddingCachePath = path.join(vectorDataPath, 'sunaar_kb_embedding_cache.json');
+const indexBackupSuffix = '.bak';
 const forbiddenCustomerCodes = ['CHK', 'MMK', 'DLK', 'PRA', 'DRG'];
 
 let entriesPromise: Promise<CustomerKbEntry[]> | null = null;
@@ -114,19 +120,21 @@ export async function answerWithCustomerKb(message: string): Promise<RagAnswer |
   if (!index) return null;
 
   const language = detectKbLanguage(message);
-  const queryEmbedding = await embedText(message);
-  const queryTokens = tokenizeSparse(message);
+  const normalizedQuery = normalizeMultilingualInput(message);
+  const queryEmbedding = await embedText(normalizedQuery);
+  const queryTokens = tokenizeSparse(normalizedQuery);
   const alpha = config.KB_HYBRID_ALPHA;
   const candidateRecords = index.records
     .filter((record) => record.embedding.length === queryEmbedding.length)
     .map((record) => {
       const dense = cosineSimilarity(queryEmbedding, record.embedding);
       const sparse = lexicalScore(queryTokens, tokenizeSparse(record.sparseText));
+      const hybrid = alpha * dense + (1 - alpha) * sparse;
       return {
         ...record,
         dense,
         sparse,
-        score: alpha * dense + (1 - alpha) * sparse
+        score: hybrid
       };
     })
     .sort((a, b) => b.score - a.score)
@@ -162,17 +170,55 @@ export async function answerWithCustomerKb(message: string): Promise<RagAnswer |
 }
 
 export async function loadCustomerKbEntries() {
-  entriesPromise ??= readKbEntries();
+  entriesPromise ??= readKbEntries().catch((error) => {
+    entriesPromise = null;
+    throw error;
+  });
   return entriesPromise;
 }
 
 export async function loadCustomerKbIndex() {
-  indexPromise ??= readKbIndex();
-  return indexPromise;
+  indexPromise ??= readKbIndex().catch((error) => {
+    indexPromise = null;
+    throw error;
+  });
+  const index = await indexPromise;
+  if (!index) indexPromise = null;
+  return index;
+}
+
+export async function getCustomerKbIndexHealth() {
+  const entries = await loadCustomerKbEntries();
+  const expectedRecords = entries.reduce(
+    (total, entry) => total + entry.questions.en.length + entry.questions.hi.length + entry.questions.hinglish.length,
+    0
+  );
+  const index = await loadCustomerKbIndex();
+  const embedding = currentEmbeddingMetadata();
+  const compatibleRecords =
+    index?.records.filter(
+      (record) =>
+        record.embedding.length === embedding.embedding_dimensions && record.embedding.every((value) => Number.isFinite(value))
+    ).length ?? 0;
+  const active = index !== null && index.records.length === expectedRecords && compatibleRecords === expectedRecords;
+  return {
+    status: active ? ('active' as const) : ('missing_or_stale' as const),
+    expected_records: expectedRecords,
+    active_records: compatibleRecords,
+    index_version: index?.version ?? null
+  };
+}
+
+export async function ensureCustomerKbIndex() {
+  const health = await getCustomerKbIndexHealth();
+  if (health.status === 'active') return { rebuilt: false, health };
+  await buildCustomerKbIndex();
+  return { rebuilt: true, health: await getCustomerKbIndexHealth() };
 }
 
 export async function buildCustomerKbIndex() {
   const entries = await readKbEntries();
+  const sourceHash = await customerKbSourceHash();
   const embeddingMetadata = currentEmbeddingMetadata();
   const embeddingCache = await readEmbeddingCache();
   const records: CustomerKbIndex['records'] = [];
@@ -198,15 +244,16 @@ export async function buildCustomerKbIndex() {
   await writeEmbeddingCache(embeddingCache);
   const index: CustomerKbIndex = {
     version: new Date().toISOString(),
+    source_hash: sourceHash,
     embedding: {
       provider: embeddingMetadata.embedding_provider,
       model: embeddingMetadata.embedding_model,
-      dimensions: embeddingMetadata.embedding_dimensions
+      dimensions: embeddingMetadata.embedding_dimensions,
+      signature: embeddingMetadata.embedding_signature
     },
     records
   };
-  await fs.mkdir(path.dirname(indexPath), { recursive: true });
-  await fs.writeFile(indexPath, JSON.stringify(index, null, 2));
+  await writeCustomerKbIndex(index);
   indexPromise = Promise.resolve(index);
   return index;
 }
@@ -216,6 +263,7 @@ type EmbeddingCache = {
     provider: string;
     model: string;
     dimensions: number;
+    signature?: string;
   };
   values: Record<string, number[]>;
 };
@@ -236,7 +284,8 @@ async function readEmbeddingCache(): Promise<EmbeddingCache> {
     if (
       parsed.embedding.provider === embedding.embedding_provider &&
       parsed.embedding.model === embedding.embedding_model &&
-      parsed.embedding.dimensions === embedding.embedding_dimensions
+      parsed.embedding.dimensions === embedding.embedding_dimensions &&
+      parsed.embedding.signature === embedding.embedding_signature
     ) {
       return parsed;
     }
@@ -247,7 +296,8 @@ async function readEmbeddingCache(): Promise<EmbeddingCache> {
     embedding: {
       provider: embedding.embedding_provider,
       model: embedding.embedding_model,
-      dimensions: embedding.embedding_dimensions
+      dimensions: embedding.embedding_dimensions,
+      signature: embedding.embedding_signature
     },
     values: {}
   };
@@ -291,21 +341,178 @@ async function readKbEntries() {
 }
 
 async function readKbIndex() {
+  const embeddingMetadata = currentEmbeddingMetadata();
+  const sourceHash = await customerKbSourceHash();
+  const primary = await readIndexCandidate(indexPath);
+  if (primary && isCompatibleIndex(primary.index, sourceHash, embeddingMetadata)) return primary.index;
+
+  for (const backupPath of await listIndexBackups()) {
+    const backup = await readIndexCandidate(backupPath);
+    if (!backup || !isCompatibleIndex(backup.index, sourceHash, embeddingMetadata)) continue;
+
+    // A Windows replacement can be interrupted after moving the previous index
+    // aside. Keep serving that known-good index and repair the canonical path.
+    try {
+      await writeCustomerKbIndexBytes(backup.serialized);
+      await removeFileQuietly(backupPath);
+    } catch {
+      // The backup remains discoverable on the next startup if repair cannot publish.
+    }
+    return backup.index;
+  }
+  return null;
+}
+
+type EmbeddingMetadata = ReturnType<typeof currentEmbeddingMetadata>;
+
+function isCompatibleIndex(index: CustomerKbIndex, sourceHash: string, embeddingMetadata: EmbeddingMetadata) {
+  return (
+    index.source_hash === sourceHash &&
+    index.embedding.provider === embeddingMetadata.embedding_provider &&
+    index.embedding.model === embeddingMetadata.embedding_model &&
+    index.embedding.dimensions === embeddingMetadata.embedding_dimensions &&
+    index.embedding.signature === embeddingMetadata.embedding_signature
+  );
+}
+
+async function readIndexCandidate(candidatePath: string) {
   try {
-    const parsed = IndexSchema.parse(JSON.parse(await fs.readFile(indexPath, 'utf8')));
-    const embeddingMetadata = currentEmbeddingMetadata();
+    const serialized = await fs.readFile(candidatePath, 'utf8');
+    return {
+      index: IndexSchema.parse(JSON.parse(serialized)),
+      serialized
+    };
+  } catch (error) {
     if (
-      parsed.embedding.provider !== embeddingMetadata.embedding_provider ||
-      parsed.embedding.model !== embeddingMetadata.embedding_model ||
-      parsed.embedding.dimensions !== embeddingMetadata.embedding_dimensions
+      (error as NodeJS.ErrnoException).code === 'ENOENT' ||
+      error instanceof SyntaxError ||
+      error instanceof z.ZodError
     ) {
       return null;
     }
-    return parsed;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
     throw error;
   }
+}
+
+async function writeCustomerKbIndex(index: CustomerKbIndex) {
+  await writeCustomerKbIndexBytes(JSON.stringify(index, null, 2));
+}
+
+async function writeCustomerKbIndexBytes(serialized: string) {
+  const directory = path.dirname(indexPath);
+  const temporaryPath = `${indexPath}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  let handle: Awaited<ReturnType<typeof fs.open>> | null = null;
+  await fs.mkdir(directory, { recursive: true });
+  try {
+    handle = await fs.open(temporaryPath, 'wx', 0o600);
+    await handle.writeFile(serialized, 'utf8');
+    await handle.sync();
+    await handle.close();
+    handle = null;
+
+    await replaceIndexFile(temporaryPath);
+    await syncDirectoryBestEffort(directory);
+  } finally {
+    if (handle) await handle.close().catch(() => undefined);
+    await removeFileQuietly(temporaryPath);
+  }
+}
+
+async function replaceIndexFile(temporaryPath: string) {
+  try {
+    await fs.rename(temporaryPath, indexPath);
+    return;
+  } catch (error) {
+    if (!isWindowsReplacementError(error)) throw error;
+  }
+
+  const backupPath = `${indexPath}.${process.pid}.${crypto.randomUUID()}${indexBackupSuffix}`;
+  let backupCreated = false;
+  try {
+    try {
+      await fs.rename(indexPath, backupPath);
+      backupCreated = true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+
+    await fs.rename(temporaryPath, indexPath);
+  } catch (publishError) {
+    if (backupCreated) {
+      try {
+        await fs.rename(backupPath, indexPath);
+        backupCreated = false;
+      } catch (restoreError) {
+        throw new AggregateError(
+          [publishError, restoreError],
+          `Customer KB index publication failed; previous index remains at ${backupPath}`
+        );
+      }
+    }
+    throw publishError;
+  }
+
+  if (backupCreated) await removeFileQuietly(backupPath);
+}
+
+function isWindowsReplacementError(error: unknown) {
+  const code = (error as NodeJS.ErrnoException).code;
+  return code === 'EACCES' || code === 'EEXIST' || code === 'ENOTEMPTY' || code === 'EPERM';
+}
+
+async function listIndexBackups() {
+  const directory = path.dirname(indexPath);
+  const prefix = `${path.basename(indexPath)}.`;
+  let names: string[];
+  try {
+    names = await fs.readdir(directory);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw error;
+  }
+
+  const candidates = names
+    .filter((name) => name.startsWith(prefix) && name.endsWith(indexBackupSuffix))
+    .map((name) => path.join(directory, name));
+  const timestamps = await Promise.all(
+    candidates.map(async (candidatePath) => {
+      try {
+        return { candidatePath, modifiedAt: (await fs.stat(candidatePath)).mtimeMs };
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw error;
+      }
+    })
+  );
+  return timestamps
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+    .sort((a, b) => b.modifiedAt - a.modifiedAt)
+    .map((item) => item.candidatePath);
+}
+
+async function syncDirectoryBestEffort(directory: string) {
+  let handle: Awaited<ReturnType<typeof fs.open>> | null = null;
+  try {
+    handle = await fs.open(directory, 'r');
+    await handle.sync();
+  } catch {
+    // Directory fsync is unsupported on Windows and on some filesystems.
+  } finally {
+    if (handle) await handle.close().catch(() => undefined);
+  }
+}
+
+async function removeFileQuietly(filePath: string) {
+  try {
+    await fs.rm(filePath, { force: true });
+  } catch {
+    // Never hide the publication result with best-effort temp/backup cleanup.
+  }
+}
+
+async function customerKbSourceHash() {
+  const source = await fs.readFile(kbPath);
+  return crypto.createHash('sha256').update(source).digest('hex');
 }
 
 function validateCustomerKbEntry(entry: CustomerKbEntry, lineNumber: number) {

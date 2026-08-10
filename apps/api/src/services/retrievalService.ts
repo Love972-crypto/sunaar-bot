@@ -37,9 +37,10 @@ export async function retrieveChunks(input: {
     }
   }
 
-  const chunks = await chunksByIds([
-    ...new Set([...topicRows.map((row) => row.chunkId), ...keywordRows.map((row) => row.chunkId), ...vectorRows.map((row) => row.chunkId)])
-  ]);
+  const chunks = await chunksByIds(
+    [...new Set([...topicRows.map((row) => row.chunkId), ...keywordRows.map((row) => row.chunkId), ...vectorRows.map((row) => row.chunkId)])],
+    accessLevels
+  );
   const scoreById = new Map<string, number>();
   for (const row of vectorRows) scoreById.set(row.chunkId, Math.max(scoreById.get(row.chunkId) ?? 0, row.score));
   for (const row of keywordRows) scoreById.set(row.chunkId, Math.max(scoreById.get(row.chunkId) ?? 0, row.score));
@@ -58,9 +59,9 @@ async function showroomLocationChunks(accessLevels: string[], queryText: string)
         dc.document_id,
         dc.content,
         dc.source_file_name,
-        dc.document_category,
-        dc.business_area,
-        dc.access_level,
+        d.document_category,
+        d.business_area,
+        d.access_level,
         dc.page_number,
         dc.row_number,
         1 AS score
@@ -68,7 +69,7 @@ async function showroomLocationChunks(accessLevels: string[], queryText: string)
       JOIN documents d ON d.id = dc.document_id
       WHERE dc.is_active = 1
         AND d.is_active = 1
-        AND dc.access_level IN (${placeholders})
+        AND d.access_level IN (${placeholders})
         AND lower(dc.content) LIKE '%showroom%'
         AND lower(dc.content) LIKE '%address:%'
       ORDER BY dc.chunk_index ASC
@@ -105,9 +106,9 @@ async function keywordSearch(
       JOIN documents d ON d.id = dc.document_id
       WHERE dc.is_active = 1
         AND d.is_active = 1
-        AND dc.access_level IN (${placeholders})
-        ${filters?.documentCategory ? `AND dc.document_category = $${accessLevels.length + 1}` : ''}
-        ${filters?.businessArea ? `AND dc.business_area = $${accessLevels.length + (filters?.documentCategory ? 2 : 1)}` : ''}
+        AND d.access_level IN (${placeholders})
+        ${filters?.documentCategory ? `AND d.document_category = $${accessLevels.length + 1}` : ''}
+        ${filters?.businessArea ? `AND d.business_area = $${accessLevels.length + (filters?.documentCategory ? 2 : 1)}` : ''}
     `,
     [
       ...accessLevels,
@@ -146,9 +147,9 @@ async function topicSearch(
       JOIN documents d ON d.id = dc.document_id
       WHERE dc.is_active = 1
         AND d.is_active = 1
-        AND dc.access_level IN (${placeholders})
-        ${filters?.documentCategory ? `AND dc.document_category = $${accessLevels.length + 1}` : ''}
-        ${filters?.businessArea ? `AND dc.business_area = $${accessLevels.length + (filters?.documentCategory ? 2 : 1)}` : ''}
+        AND d.access_level IN (${placeholders})
+        ${filters?.documentCategory ? `AND d.document_category = $${accessLevels.length + 1}` : ''}
+        ${filters?.businessArea ? `AND d.business_area = $${accessLevels.length + (filters?.documentCategory ? 2 : 1)}` : ''}
     `,
     [
       ...accessLevels,
@@ -166,9 +167,10 @@ async function topicSearch(
     .slice(0, config.VECTOR_TOP_K);
 }
 
-async function chunksByIds(ids: string[]) {
+async function chunksByIds(ids: string[], accessLevels: string[]) {
   if (!ids.length) return [];
   const placeholders = ids.map((_, index) => `$${index + 1}`).join(',');
+  const accessPlaceholders = accessLevels.map((_, index) => `$${ids.length + index + 1}`).join(',');
   const result = await query(
     `
       SELECT
@@ -176,9 +178,9 @@ async function chunksByIds(ids: string[]) {
         dc.document_id,
         dc.content,
         dc.source_file_name,
-        dc.document_category,
-        dc.business_area,
-        dc.access_level,
+        d.document_category,
+        d.business_area,
+        d.access_level,
         dc.page_number,
         dc.row_number
       FROM document_chunks dc
@@ -186,8 +188,9 @@ async function chunksByIds(ids: string[]) {
       WHERE dc.id IN (${placeholders})
         AND dc.is_active = 1
         AND d.is_active = 1
+        AND d.access_level IN (${accessPlaceholders})
     `,
-    ids
+    [...ids, ...accessLevels]
   );
   return mapRows(result.rows);
 }
@@ -202,9 +205,9 @@ async function keywordFallback(queryText: string, accessLevels: string[]) {
         dc.document_id,
         dc.content,
         dc.source_file_name,
-        dc.document_category,
-        dc.business_area,
-        dc.access_level,
+        d.document_category,
+        d.business_area,
+        d.access_level,
         dc.page_number,
         dc.row_number,
         0.35 AS score
@@ -213,7 +216,7 @@ async function keywordFallback(queryText: string, accessLevels: string[]) {
       WHERE lower(dc.content) LIKE $1
         AND dc.is_active = 1
         AND d.is_active = 1
-        AND dc.access_level IN (${placeholders})
+        AND d.access_level IN (${placeholders})
       ORDER BY score DESC
       LIMIT ${config.VECTOR_TOP_K}
     `,

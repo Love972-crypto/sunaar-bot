@@ -43,5 +43,11 @@ Internal routes require `Authorization: Bearer <token>`.
 
 Body:
 ```json
-{ "email": "admin@sunaar.local", "password": "ChangeMe123!" }
+{ "email": "admin@sunaar.local", "password": "<configured-admin-password>" }
 ```
+
+On success the API sets the `sunaar_session` HttpOnly cookie and returns the user profile. Browser clients send the cookie with `credentials: include`; the reusable JWT is not returned in JSON.
+
+- `GET /api/auth/session`: returns the current authenticated user.
+- `POST /api/auth/logout`: clears the session cookie.
+- Trusted non-browser automation may still send `Authorization: Bearer <token>`.

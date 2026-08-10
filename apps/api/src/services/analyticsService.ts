@@ -46,7 +46,7 @@ const templates: Record<string, AnalyticsTemplate> = {
              ROUND(SUM(COALESCE(quantity, 0)), 2) AS quantity,
              COUNT(*) AS rows
       FROM sales_records
-      WHERE sale_date IS NULL OR (date(sale_date) >= date($1) AND date(sale_date) <= date($2))
+      WHERE date(sale_date) >= date($1) AND date(sale_date) <= date($2)
       GROUP BY showroom
       ORDER BY sales_amount DESC
       LIMIT 50
@@ -62,7 +62,7 @@ const templates: Record<string, AnalyticsTemplate> = {
              ROUND(SUM(COALESCE(quantity, 0)), 2) AS quantity,
              COUNT(*) AS rows
       FROM sales_records
-      WHERE sale_date IS NULL OR (date(sale_date) >= date($1) AND date(sale_date) <= date($2))
+      WHERE date(sale_date) >= date($1) AND date(sale_date) <= date($2)
       GROUP BY category
       ORDER BY sales_amount DESC
       LIMIT 50
@@ -79,7 +79,7 @@ const templates: Record<string, AnalyticsTemplate> = {
              COUNT(*) AS rows
       FROM sales_records
       WHERE (category LIKE '%diamond%' OR product_type LIKE '%diamond%' OR metal LIKE '%diamond%')
-        AND (sale_date IS NULL OR (date(sale_date) >= date($1) AND date(sale_date) <= date($2)))
+        AND date(sale_date) >= date($1) AND date(sale_date) <= date($2)
       GROUP BY month
       ORDER BY month
       LIMIT 120
@@ -92,14 +92,16 @@ const templates: Record<string, AnalyticsTemplate> = {
     sql: `
       SELECT stock_item_id, showroom, category, vendor, age_days, cost, mrp, status, last_movement_date
       FROM stock_records
+      WHERE date(COALESCE(last_movement_date, purchase_date)) >= date($1)
+        AND date(COALESCE(last_movement_date, purchase_date)) <= date($2)
       ORDER BY COALESCE(age_days, 0) DESC, COALESCE(mrp, cost, 0) DESC
       LIMIT 50
     `
   },
   kitty_conversion: {
-    description: 'Kitty plan conversion and purchase value summary.',
+    description: 'Savings scheme conversion and purchase value summary.',
     parameters: ['fromDate', 'toDate'],
-    source: 'kitty_records table',
+    source: 'Savings scheme records',
     sql: `
       SELECT COALESCE(plan_name, 'Unknown') AS plan_name,
              COUNT(*) AS customers,
@@ -107,6 +109,7 @@ const templates: Record<string, AnalyticsTemplate> = {
              ROUND(100.0 * SUM(CASE WHEN converted_to_purchase = 1 THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS conversion_rate,
              ROUND(SUM(COALESCE(purchase_amount, 0)), 2) AS purchase_amount
       FROM kitty_records
+      WHERE date(start_date) >= date($1) AND date(start_date) <= date($2)
       GROUP BY plan_name
       ORDER BY converted_customers DESC
       LIMIT 50
@@ -123,6 +126,7 @@ const templates: Record<string, AnalyticsTemplate> = {
              first_purchase_date,
              last_purchase_date
       FROM customer_records
+      WHERE date(last_purchase_date) >= date($1) AND date(last_purchase_date) <= date($2)
       ORDER BY COALESCE(total_purchase_amount, 0) DESC
       LIMIT 50
     `
@@ -160,7 +164,9 @@ export async function runAnalyticsTemplate(input: {
   const fromDate = String(input.parameters.fromDate ?? '1970-01-01');
   const toDate = String(input.parameters.toDate ?? new Date().toISOString().slice(0, 10));
   const started = Date.now();
-  const result = await query(template.sql, [fromDate, toDate]);
+  const placeholderIndices = [...template.sql.matchAll(/\$(\d+)/g)].map((match) => Number(match[1]));
+  const paramCount = placeholderIndices.length ? Math.max(...placeholderIndices) : 0;
+  const result = await query(template.sql, [fromDate, toDate].slice(0, paramCount));
   const durationMs = Date.now() - started;
 
   await query(

@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { closeDb, withTransaction } from '../db.js';
 import type { RagAnswer } from '../types.js';
 import { answerWithExactCustomerKb, answerWithCustomerKb } from '../services/customerKbService.js';
 import { publicFrontDoorAnswer } from '../services/publicIntentService.js';
@@ -20,7 +21,13 @@ type StressRow = {
   sources: string;
 };
 
+type PreparedStressCase = ReturnType<typeof expandCasesPerCategory>[number] & {
+  originalQuestion: string;
+  mutationApplied: boolean;
+};
+
 const outDir = path.resolve(process.cwd(), 'output', 'self-stress');
+const rollbackQaFixture = Symbol('rollback-fast-stress-qa-fixture');
 
 const typoReplacementGroups: Array<Array<[RegExp, string]>> = [
   [
@@ -219,6 +226,17 @@ async function main() {
     };
   });
 
+  const summary = await withQaGoldRateFixture(() => runFastStress(round, perCategory, limit, typoMutated, cases));
+  console.log(JSON.stringify(summary, null, 2));
+}
+
+async function runFastStress(
+  round: string,
+  perCategory: number,
+  limit: number,
+  typoMutated: boolean,
+  cases: PreparedStressCase[]
+) {
   await fs.mkdir(outDir, { recursive: true });
   await fs.writeFile(path.join(outDir, `sunaar-self-stress-${round}-questions.txt`), cases.map((test) => test.question).join('\n'), 'utf8');
 
@@ -310,7 +328,7 @@ async function main() {
     await jsonHandle.close();
   }
 
-  const summary = {
+  const completedSummary = {
     round,
     perCategory,
     limit,
@@ -326,11 +344,64 @@ async function main() {
     topFailures
   };
 
-  await fs.writeFile(path.join(outDir, `sunaar-self-stress-${round}-summary.json`), JSON.stringify(summary, null, 2), 'utf8');
-  console.log(JSON.stringify(summary, null, 2));
+  await fs.writeFile(
+    path.join(outDir, `sunaar-self-stress-${round}-summary.json`),
+    JSON.stringify(completedSummary, null, 2),
+    'utf8'
+  );
+  return completedSummary;
 }
 
-main().catch((error) => {
+async function withQaGoldRateFixture<T>(work: () => Promise<T>): Promise<T> {
+  let completed = false;
+  let result!: T;
+  try {
+    await withTransaction(async ({ query }) => {
+      const fetchedAt = new Date().toISOString();
+      await query(
+        `INSERT INTO bot_settings(key, value, updated_at)
+         VALUES ($1, $2, datetime('now'))
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`,
+        [
+          'live_gold_rate_cache',
+          JSON.stringify({
+            text: "Today's Gold Rate: Rs.123,450/- (10g) 22kt",
+            sourceUrl: 'https://sunaarbystj.com/',
+            fetchedAt,
+            rate22ktPerGram: 12_345
+          })
+        ]
+      );
+      await query(
+        `INSERT INTO bot_settings(key, value, updated_at)
+         VALUES ($1, $2, datetime('now'))
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`,
+        [
+          'live_gold_rate_sanity',
+          JSON.stringify({
+            status: 'accepted',
+            valueSanityFail: false,
+            rate22ktPerGram: 12_345,
+            updatedAt: fetchedAt
+          })
+        ]
+      );
+      result = await work();
+      completed = true;
+      throw rollbackQaFixture;
+    });
+  } catch (error) {
+    if (error !== rollbackQaFixture) throw error;
+  }
+  if (!completed) throw new Error('Fast stress QA fixture transaction ended before the run completed.');
+  return result;
+}
+
+try {
+  await main();
+} catch (error) {
   console.error(error);
   process.exitCode = 1;
-});
+} finally {
+  await closeDb();
+}

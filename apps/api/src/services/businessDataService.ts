@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { parse as parseCsv } from 'csv-parse/sync';
-import xlsx from 'xlsx';
+import xlsx from '../utils/xlsx.js';
 import fs from 'node:fs/promises';
 import { query, withTransaction } from '../db.js';
 import type { AuthUser } from '../types.js';
@@ -165,8 +165,16 @@ function asDate(value: unknown) {
     const parsed = xlsx.SSF.parse_date_code(value);
     if (parsed) return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`;
   }
-  const date = new Date(String(value));
-  return Number.isNaN(date.getTime()) ? String(value) : date.toISOString().slice(0, 10);
+  const text = String(value).trim();
+  const dayFirst = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (dayFirst) {
+    const [, day, month, year] = dayFirst;
+    if (Number(month) <= 12 && Number(day) <= 31) return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  }
+  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
 }
 
 function asBooleanNumber(value: unknown) {

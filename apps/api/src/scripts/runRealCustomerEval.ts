@@ -1,8 +1,10 @@
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import path from 'node:path';
-import { closeDb } from '../db.js';
-import { handleChat } from '../services/chatService.js';
 import { resolveProjectPath } from '../utils/paths.js';
+
+process.env.NODE_ENV = 'test';
+process.env.SQLITE_DB_PATH = 'output/real-customer-testing/real-customer-test.sqlite';
 
 type EvalCase = {
   id: string;
@@ -22,6 +24,7 @@ type EvalRow = EvalCase & {
 
 const evalPath = resolveProjectPath('data/real_customer_eval_set.jsonl');
 const outDir = resolveProjectPath('output');
+const dbPath = resolveProjectPath(process.env.SQLITE_DB_PATH);
 const allowedPublicNumbers = new Set([
   '7028970289',
   '8968827022',
@@ -169,7 +172,66 @@ function grade(item: EvalCase, answer: string, flags: Record<string, unknown>) {
   return reasons;
 }
 
+async function resetEvalDb() {
+  await fs.mkdir(path.dirname(dbPath), { recursive: true });
+  for (const suffix of ['', '-wal', '-shm']) {
+    const filePath = `${dbPath}${suffix}`;
+    if (fsSync.existsSync(filePath)) await fs.unlink(filePath);
+  }
+}
+
+async function applyMigrations(sqlite: { exec(sql: string): unknown }, query: typeof import('../db.js').query) {
+  const migrationsDir = resolveProjectPath('apps/api/migrations');
+  await query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      filename TEXT PRIMARY KEY,
+      applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `);
+  const files = (await fs.readdir(migrationsDir)).filter((file) => file.endsWith('.sql')).sort();
+  for (const file of files) {
+    const applied = await query('SELECT 1 AS ok FROM schema_migrations WHERE filename = $1', [file]);
+    if (applied.rowCount) continue;
+    const sql = await fs.readFile(path.join(migrationsDir, file), 'utf8');
+    sqlite.exec('BEGIN');
+    try {
+      sqlite.exec(sql);
+      await query('INSERT INTO schema_migrations(filename) VALUES ($1)', [file]);
+      sqlite.exec('COMMIT');
+    } catch (error) {
+      sqlite.exec('ROLLBACK');
+      throw error;
+    }
+  }
+}
+
+async function seedEvalFixtures(query: typeof import('../db.js').query) {
+  const rate = {
+    text: "Today's Gold Rate: Rs.97,400/- (10g) 22kt",
+    sourceUrl: 'qa://offline-fixture/real-customer-gold-rate',
+    fetchedAt: new Date().toISOString(),
+    rate22ktPerGram: 9740
+  };
+  await query(
+    `INSERT INTO bot_settings(key, value, updated_at)
+     VALUES ($1, $2, datetime('now'))
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`,
+    ['live_gold_rate_cache', JSON.stringify(rate)]
+  );
+  await query(
+    `INSERT INTO bot_settings(key, value, updated_at)
+     VALUES ($1, $2, datetime('now'))
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`,
+    ['live_gold_rate_sanity', JSON.stringify({ status: 'accepted', valueSanityFail: false, rate22ktPerGram: rate.rate22ktPerGram, updatedAt: rate.fetchedAt })]
+  );
+}
+
 async function main() {
+  await resetEvalDb();
+  const db = await import('../db.js');
+  await applyMigrations(db.sqlite, db.query);
+  await seedEvalFixtures(db.query);
+  const { handleChat } = await import('../services/chatService.js');
   const cases = parseJsonl(await fs.readFile(evalPath, 'utf8'));
   const rows: EvalRow[] = [];
   for (const [index, item] of cases.entries()) {
@@ -227,6 +289,7 @@ main()
     process.exitCode = 1;
   })
   .finally(async () => {
-    await closeDb();
+    const db = await import('../db.js');
+    await db.closeDb();
     process.exit(process.exitCode ?? 0);
   });

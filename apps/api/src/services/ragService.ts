@@ -1,7 +1,7 @@
 import { config } from '../config.js';
 import { query } from '../db.js';
 import type { AuthUser, RagAnswer, RetrievedChunk } from '../types.js';
-import { generateChatCompletion } from './llmService.js';
+import { generateChatCompletion, generateDeterministicChatCompletion } from './llmService.js';
 import { publicLowConfidenceAnswer, publicSuggestedQuestions } from './publicIntentService.js';
 import { retrieveChunks } from './retrievalService.js';
 
@@ -24,7 +24,7 @@ export async function answerWithRag(input: {
     row_number: chunk.rowNumber
   }));
 
-  if (chunks.length === 0 || confidence < config.RAG_MIN_CONFIDENCE) {
+  if (chunks.length === 0 || !Number.isFinite(confidence) || confidence < config.RAG_MIN_CONFIDENCE) {
     return formatAnswer(input.mode, input.mode === 'public' ? publicLowConfidenceAnswer(input.message) : missingDataAnswer, [], confidence, [
       'No sufficiently relevant verified knowledge chunks were retrieved.'
     ]);
@@ -32,7 +32,7 @@ export async function answerWithRag(input: {
 
   const systemPrompt = await getSystemPrompt();
   const context = buildContext(chunks);
-  const raw = await generateChatCompletion([
+  const messages = [
     { role: 'system', content: systemPrompt },
     {
       role: 'system',
@@ -41,7 +41,11 @@ export async function answerWithRag(input: {
 ${context}`
     },
     { role: 'user', content: input.message }
-  ]);
+  ] as const;
+  const raw =
+    config.RAG_ANSWER_MODE === 'llm'
+      ? await generateChatCompletion([...messages])
+      : generateDeterministicChatCompletion([...messages]);
 
   const safeAnswer = raw.includes('Based on the verified') || raw.includes(missingDataAnswer) ? raw : raw.trim();
   return formatAnswer(input.mode, safeAnswer || missingDataAnswer, citations, confidence, []);
@@ -60,7 +64,8 @@ export function calculateConfidence(queryText: string, chunks: RetrievedChunk[])
   else if (lexical >= 0.3) cap = 0.62;
   else cap = 0.18;
 
-  return Math.max(0, Math.min(cap, Number(Math.min(top, 0.99).toFixed(3))));
+  const value = Math.max(0, Math.min(cap, Number(Math.min(top, 0.99).toFixed(3))));
+  return Number.isFinite(value) ? value : 0;
 }
 
 function buildContext(chunks: RetrievedChunk[]) {
@@ -75,9 +80,15 @@ ${chunk.content}`
 
 async function getSystemPrompt() {
   const result = await query<{ value: string | { text: string } }>('SELECT value FROM bot_settings WHERE key = $1', ['system_prompt']);
-  const value = result.rows[0]?.value;
-  if (!value) return 'You are Sunaar Bot. Use verified company context only.';
-  return (typeof value === 'string' ? JSON.parse(value) : value).text ?? 'You are Sunaar Bot. Use verified company context only.';
+  const raw = result.rows[0]?.value;
+  const fallback = 'You are Sunaar Bot. Use verified company context only.';
+  if (!raw) return fallback;
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    return parsed?.text ?? fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 function formatAnswer(

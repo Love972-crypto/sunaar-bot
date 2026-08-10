@@ -53,6 +53,11 @@ export interface RagAnswer {
   escalation_required?: boolean;
   needs_city_or_pincode?: boolean;
   frustration_detected?: boolean;
+  customer_language?: string;
+  response_language?: string;
+  language_confidence?: number;
+  language_fallback_reason?: string | null;
+  resolved_intent?: string;
   background_activity?: BackgroundActivity;
 }
 

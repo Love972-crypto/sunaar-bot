@@ -1,38 +1,20 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
 import {
-  Activity,
-  BadgePercent,
-  CheckCircle2,
-  Circle,
+  ArrowRight,
+  ChevronDown,
   Gem,
-  GitBranch,
-  MapPin,
+  Headphones,
   MessageCircle,
   PhoneCall,
+  RotateCcw,
   Send,
   ShieldCheck,
-  Sparkles,
-  Store,
-  Timer,
   X
 } from 'lucide-react';
 import { api } from '../api';
+import { useChatDock } from '../site/ChatDockContext';
 
-type Message = { role: 'user' | 'assistant'; content: string };
-type BackgroundActivityStep = {
-  id: string;
-  label: string;
-  status: 'completed' | 'active' | 'skipped';
-  detail?: string;
-};
-type BackgroundActivity = {
-  mode: 'public' | 'internal';
-  route: string;
-  answer_source: string;
-  confidence: number;
-  elapsed_ms: number;
-  steps: BackgroundActivityStep[];
-};
+type Message = { role: 'user' | 'assistant'; content: string; responseLanguage?: string };
 type BotSettings = {
   brandName?: string;
   quickQuestions?: string[];
@@ -40,31 +22,75 @@ type BotSettings = {
 };
 
 const fallbackQuickQuestions = [
-  '0% making charges kis par hai?',
-  'Chandigarh showroom details',
   'Aaj ka gold rate kya hai?',
-  'Daily wear jewellery hai?',
-  'Book a showroom visit'
+  'Nearest Sunaar showroom batao',
+  'Purana sona exchange ka process',
+  'Diamond jewellery offer kya hai?',
+  'Showroom visit book karni hai'
+];
+
+export function messageDirection(responseLanguage: string | undefined, content: string): 'ltr' | 'rtl' {
+  if (responseLanguage === 'ur' || /[\u0600-\u06FF]/.test(content)) return 'rtl';
+  return 'ltr';
+}
+
+export const publicConnectionError =
+  'Connection issue aa gaya. Please thodi der baad dobara try karein ya call/WhatsApp par Sunaar team se contact karein.';
+
+type CallbackLead = {
+  name: string;
+  phone: string;
+  city: string;
+  interest_category: string;
+  consent_flag: boolean;
+};
+
+export function canSubmitCallbackLead(lead: Pick<CallbackLead, 'name' | 'phone' | 'consent_flag'>) {
+  return Boolean(lead.name.trim() && lead.phone.trim() && lead.consent_flag);
+}
+
+export function publicChatRequestBody(message: string, sessionId?: string, sessionToken?: string) {
+  return {
+    message,
+    ...(sessionId && sessionToken ? { sessionId, sessionToken } : {})
+  };
+}
+
+const emptyCallbackLead = (): CallbackLead => ({
+  name: '',
+  phone: '',
+  city: '',
+  interest_category: '',
+  consent_flag: false
+});
+
+export const initialPublicConversation = (): Message[] => [
+  {
+    role: 'assistant',
+    content:
+      'Namaste! Main Sunaar ka verified jewellery assistant hoon. Gold rate, jewellery, exchange ya nearest showroom ke baare mein poochiye.'
+  }
 ];
 
 export function PublicWidget() {
-  const [open, setOpen] = useState(true);
+  const { open, openChat, closeChat, draftRequest } = useChatDock();
+  const [leadOpen, setLeadOpen] = useState(false);
   const [settings, setSettings] = useState<BotSettings>({});
   const [message, setMessage] = useState('');
   const [sessionId, setSessionId] = useState<string>();
+  const [sessionToken, setSessionToken] = useState<string>();
   const [quickQuestions, setQuickQuestions] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
-  const [activity, setActivity] = useState<BackgroundActivity | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [leadSubmitting, setLeadSubmitting] = useState(false);
+  const [leadError, setLeadError] = useState('');
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const [messages, setMessages] = useState<Message[]>([
-    { role: 'assistant', content: 'Namaste. How can I help you with jewellery today?' }
-  ]);
-  const [lead, setLead] = useState({ name: '', phone: '', city: '', interest_category: '', consent_flag: true });
-  const brandName = settings.brandName ?? 'Sunaar The Jeweller';
+  const [messages, setMessages] = useState<Message[]>(initialPublicConversation);
+  const [lead, setLead] = useState<CallbackLead>(emptyCallbackLead);
   const visibleQuickQuestions = (quickQuestions.length ? quickQuestions : fallbackQuickQuestions).slice(0, 5);
   const whatsappUrl = settings.whatsappUrl ?? 'https://wa.me/917028970289';
-  const showroomAreas = ['Chandigarh', 'Panchkula side', 'Lajpat Nagar', 'Rajouri Garden', 'Pitampura'];
 
   useEffect(() => {
     api<BotSettings>('/api/public/bot-settings')
@@ -76,26 +102,30 @@ export function PublicWidget() {
   }, []);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    if (!draftRequest.id || !draftRequest.value) return;
+    setMessage(draftRequest.value);
+  }, [draftRequest]);
+
+  useEffect(() => {
+    if (!open) return;
+    document.body.classList.add('chat-dock-open');
+    const focusFrame = window.requestAnimationFrame(() => inputRef.current?.focus());
+    return () => {
+      document.body.classList.remove('chat-dock-open');
+      window.cancelAnimationFrame(focusFrame);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    messagesEndRef.current?.scrollIntoView({ block: 'end', behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   }, [messages]);
 
-  async function send(event?: FormEvent) {
-    event?.preventDefault();
-    if (!message.trim() || sending) return;
-    const userMessage = message;
+  async function sendMessage(rawMessage: string) {
+    const userMessage = rawMessage.trim();
+    if (!userMessage || sending) return;
     setMessage('');
     setSending(true);
-    setActivity({
-      mode: 'public',
-      route: 'processing',
-      answer_source: 'Sunaar Bot Brain',
-      confidence: 0,
-      elapsed_ms: 0,
-      steps: [
-        { id: 'capture', label: 'Question captured', status: 'completed', detail: userMessage.slice(0, 140) },
-        { id: 'api', label: 'Running public bot pipeline', status: 'active', detail: 'Intent, KB, template, and RAG routes are being checked.' }
-      ]
-    });
     setMessages((items) => [
       ...items,
       { role: 'user', content: userMessage },
@@ -104,29 +134,21 @@ export function PublicWidget() {
     try {
       const response = await api<any>('/api/public/chat', {
         method: 'POST',
-        body: JSON.stringify({ message: userMessage, sessionId })
+        body: JSON.stringify(publicChatRequestBody(userMessage, sessionId, sessionToken))
       });
       setSessionId(response.sessionId);
+      setSessionToken(typeof response.sessionToken === 'string' ? response.sessionToken : undefined);
       if (response.suggested_questions?.length) setQuickQuestions(response.suggested_questions);
-      setActivity(response.background_activity ?? null);
-      setMessages((items) => [...items.slice(0, -1), { role: 'assistant', content: response.answer }]);
+      setMessages((items) => [
+        ...items.slice(0, -1),
+        { role: 'assistant', content: response.answer, responseLanguage: response.response_language }
+      ]);
     } catch {
-      setActivity({
-        mode: 'public',
-        route: 'connection_error',
-        answer_source: 'API connection',
-        confidence: 0,
-        elapsed_ms: 0,
-        steps: [
-          { id: 'capture', label: 'Question captured', status: 'completed', detail: userMessage.slice(0, 140) },
-          { id: 'api', label: 'API server did not respond', status: 'active', detail: 'Check http://127.0.0.1:4000/health.' }
-        ]
-      });
       setMessages((items) => [
         ...items.slice(0, -1),
         {
           role: 'assistant',
-          content: 'Connection issue aa gaya. Please API server http://127.0.0.1:4000 par running hai ya nahi check karein.'
+          content: publicConnectionError
         }
       ]);
     } finally {
@@ -134,226 +156,307 @@ export function PublicWidget() {
     }
   }
 
+  function send(event: FormEvent) {
+    event.preventDefault();
+    void sendMessage(message);
+  }
+
   async function submitLead(event: FormEvent) {
     event.preventDefault();
-    await api('/api/public/leads', { method: 'POST', body: JSON.stringify(lead) });
-    setLead({ name: '', phone: '', city: '', interest_category: '', consent_flag: true });
-    setMessages((items) => [...items, { role: 'assistant', content: 'Thank you. Your details have been shared with the Sunaar team.' }]);
+    if (!canSubmitCallbackLead(lead) || leadSubmitting) return;
+    setLeadSubmitting(true);
+    setLeadError('');
+    try {
+      const result = await api<{ duplicate?: boolean }>('/api/public/leads', {
+        method: 'POST',
+        body: JSON.stringify({ ...lead, message: lead.interest_category, source_page: window.location.pathname })
+      });
+      setLead(emptyCallbackLead());
+      setLeadOpen(false);
+      setMessages((items) => [
+        ...items,
+        {
+          role: 'assistant',
+          content: result.duplicate
+            ? 'Aapki same request pehle se Sunaar team ke paas hai. Team aapse contact karegi.'
+            : 'Thank you. Aapki details Sunaar team ke saath securely share ho gayi hain.'
+        }
+      ]);
+    } catch (error) {
+      setLeadError(error instanceof Error ? error.message : 'Details share nahi ho paayi. Please dobara try karein.');
+    } finally {
+      setLeadSubmitting(false);
+    }
   }
 
-  if (!open) {
-    return (
-      <button className="chat-launcher" onClick={() => setOpen(true)} aria-label="Open chat">
-        <MessageCircle />
+  function closeAndReturnFocus() {
+    closeChat();
+    window.requestAnimationFrame(() => launcherRef.current?.focus());
+  }
+
+  function startNewConversation() {
+    if (sending) return;
+    setSessionId(undefined);
+    setSessionToken(undefined);
+    setMessage('');
+    setMessages(initialPublicConversation());
+    setLead(emptyCallbackLead());
+    setLeadError('');
+    setLeadOpen(false);
+    setQuickQuestions(settings.quickQuestions ?? []);
+    window.requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  function trapDialogKeyboard(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeAndReturnFocus();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((element) => !element.hasAttribute('hidden'));
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  return (
+    <>
+      <button
+        ref={launcherRef}
+        className={`chat-launcher ${open ? 'is-hidden' : ''}`}
+        type="button"
+        onClick={() => openChat()}
+        aria-label="Open Sunaar chat"
+        aria-expanded={open}
+        aria-controls="sunaar-chat-dock"
+      >
+        <MessageCircle size={21} />
+        <span>Ask Sunaar</span>
+        <i aria-hidden="true" />
       </button>
-    );
-  }
 
-  return (
-    <section className="public-stage">
-      <aside className="context-panel" aria-label="Sunaar overview">
-        <div className="showcase-card">
-          <img src="/sunaar-hero.png" alt="Sunaar The Jeweller showroom and 0 percent making charges promise" />
-          <div className="showcase-overlay">
-            <span>Wholesale price jeweller</span>
-            <strong>{brandName}</strong>
-            <p>Gold, diamond, bridal collections and showroom support.</p>
-          </div>
-        </div>
-        <div className="context-head">
-          <div className="brand-kicker">
-            <Gem size={18} />
-            <span>{brandName}</span>
-          </div>
-          <h1>Jewellery assistant</h1>
-          <p>Fast verified help for showroom details, sone ka rate, 0% making, HUID, collections, and visit planning.</p>
-        </div>
-        <div className="signal-grid" aria-label="Verified Sunaar facts">
-          <div className="signal-card">
-            <BadgePercent size={18} />
-            <strong>0% making</strong>
-            <span>On sone ki jewellery</span>
-          </div>
-          <div className="signal-card">
-            <ShieldCheck size={18} />
-            <strong>Hallmark/HUID</strong>
-            <span>Purity support</span>
-          </div>
-          <div className="signal-card">
-            <Sparkles size={18} />
-            <strong>Gold rate</strong>
-            <span>Website rate route</span>
-          </div>
-          <div className="signal-card">
-            <Store size={18} />
-            <strong>5 showrooms</strong>
-            <span>Tricity and Delhi</span>
-          </div>
-        </div>
-        <ActivityPanel activity={activity} />
-        <div className="branch-panel">
-          <div className="section-label">
-            <MapPin size={15} />
-            <span>Showroom network</span>
-          </div>
-          <div className="branch-list">
-            {showroomAreas.map((area) => (
-              <button
-                key={area}
-                type="button"
-                onClick={() => {
-                  setMessage(`${area} showroom details`);
-                  inputRef.current?.focus();
-                }}
-              >
-                {area}
-              </button>
-            ))}
-          </div>
-        </div>
-      </aside>
-      <aside className="chat-widget" aria-label="Sunaar public chat">
-        <header className="widget-header">
-          <div className="bot-identity">
-            <div className="bot-mark" aria-hidden="true">
-              <MessageCircle size={18} />
-            </div>
-            <div>
-              <strong>Sunaar Bot</strong>
-              <span><i aria-hidden="true" /> Verified public assistant</span>
-            </div>
-          </div>
-          <button className="icon-button" onClick={() => setOpen(false)} aria-label="Close chat">
-            <X size={18} />
-          </button>
-        </header>
-        <div className="messages" aria-live="polite">
-          {messages.map((item, index) => (
-            <div key={index} className={`message-row ${item.role}`}>
-              <div className={`bubble ${item.role} ${item.content === 'Typing...' ? 'is-typing' : ''}`}>
-                {item.content === 'Typing...' ? (
-                  <>
-                    <span className="typing-dot" />
-                    <span className="typing-dot" />
-                    <span className="typing-dot" />
-                  </>
-                ) : (
-                  item.content
-                )}
-              </div>
-            </div>
-          ))}
-          <div ref={messagesEndRef} />
-        </div>
-        <div className="quick-row" aria-label="Suggested questions">
-          {visibleQuickQuestions.map((question: string) => (
-            <button
-              key={question}
-              onClick={() => {
-                setMessage(question);
-                inputRef.current?.focus();
-              }}
-            >
-              {question}
-            </button>
-          ))}
-        </div>
-        <form className="composer" onSubmit={send}>
-          <input
-            ref={inputRef}
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            placeholder="Ask about jewellery, offers, visits..."
-            aria-label="Message"
-          />
-          <button className="send-button" aria-label="Send message" disabled={sending || !message.trim()}>
-            <Send size={18} />
-          </button>
-        </form>
-        <form className="lead-form" onSubmit={submitLead}>
-          <strong className="lead-title">Request a callback</strong>
-          <div className="lead-fields">
-            <label>
-              <span className="sr-only">Name</span>
-              <input placeholder="Name" value={lead.name} onChange={(event) => setLead({ ...lead, name: event.target.value })} autoComplete="name" />
-            </label>
-            <label>
-              <span className="sr-only">Phone</span>
-              <input
-                placeholder="Phone"
-                value={lead.phone}
-                onChange={(event) => setLead({ ...lead, phone: event.target.value })}
-                autoComplete="tel"
-                inputMode="tel"
-              />
-            </label>
-            <label>
-              <span className="sr-only">City</span>
-              <input placeholder="City" value={lead.city} onChange={(event) => setLead({ ...lead, city: event.target.value })} autoComplete="address-level2" />
-            </label>
-            <label>
-              <span className="sr-only">Interest</span>
-              <input placeholder="Interest" value={lead.interest_category} onChange={(event) => setLead({ ...lead, interest_category: event.target.value })} />
-            </label>
-          </div>
-          <div className="lead-actions">
-            <button type="submit">Share details</button>
-            <a href={whatsappUrl} className="whatsapp" target="_blank" rel="noreferrer">
-              <PhoneCall size={16} /> WhatsApp
-            </a>
-          </div>
-        </form>
-      </aside>
-    </section>
-  );
-}
-
-function ActivityPanel({ activity }: { activity: BackgroundActivity | null }) {
-  return (
-    <div className="branch-panel activity-panel public-activity-panel">
-      <div className="activity-head">
-        <Activity size={18} />
-        <div>
-          <h2>Background Process</h2>
-          <span>Live route, retrieval, and answer flow</span>
-        </div>
-      </div>
-      {activity ? (
+      {open && (
         <>
-          <div className="activity-metrics">
-            <div>
-              <GitBranch size={15} />
-              <span>{activity.route.replace(/_/g, ' ')}</span>
-            </div>
-            <div>
-              <Timer size={15} />
-              <span>{activity.elapsed_ms ? `${activity.elapsed_ms} ms` : 'running'}</span>
-            </div>
-            <div>
-              <CheckCircle2 size={15} />
-              <span>{activity.confidence ? `${Math.round(activity.confidence * 100)}% confidence` : 'processing'}</span>
-            </div>
-          </div>
-          <ol className="activity-steps activity-flowchart" aria-label="Background process flowchart">
-            {activity.steps.slice(0, 5).map((step) => (
-              <li className={`activity-step ${step.status}`} key={step.id}>
-                <span className="activity-dot" aria-hidden="true">
-                  {step.status === 'completed' ? <CheckCircle2 size={15} /> : <Circle size={15} />}
+          <button className="chat-backdrop" type="button" onClick={closeAndReturnFocus} tabIndex={-1} aria-label="Close chat" />
+          <aside
+            ref={dialogRef}
+            id="sunaar-chat-dock"
+            className={`chat-dock ${leadOpen ? 'has-open-callback' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Sunaar jewellery concierge"
+            onKeyDown={trapDialogKeyboard}
+          >
+            <header className="widget-header">
+              <div className="bot-identity">
+                <span className="bot-mark" aria-hidden="true">
+                  <Gem size={18} />
                 </span>
-                <div>
-                  <strong>{step.label}</strong>
-                  {step.detail && <small>{step.detail}</small>}
-                </div>
-              </li>
-            ))}
-          </ol>
+                <span>
+                  <strong>Sunaar Concierge</strong>
+                  <small>
+                    <i aria-hidden="true" /> Verified public assistant
+                  </small>
+                </span>
+              </div>
+              <div className="widget-tools">
+                <button
+                  className="icon-button"
+                  type="button"
+                  onClick={startNewConversation}
+                  disabled={sending}
+                  aria-label="Start a new conversation"
+                  title="New conversation"
+                >
+                  <RotateCcw size={17} />
+                </button>
+                <a
+                  href={whatsappUrl}
+                  className="icon-button"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Chat with Sunaar on WhatsApp"
+                  title="WhatsApp Sunaar"
+                >
+                  <PhoneCall size={17} />
+                </a>
+                <button className="icon-button" type="button" onClick={closeAndReturnFocus} aria-label="Close chat">
+                  <X size={19} />
+                </button>
+              </div>
+            </header>
+
+            <div className="conversation-label">
+              <span>Live conversation</span>
+              <small>Replies adapt to your language</small>
+            </div>
+
+            <div className="messages" aria-live="polite" aria-busy={sending}>
+              {messages.map((item, index) => {
+                const direction = messageDirection(item.responseLanguage, item.content);
+                return (
+                  <div key={`${item.role}-${index}`} className={`message-row ${item.role}`}>
+                    {item.role === 'assistant' && (
+                      <span className="message-avatar" aria-hidden="true">
+                        <Gem size={13} />
+                      </span>
+                    )}
+                    <div
+                      className={`bubble ${item.role} ${item.content === 'Typing...' ? 'is-typing' : ''} ${
+                        direction === 'rtl' ? 'is-rtl' : ''
+                      }`}
+                      dir={direction}
+                      lang={item.responseLanguage}
+                    >
+                      {item.content === 'Typing...' ? (
+                        <span className="typing-indicator" aria-label="Sunaar is typing">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                      ) : (
+                        item.content
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={messagesEndRef} />
+            </div>
+
+            <div className="quick-row" aria-label="Suggested questions">
+              {visibleQuickQuestions.map((question) => (
+                <button key={question} type="button" onClick={() => void sendMessage(question)} disabled={sending}>
+                  <span>{question}</span>
+                  <ArrowRight size={13} />
+                </button>
+              ))}
+            </div>
+
+            <form className="composer" onSubmit={send}>
+              <textarea
+                ref={inputRef}
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    void sendMessage(message);
+                  }
+                }}
+                placeholder="Ask about jewellery, rates or stores..."
+                aria-label="Message Sunaar"
+                dir="auto"
+                rows={1}
+              />
+              <button className="send-button" aria-label="Send message" disabled={sending || !message.trim()}>
+                <Send size={18} />
+              </button>
+            </form>
+
+            <div className={`callback-drawer ${leadOpen ? 'is-open' : ''}`}>
+              <button
+                type="button"
+                className="callback-toggle"
+                onClick={() => setLeadOpen((value) => !value)}
+                aria-expanded={leadOpen}
+              >
+                <span className="callback-icon" aria-hidden="true">
+                  <Headphones size={17} />
+                </span>
+                <span>
+                  <strong>Need personal assistance?</strong>
+                  <small>Request a showroom callback</small>
+                </span>
+                <ChevronDown size={17} />
+              </button>
+              {leadOpen && (
+                <form className="lead-form" onSubmit={submitLead}>
+                  <div className="lead-fields">
+                    <label>
+                      <span>Name</span>
+                      <input
+                        value={lead.name}
+                        onChange={(event) => setLead({ ...lead, name: event.target.value })}
+                        autoComplete="name"
+                        dir="auto"
+                        required
+                      />
+                    </label>
+                    <label>
+                      <span>Phone</span>
+                      <input
+                        value={lead.phone}
+                        onChange={(event) => setLead({ ...lead, phone: event.target.value })}
+                        autoComplete="tel"
+                        inputMode="tel"
+                        dir="auto"
+                        required
+                      />
+                    </label>
+                    <label>
+                      <span>City</span>
+                      <input
+                        value={lead.city}
+                        onChange={(event) => setLead({ ...lead, city: event.target.value })}
+                        autoComplete="address-level2"
+                        dir="auto"
+                      />
+                    </label>
+                    <label>
+                      <span>Jewellery interest</span>
+                      <input
+                        value={lead.interest_category}
+                        onChange={(event) => setLead({ ...lead, interest_category: event.target.value })}
+                        dir="auto"
+                      />
+                    </label>
+                  </div>
+                  <label className="lead-consent">
+                    <input
+                      type="checkbox"
+                      checked={lead.consent_flag}
+                      onChange={(event) => setLead({ ...lead, consent_flag: event.target.checked })}
+                      required
+                    />
+                    <span>I agree that Sunaar may contact me about this request.</span>
+                  </label>
+                  {leadError && (
+                    <p className="lead-error" role="alert">
+                      {leadError}
+                    </p>
+                  )}
+                  <div className="lead-actions">
+                    <button type="submit" disabled={!canSubmitCallbackLead(lead) || leadSubmitting}>
+                      {leadSubmitting ? 'Sharing...' : 'Request callback'}
+                    </button>
+                    <a href={whatsappUrl} className="whatsapp" target="_blank" rel="noreferrer">
+                      <PhoneCall size={16} /> WhatsApp
+                    </a>
+                  </div>
+                </form>
+              )}
+            </div>
+
+            <footer className="widget-footer">
+              <ShieldCheck size={13} />
+              Verified public information. Private customer data stays protected.
+            </footer>
+          </aside>
         </>
-      ) : (
-        <div className="activity-empty">
-          <Activity size={24} />
-          <p>Ask a question to see how Sunaar Bot chooses template, KB, or RAG routes.</p>
-        </div>
       )}
-    </div>
+    </>
   );
 }

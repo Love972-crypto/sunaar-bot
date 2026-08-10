@@ -16,6 +16,11 @@
     "lint": "npm run lint --workspaces --if-present",
     "db:migrate": "npm run db:migrate --workspace apps/api",
     "db:seed": "npm run db:seed --workspace apps/api",
+    "db:backup": "npm run db:backup --workspace apps/api --",
+    "db:backup:verify": "npm run db:backup:verify --workspace apps/api --",
+    "db:integrity": "npm run db:integrity --workspace apps/api --",
+    "db:prepare-clean": "npm run db:prepare-clean --workspace apps/api --",
+    "db:cutover": "npm run db:cutover --workspace apps/api --",
     "vectors:rebuild": "npm run vectors:rebuild --workspace apps/api",
     "kb:build": "npm run kb:build --workspace apps/api",
     "eval:sunaar": "npm run eval:sunaar --workspace apps/api",
@@ -23,9 +28,35 @@
     "real-customer:build": "npm run real-customer:build --workspace apps/api",
     "eval:real-customer": "npm run eval:real-customer --workspace apps/api",
     "eval:real-world": "npm run eval:real-world --workspace apps/api",
+    "qa:today-100k": "npm run qa:today-100k --workspace apps/api --",
+    "qa:million": "npm run qa:million --workspace apps/api --",
+    "audit:regression-file": "npm run audit:regression-file --workspace apps/api --",
+    "audit:languages": "npm run audit:languages --workspace apps/api --",
+    "audit:release": "npm run audit:release --workspace apps/api --",
+    "audit:scope": "npm run audit:scope --workspace apps/api --",
+    "audit:live-channels": "npm run audit:live-channels --workspace apps/api --",
+    "preflight:production": "npm run preflight:production --workspace apps/api --",
+    "learning:audit": "npm run learning:audit --workspace apps/api --",
+    "learning:auto": "npm run learning:auto --workspace apps/api --",
     "samples:public": "npm run samples:public --workspace apps/api"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
+  },
+  "overrides": {
+    "@huggingface/transformers": {
+      "onnxruntime-node": {
+        "adm-zip": "0.6.0"
+      },
+      "onnxruntime-web": {
+        "protobufjs": "7.6.5"
+      }
+    }
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true,
+    "onnxruntime-node@1.24.3": true,
+    "protobufjs@7.6.5": true,
+    "sharp@0.34.5": true
   }
 }

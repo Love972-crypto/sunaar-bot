@@ -94,6 +94,7 @@ From project root:
 copy .env.example .env
 npm install
 npm run db:migrate
+REM Set SEED_ADMIN_PASSWORD in .env before seeding.
 npm run db:seed
 npm run kb:build
 npm run vectors:rebuild
@@ -118,14 +119,13 @@ API health:
 http://localhost:4000/health
 ```
 
-Default seeded admin:
+Seeded admin email defaults to:
 
 ```text
 admin@sunaar.local
-ChangeMe123!
 ```
 
-Change this password before real production use.
+There is no built-in password. Set a unique `SEED_ADMIN_PASSWORD` of at least 12 characters before running the seed command.
 
 ## 5. Public Bot Brain Flow
 
@@ -451,11 +451,7 @@ Internal dashboard includes:
 - Analytics summary.
 - Bot settings and public submissions.
 
-Default seeded admin:
-
-```text
-admin@sunaar.local / ChangeMe123!
-```
+The admin login uses the configured seeded account and an HttpOnly session cookie. No reusable JWT is stored in browser local storage.
 
 ## 18. Security and Guardrails
 
@@ -563,20 +559,18 @@ Do not change unless owner explicitly says so:
 
 Recommended next improvements:
 
-- Production hosting setup.
-- Proper domain + HTTPS.
+- Production hosting with a real domain and HTTPS.
 - Backup strategy for SQLite and vector data.
-- Admin password rotation and production JWT secret.
+- Production secret rotation and recovery-owner process.
 - Optional maps/geocoding integration for exact nearest showroom distance.
 - Owner-confirmed policy additions if new rules change.
 - More UI polish for public widget and internal dashboard.
-- Full Hindi/Punjabi/Gujarati template packs if multilingual expansion continues.
-- CRM/webhook integration if lead follow-up needs to push outside the app.
+- Live WhatsApp/Facebook/Instagram credential, permission, and provider-observed delivery proof.
+- Business-approved documents for the optional internal document-RAG corpus.
 - Monitoring for gold-rate scrape failures and stale cache alerts.
 
 Current non-goals:
 
-- No external LLM/API.
 - No model fine-tuning.
 - No public access to internal sales/customer/stock data.
 - No fake live stock confirmation.
@@ -591,6 +585,7 @@ cd sunaar-bot
 copy .env.example .env
 npm install
 npm run db:migrate
+REM Set SEED_ADMIN_PASSWORD in .env before seeding.
 npm run db:seed
 npm run kb:build
 npm run vectors:rebuild
@@ -601,7 +596,7 @@ npm run dev:web
 For production:
 
 - Set strong `JWT_SECRET`.
-- Change admin password.
+- Set a unique `SEED_ADMIN_PASSWORD` and seed at least one recovery admin.
 - Configure `WEB_ORIGIN`.
 - Keep `.env` out of git.
 - Back up `data/sunaar-bot.sqlite`.
@@ -678,4 +673,3 @@ Current project status is stable for local demo and continued development:
 - Customer KB and real-customer eval loops are in place.
 - No LLM/API required.
 - Latest API/eval/build checks are green.
-

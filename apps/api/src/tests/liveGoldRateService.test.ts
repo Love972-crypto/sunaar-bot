@@ -224,4 +224,111 @@ describe('live gold rate parser', () => {
     expect(rate?.rate22ktPerGram).toBe(9350);
     expect(rate?.sanityStatus).toBe('cached_fresh');
   });
+
+  it('does not serve a far-future cached rate when refresh fails', async () => {
+    const futureFetchedAt = new Date(Date.now() + 6 * 60 * 1000).toISOString();
+    vi.mocked(query).mockImplementation(async (_text, params = []) => {
+      if (params[0] === cacheKey) {
+        return {
+          rows: [
+            {
+              value: JSON.stringify({
+                text: "Today's Gold Rate: Rs.1,34,610/- (10g) 22kt",
+                sourceUrl: 'https://sunaarbystj.com/',
+                fetchedAt: futureFetchedAt,
+                rate22ktPerGram: 13461
+              })
+            }
+          ]
+        } as never;
+      }
+      return { rows: [] } as never;
+    });
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+
+    const { getSunaarLiveGoldRate } = await import('../services/liveGoldRateService.js');
+
+    await expect(getSunaarLiveGoldRate()).resolves.toBeNull();
+  });
+
+  it('accepts and clamps a fresh timestamp within normal clock skew', async () => {
+    const now = Date.parse('2026-07-19T08:00:00.000Z');
+    vi.mocked(query).mockImplementation(async (_text, params = []) => {
+      if (params[0] === cacheKey) {
+        return {
+          rows: [
+            {
+              value: JSON.stringify({
+                text: "Today's Gold Rate: Rs.1,34,610/- (10g) 22kt",
+                sourceUrl: 'https://sunaarbystj.com/',
+                fetchedAt: new Date(now + 2_000).toISOString(),
+                rate22ktPerGram: 13461
+              })
+            }
+          ]
+        } as never;
+      }
+      if (params[0] === sanityKey) {
+        return {
+          rows: [
+            {
+              value: JSON.stringify({
+                status: 'accepted',
+                valueSanityFail: false,
+                rate22ktPerGram: 13461,
+                updatedAt: new Date(now).toISOString()
+              })
+            }
+          ]
+        } as never;
+      }
+      return { rows: [] } as never;
+    });
+
+    const { getGoldRateHealth } = await import('../services/liveGoldRateService.js');
+    const health = await getGoldRateHealth({ refresh: false, now });
+
+    expect(health).toMatchObject({ status: 'active', available: true, sane: true, fresh: true, age_ms: 0 });
+  });
+
+  it('rejects a rate timestamp beyond the allowed future clock skew', async () => {
+    const now = Date.parse('2026-07-19T08:00:00.000Z');
+    vi.mocked(query).mockImplementation(async (_text, params = []) => {
+      if (params[0] === cacheKey) {
+        return {
+          rows: [
+            {
+              value: JSON.stringify({
+                text: "Today's Gold Rate: Rs.1,34,610/- (10g) 22kt",
+                sourceUrl: 'https://sunaarbystj.com/',
+                fetchedAt: new Date(now + 6 * 60 * 1000).toISOString(),
+                rate22ktPerGram: 13461
+              })
+            }
+          ]
+        } as never;
+      }
+      if (params[0] === sanityKey) {
+        return {
+          rows: [
+            {
+              value: JSON.stringify({
+                status: 'accepted',
+                valueSanityFail: false,
+                rate22ktPerGram: 13461,
+                updatedAt: new Date(now).toISOString()
+              })
+            }
+          ]
+        } as never;
+      }
+      return { rows: [] } as never;
+    });
+
+    const { getGoldRateHealth } = await import('../services/liveGoldRateService.js');
+    const health = await getGoldRateHealth({ refresh: false, now });
+
+    expect(health).toMatchObject({ status: 'failed', available: true, sane: true, fresh: false });
+    expect(health.age_ms).toBe(-6 * 60 * 1000);
+  });
 });
