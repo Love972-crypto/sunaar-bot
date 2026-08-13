@@ -1,12 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Gem, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useChatDock } from './ChatDockContext';
+import { DeferredImage } from './DeferredImage';
+import { FlowJewelleryFeature } from './FlowJewelleryFeature';
 import { EnquiryForm, JewelleryGallery, SectionHeading, StoreFinder } from './SiteComponents';
 import { blogStories, collections, featuredPieces, publicPromises, services } from './siteData';
 
 export default function HomePage() {
   const { openChat } = useChatDock();
+  const pageRef = useRef<HTMLDivElement>(null);
   const offerRef = useRef<HTMLElement>(null);
   const diamondOfferRef = useRef<HTMLElement>(null);
   const savingValueRef = useRef<HTMLSpanElement>(null);
@@ -14,6 +17,28 @@ export default function HomePage() {
   const diamondRef = useRef<HTMLElement>(null);
   const antiqueRef = useRef<HTMLElement>(null);
   const antiqueVideoRef = useRef<HTMLVideoElement>(null);
+
+  useLayoutEffect(() => {
+    const page = pageRef.current;
+    const header = document.querySelector<HTMLElement>('.site-header');
+    if (!page || !header) return;
+
+    const syncHeaderHeight = () => {
+      page.style.setProperty('--home-header-height', `${Math.ceil(header.getBoundingClientRect().height)}px`);
+    };
+
+    syncHeaderHeight();
+    const resizeObserver = typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(syncHeaderHeight);
+    resizeObserver?.observe(header);
+    window.addEventListener('resize', syncHeaderHeight, { passive: true });
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', syncHeaderHeight);
+    };
+  }, []);
 
   useEffect(() => {
     const offerSection = offerRef.current;
@@ -188,6 +213,37 @@ export default function HomePage() {
     let antiqueTargetProgress = 0;
     let antiqueRenderedProgress = 0;
     let lastFrameTime = 0;
+    let antiqueMediaRequested = false;
+    let antiqueMediaObserver: IntersectionObserver | undefined;
+
+    const requestAntiqueMedia = () => {
+      if (!antiqueVideo || antiqueMediaRequested) return;
+      antiqueMediaRequested = true;
+      antiqueVideo.dataset.mediaState = 'loading';
+      antiqueVideo.preload = 'auto';
+      antiqueVideo.load();
+    };
+
+    const markAntiqueMediaReady = () => {
+      if (antiqueVideo) antiqueVideo.dataset.mediaState = 'ready';
+    };
+
+    if (antiqueSection && antiqueVideo) {
+      antiqueVideo.dataset.mediaState = 'waiting';
+      if ('IntersectionObserver' in window) {
+        antiqueMediaObserver = new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            requestAntiqueMedia();
+            antiqueMediaObserver?.disconnect();
+          },
+          { rootMargin: '900px 0px', threshold: 0 }
+        );
+        antiqueMediaObserver.observe(antiqueSection);
+      } else {
+        requestAntiqueMedia();
+      }
+    }
 
     const sectionProgress = (section: HTMLElement) => {
       const bounds = section.getBoundingClientRect();
@@ -225,6 +281,15 @@ export default function HomePage() {
       }
 
       if (antiqueSection) {
+        const antiqueBounds = antiqueSection.getBoundingClientRect();
+        if (
+          !antiqueMediaRequested &&
+          antiqueBounds.top < window.innerHeight + 900 &&
+          antiqueBounds.bottom > -900
+        ) {
+          requestAntiqueMedia();
+          antiqueMediaObserver?.disconnect();
+        }
         antiqueTargetProgress = sectionProgress(antiqueSection);
         const easing = 1 - Math.exp(-elapsed / 210);
         antiqueRenderedProgress = directMobileScrub
@@ -263,19 +328,22 @@ export default function HomePage() {
     requestUpdate();
     antiqueVideo?.addEventListener('loadedmetadata', requestUpdate);
     antiqueVideo?.addEventListener('durationchange', requestUpdate);
+    antiqueVideo?.addEventListener('canplay', markAntiqueMediaReady);
     window.addEventListener('scroll', requestUpdate, { passive: true });
     window.addEventListener('resize', requestUpdate);
     return () => {
       window.cancelAnimationFrame(frame);
+      antiqueMediaObserver?.disconnect();
       antiqueVideo?.removeEventListener('loadedmetadata', requestUpdate);
       antiqueVideo?.removeEventListener('durationchange', requestUpdate);
+      antiqueVideo?.removeEventListener('canplay', markAntiqueMediaReady);
       window.removeEventListener('scroll', requestUpdate);
       window.removeEventListener('resize', requestUpdate);
     };
   }, []);
 
   return (
-    <>
+    <div ref={pageRef} className="home-page-editorial">
       <section
         ref={offerRef}
         className="home-opening home-opening-scroll"
@@ -301,15 +369,20 @@ export default function HomePage() {
             <p className="hero-overline">
               <ShieldCheck size={15} /> Hallmark and HUID guidance
             </p>
-            <h1>Sunaar The Jeweller</h1>
-            <p>Fine gold, diamond and bridal jewellery, guided by verified value and a distinctly personal showroom experience.</p>
-            <div className="hero-actions">
-              <Link className="button-light" to="/collections">
-                Explore collections <ArrowRight size={17} />
-              </Link>
-              <Link className="button-outline-light" to="/stores">
-                Find a showroom <MapPin size={17} />
-              </Link>
+            <h1>
+              <span>Sunaar</span>
+              <em>The Jeweller</em>
+            </h1>
+            <div className="home-hero-details">
+              <p>Fine gold, diamond and bridal jewellery, guided by verified value and a distinctly personal showroom experience.</p>
+              <div className="hero-actions">
+                <Link className="button-light" to="/collections">
+                  Explore collections <ArrowRight size={17} />
+                </Link>
+                <Link className="button-outline-light" to="/stores">
+                  Find a showroom <MapPin size={17} />
+                </Link>
+              </div>
             </div>
           </div>
 
@@ -401,15 +474,13 @@ export default function HomePage() {
       >
         <div className="diamond-offer diamond-offer-section diamond-offer-scroll-sticky">
           <div className="diamond-offer-surface" aria-hidden="true" />
-          <img
+          <DeferredImage
             className="diamond-offer-image"
             src="/site/images/diamond-editorial-official.webp"
             width={1400}
             height={1751}
             alt="Sunaar models wearing diamond jewellery"
-            loading="eager"
-            decoding="async"
-            {...{ fetchpriority: 'high' }}
+            rootMargin="600px 0px"
           />
           <div className="diamond-offer-copy">
             <p className="diamond-offer-kicker"><Gem size={17} /> Sunaar diamond privilege</p>
@@ -427,6 +498,8 @@ export default function HomePage() {
           <span className="diamond-offer-index" aria-hidden="true">02 / 02</span>
         </div>
       </section>
+
+      <FlowJewelleryFeature />
 
       <section id="promises" className="promise-band">
         {publicPromises.map((promise) => {
@@ -457,14 +530,14 @@ export default function HomePage() {
               className={`collection-tile collection-tile--${collection.heroMode ?? 'wide'} collection-tile--${collection.slug} tile-${index + 1}`}
               to={`/collections/${collection.slug}`}
               data-reveal
+              data-interactive-tile
             >
-              <img
+              <DeferredImage
                 src={collection.hero.src}
                 width={collection.hero.width}
                 height={collection.hero.height}
                 alt={collection.hero.alt}
-                loading={index < 2 ? 'eager' : 'lazy'}
-                decoding="async"
+                rootMargin="800px 0px"
               />
               <span className="collection-tile-shade" aria-hidden="true" />
               <span className="collection-tile-copy">
@@ -494,13 +567,12 @@ export default function HomePage() {
           </div>
           <div className="diamond-motion-media">
             <span className="diamond-motion-index" aria-hidden="true" />
-            <img
+            <DeferredImage
               src="/site/images/diamond-03.webp"
               width={697}
               height={840}
               alt="Diamond rings and bracelet from the authentic Sunaar Diamond Love collection"
-              loading="lazy"
-              decoding="async"
+              rootMargin="800px 0px"
             />
             <p>Authentic Sunaar collection imagery</p>
           </div>
@@ -513,13 +585,12 @@ export default function HomePage() {
       <section ref={storyRef} className="flagship-story" data-story-step="one" aria-label="Sunaar editorial story">
         <div className="flagship-sticky">
           <div className="flagship-media">
-            <img
+            <DeferredImage
               src="/site/images/editorial-flagship.webp"
               width={1536}
               height={1024}
               alt="Editorial jewellery moment created for the Sunaar brand story"
-              loading="lazy"
-              decoding="async"
+              rootMargin="800px 0px"
             />
           </div>
           <div className="flagship-copy">
@@ -565,16 +636,24 @@ export default function HomePage() {
       >
         <div className="antique-motion-sticky">
           <div className="antique-motion-media">
+            <DeferredImage
+              className="antique-motion-poster"
+              src="/site/images/antique-dressing-start-v2.webp"
+              width={1536}
+              height={1024}
+              alt=""
+              rootMargin="900px 0px"
+              aria-hidden="true"
+            />
             <video
               ref={antiqueVideoRef}
               muted
               playsInline
-              preload="auto"
-              poster="/site/images/antique-dressing-start-v2.webp"
+              preload="none"
               aria-label="Editorial scroll animation of a woman putting on an antique gold and kundan necklace"
             >
-              <source src="/site/media/antique-necklace-scroll.webm" type="video/webm" />
               <source src="/site/media/antique-necklace-scroll.mp4" type="video/mp4" />
+              <source src="/site/media/antique-necklace-scroll.webm" type="video/webm" />
             </video>
             <span className="antique-motion-shade" aria-hidden="true" />
           </div>
@@ -610,13 +689,12 @@ export default function HomePage() {
 
       <section className="services-story">
         <div className="services-story-media" data-reveal>
-          <img
+          <DeferredImage
             src="/site/images/editorial-craft.webp"
             width={1536}
             height={1024}
             alt="Editorial image of fine jewellery craftsmanship created for the Sunaar story"
-            loading="lazy"
-            decoding="async"
+            rootMargin="700px 0px"
           />
           <span>Editorial craftsmanship visual</span>
         </div>
@@ -647,13 +725,12 @@ export default function HomePage() {
 
       <section className="showroom-story-section">
         <div className="showroom-story-image" data-reveal>
-          <img
+          <DeferredImage
             src="/site/images/showrooms-official.webp"
             width={1800}
             height={862}
             alt="Sunaar showroom network and team"
-            loading="lazy"
-            decoding="async"
+            rootMargin="700px 0px"
           />
         </div>
         <div className="site-section showroom-finder-wrap">
@@ -669,13 +746,12 @@ export default function HomePage() {
 
       <section className="program-band">
         <article className="scheme-story" data-reveal>
-          <img
+          <DeferredImage
             src="/site/images/scheme-editorial-v2.webp"
             width={1672}
             height={941}
             alt="Text-free editorial gold planning visual created for Sunaar Bandhan"
-            loading="lazy"
-            decoding="async"
+            rootMargin="700px 0px"
           />
           <div>
             <p className="section-kicker">Sunaar Bandhan</p>
@@ -710,13 +786,12 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="brand-story-media" data-reveal>
-          <img
+          <DeferredImage
             src="/site/images/about-official.webp"
             width={1600}
             height={832}
             alt="Sunaar The Jeweller brand story"
-            loading="lazy"
-            decoding="async"
+            rootMargin="700px 0px"
           />
         </div>
       </section>
@@ -731,13 +806,12 @@ export default function HomePage() {
           {blogStories.map((story) => (
             <a key={story.href} href={story.href} target="_blank" rel="noreferrer" data-reveal>
               <div>
-                <img
+                <DeferredImage
                   src={story.image.src}
                   width={story.image.width}
                   height={story.image.height}
                   alt={story.image.alt}
-                  loading="lazy"
-                  decoding="async"
+                  rootMargin="700px 0px"
                 />
               </div>
               <p className="section-kicker">Journal</p>
@@ -760,6 +834,6 @@ export default function HomePage() {
         </div>
         <EnquiryForm />
       </section>
-    </>
+    </div>
   );
 }

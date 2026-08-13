@@ -15,30 +15,18 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { PublicWidget } from '../ui/PublicWidget';
 import { usePublicMotion } from '../ui/publicMotion';
 import { ChatDockProvider, useChatDock } from './ChatDockContext';
+import { PremiumPointerEffects } from './PremiumPointerEffects';
+import { SiteSeo } from './SiteSeo';
 import { SiteContextProvider, useSiteContext } from './SiteContext';
 import { collections } from './siteData';
 
 const primaryLinks = [
+  { to: '/trust-lab', label: 'Trust Lab' },
   { to: '/gold-scheme', label: 'Gold Scheme' },
   { to: '/services', label: 'Services' },
   { to: '/stores', label: 'Stores' },
   { to: '/about', label: 'About' }
 ];
-
-const pageTitles: Record<string, string> = {
-  '/': 'Sunaar The Jeweller',
-  '/collections': 'Collections | Sunaar The Jeweller',
-  '/about': 'Our Story | Sunaar The Jeweller',
-  '/promises': 'Our Promises | Sunaar The Jeweller',
-  '/services': 'Jewellery Care | Sunaar The Jeweller',
-  '/gold-scheme': 'Gold Scheme | Sunaar The Jeweller',
-  '/loyalty': 'Loyalty Program | Sunaar The Jeweller',
-  '/stores': 'Showrooms | Sunaar The Jeweller',
-  '/contact': 'Contact | Sunaar The Jeweller',
-  '/blog': 'Journal | Sunaar The Jeweller',
-  '/privacy': 'Privacy Policy | Sunaar The Jeweller',
-  '/terms': 'Terms of Use | Sunaar The Jeweller'
-};
 
 function SiteHeader() {
   const { data, loading } = useSiteContext();
@@ -97,21 +85,32 @@ function SiteHeader() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
-  const rateCopy = loading
-    ? 'Checking today’s verified 22kt rate'
-    : data?.goldRate
-      ? `Verified 22kt gold: ${new Intl.NumberFormat('en-IN', {
-          style: 'currency',
-          currency: 'INR',
-          maximumFractionDigits: 0
-        }).format(data.goldRate.rate22ktPer10g)} / 10g`
-      : 'Ask Sunaar for today’s verified gold rate';
+  const formatRate = (rate: number) => new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0
+  }).format(rate);
+  const verifiedRates = data?.goldRate
+    ? (['24kt', '22kt', '18kt'] as const)
+        .map((purity) => ({ purity, rate: data.goldRate?.ratesPer10g[purity] }))
+        .filter((entry): entry is { purity: '24kt' | '22kt' | '18kt'; rate: number } => typeof entry.rate === 'number')
+    : [];
 
   return (
-    <header className="site-header">
+    <header className={`site-header${location.pathname === '/' ? ' is-home' : ''}`}>
       <div className="rate-strip">
-        <span className="rate-status" aria-hidden="true" />
-        <span>{rateCopy}</span>
+        <span className={`rate-status${!loading && !verifiedRates.length ? ' is-unavailable' : ''}`} aria-hidden="true" />
+        {loading ? (
+          <span className="rate-strip-message">Checking today&apos;s verified gold rates</span>
+        ) : verifiedRates.length ? (
+          <div className="rate-values" aria-label="Sunaar verified gold rates per 10 grams">
+            {verifiedRates.map(({ purity, rate }) => (
+              <span key={purity}><strong>{purity}</strong> {formatRate(rate)}<small>/10g</small></span>
+            ))}
+          </div>
+        ) : (
+          <span className="rate-strip-message">Ask Sunaar for today&apos;s verified gold rate</span>
+        )}
         <button type="button" onClick={() => openChat('Aaj ka verified 22kt gold rate kya hai?')}>
           Ask for rate <ArrowUpRight size={13} />
         </button>
@@ -248,6 +247,7 @@ function SiteFooter() {
           <Link to="/collections">Collections</Link>
           <Link to="/promises">Our promises</Link>
           <Link to="/services">Services & care</Link>
+          <Link to="/trust-lab">Trust Lab</Link>
           <Link to="/gold-scheme">Gold scheme</Link>
           <Link to="/loyalty">Loyalty</Link>
           <Link to="/blog">Journal</Link>
@@ -301,9 +301,6 @@ function SiteFrame() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-    document.title =
-      pageTitles[location.pathname] ??
-      (location.pathname.startsWith('/collections/') ? 'Collection | Sunaar The Jeweller' : 'Sunaar The Jeweller');
   }, [location.pathname]);
 
   return (
@@ -311,11 +308,13 @@ function SiteFrame() {
       <a className="skip-link" href="#site-content">
         Skip to content
       </a>
+      <SiteSeo />
       <SiteHeader />
       <main id="site-content" className="site-content">
         <Outlet />
       </main>
       <SiteFooter />
+      <PremiumPointerEffects />
       <PublicWidget />
     </div>
   );

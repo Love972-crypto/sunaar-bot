@@ -1,10 +1,55 @@
-import { ArrowRight, ArrowUpRight, ChevronRight, MessageCircle, ShieldCheck, Store } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronRight, MessageCircle, Search, ShieldCheck, Store } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useChatDock } from './ChatDockContext';
+import { DeferredImage } from './DeferredImage';
 import { EnquiryForm, JewelleryGallery, PageHero, SectionHeading } from './SiteComponents';
 import { collectionBySlug, collections } from './siteData';
 
+const collectionFilters = [
+  { id: 'all', label: 'All' },
+  { id: 'gold', label: 'Gold-led' },
+  { id: 'diamond', label: 'Diamond' },
+  { id: 'bridal', label: 'Wedding' },
+  { id: 'daily', label: 'Everyday' },
+  { id: 'men', label: 'Men' }
+] as const;
+
+type CollectionFilter = (typeof collectionFilters)[number]['id'];
+
+const filterPatterns: Record<Exclude<CollectionFilter, 'all'>, RegExp> = {
+  gold: /\bgold\b/i,
+  diamond: /\bdiamond/i,
+  bridal: /\bbridal|wedding|kundan|mangalam\b/i,
+  daily: /\bdaily|everyday|light\b/i,
+  men: /\bgents|men'?s?\b/i
+};
+
+function collectionSearchText(collection: (typeof collections)[number]) {
+  return [
+    collection.title,
+    collection.eyebrow,
+    collection.shortDescription,
+    collection.story,
+    ...collection.pieces.flatMap((piece) => [piece.name, piece.category])
+  ]
+    .join(' ')
+    .toLocaleLowerCase('en-IN');
+}
+
 export function CollectionsPage() {
+  const [query, setQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState<CollectionFilter>('all');
+  const visibleCollections = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase('en-IN');
+    return collections.filter((collection) => {
+      const searchable = collectionSearchText(collection);
+      const matchesQuery = !normalizedQuery || searchable.includes(normalizedQuery);
+      const matchesFilter = activeFilter === 'all' || filterPatterns[activeFilter].test(searchable);
+      return matchesQuery && matchesFilter;
+    });
+  }, [activeFilter, query]);
+
   return (
     <>
       <PageHero
@@ -27,19 +72,47 @@ export function CollectionsPage() {
           title="Begin with a mood. Leave with clarity."
           body="Browse each collection story, then visit a showroom to confirm the exact design, fit and quote."
         />
+        <div className="collection-discovery" data-reveal>
+          <label className="collection-search">
+            <span className="visually-hidden">Search Sunaar collections</span>
+            <Search size={18} aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search collections"
+              autoComplete="off"
+            />
+          </label>
+          <div className="collection-filter-control" role="group" aria-label="Filter collections">
+            {collectionFilters.map((filter) => (
+              <button
+                key={filter.id}
+                type="button"
+                className={activeFilter === filter.id ? 'is-active' : undefined}
+                aria-pressed={activeFilter === filter.id}
+                onClick={() => setActiveFilter(filter.id)}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
+          <p className="collection-result-count" aria-live="polite">
+            {visibleCollections.length} {visibleCollections.length === 1 ? 'collection' : 'collections'}
+          </p>
+        </div>
         <div className="collection-index-grid">
-          {collections.map((collection, index) => (
+          {visibleCollections.map((collection, index) => (
             <Link key={collection.slug} to={`/collections/${collection.slug}`} data-reveal>
               <div
                 className={`collection-index-media collection-index-media--${collection.heroMode ?? 'wide'}`}
               >
-                <img
+                <DeferredImage
                   src={collection.hero.src}
                   width={collection.hero.width}
                   height={collection.hero.height}
                   alt={collection.hero.alt}
-                  loading={index < 2 ? 'eager' : 'lazy'}
-                  decoding="async"
+                  rootMargin="700px 0px"
                 />
                 <span>{String(index + 1).padStart(2, '0')}</span>
               </div>
@@ -54,6 +127,22 @@ export function CollectionsPage() {
             </Link>
           ))}
         </div>
+        {!visibleCollections.length ? (
+          <div className="collection-empty-state" role="status">
+            <h2>No collection matches yet.</h2>
+            <p>Try a broader collection name, material or occasion.</p>
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() => {
+                setQuery('');
+                setActiveFilter('all');
+              }}
+            >
+              Reset collection finder
+            </button>
+          </div>
+        ) : null}
       </section>
 
       <section className="collection-assurance-band">
@@ -177,13 +266,12 @@ export function CollectionDetailPage() {
 
       <section className="collection-enquiry">
         <div className="collection-enquiry-image" data-reveal>
-          <img
+          <DeferredImage
             src={collection.pieces[0].src}
             width={collection.pieces[0].width}
             height={collection.pieces[0].height}
             alt={collection.pieces[0].alt}
-            loading="lazy"
-            decoding="async"
+            rootMargin="700px 0px"
           />
         </div>
         <EnquiryForm

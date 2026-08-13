@@ -1,0 +1,128 @@
+{
+  "/": {
+    "title": "Sunaar The Jeweller | Gold, Diamond & Bridal Jewellery",
+    "description": "Explore Sunaar gold, diamond and bridal jewellery, verified showroom guidance, jewellery care and stores across Chandigarh, Delhi and Jaipur.",
+    "image": "/site/images/editorial-hero.webp",
+    "type": "website"
+  },
+  "/collections": {
+    "title": "Jewellery Collections | Sunaar The Jeweller",
+    "description": "Explore eight authentic Sunaar jewellery collections spanning gold, diamond, bridal, kundan, everyday and men's designs.",
+    "image": "/site/images/diamond-editorial-official.webp",
+    "type": "website"
+  },
+  "/collections/turkish-treasure": {
+    "title": "Turkish Treasure Jewellery | Sunaar The Jeweller",
+    "description": "Intricate enamel details meet expressive gold forms. Explore authentic Sunaar imagery and confirm availability, fit and the final quote at a showroom.",
+    "image": "/site/images/turkish-01.webp",
+    "type": "website"
+  },
+  "/collections/swarna-mohini": {
+    "title": "Swarna Mohini Jewellery | Sunaar The Jeweller",
+    "description": "Fluid gold silhouettes with a quietly contemporary spirit. Explore authentic Sunaar imagery and confirm availability, fit and the final quote at a showroom.",
+    "image": "/site/images/mohini-01.webp",
+    "type": "website"
+  },
+  "/collections/luxe-gents": {
+    "title": "Luxe Gents Jewellery | Sunaar The Jeweller",
+    "description": "Gold jewellery created with a confident, masculine edge. Explore authentic Sunaar imagery and confirm availability, fit and the final quote at a showroom.",
+    "image": "/site/images/luxe-hero.webp",
+    "type": "website"
+  },
+  "/collections/mangalam": {
+    "title": "Mangalam Jewellery | Sunaar The Jeweller",
+    "description": "Wedding jewellery shaped around ceremony, heritage and celebration. Explore authentic Sunaar imagery and confirm availability and the final quote at a showroom.",
+    "image": "/site/images/mangalam-hero.webp",
+    "type": "website"
+  },
+  "/collections/bridal-edit": {
+    "title": "Bridal Edit Jewellery | Sunaar The Jeweller",
+    "description": "A considered bridal curation for every chapter of the celebration. Explore authentic Sunaar imagery and confirm availability and the final quote at a showroom.",
+    "image": "/site/images/about-official.webp",
+    "type": "website"
+  },
+  "/collections/diamond-love": {
+    "title": "Diamond Love Jewellery | Sunaar The Jeweller",
+    "description": "Diamond jewellery composed for occasion and everyday brilliance. Explore authentic Sunaar imagery and confirm availability and the final quote at a showroom.",
+    "image": "/site/images/diamond-editorial-official.webp",
+    "type": "website"
+  },
+  "/collections/kundan-glory": {
+    "title": "Kundan Glory Jewellery | Sunaar The Jeweller",
+    "description": "Heritage kundan forms with a richly ceremonial presence. Explore authentic Sunaar imagery and confirm availability, fit and the final quote at a showroom.",
+    "image": "/site/images/kundan-01.webp",
+    "type": "website"
+  },
+  "/collections/daily-bling": {
+    "title": "Daily Bling Jewellery | Sunaar The Jeweller",
+    "description": "Fine jewellery with a lighter, everyday point of view. Explore authentic Sunaar imagery and confirm availability, fit and the final quote at a showroom.",
+    "image": "/site/images/daily-hero.webp",
+    "type": "website"
+  },
+  "/about": {
+    "title": "Our Story | Sunaar The Jeweller",
+    "description": "Discover Sunaar The Jeweller, founded around purity, pricing integrity and a personal showroom jewellery experience.",
+    "image": "/site/images/about-official.webp",
+    "type": "website"
+  },
+  "/promises": {
+    "title": "Purity & Value Promises | Sunaar The Jeweller",
+    "description": "Read Sunaar guidance on hallmark and HUID, verified jewellery details, current offers and showroom-confirmed pricing.",
+    "image": "/site/images/promises-official.webp",
+    "type": "website"
+  },
+  "/services": {
+    "title": "Jewellery Care & Services | Sunaar The Jeweller",
+    "description": "Explore showroom-led jewellery cleaning, repair, restoration, ring sizing and stone-care assessment at Sunaar.",
+    "image": "/site/images/service-care-action-poster.webp",
+    "type": "website"
+  },
+  "/gold-scheme": {
+    "title": "Sunaar Savings Scheme | Sunaar The Jeweller",
+    "description": "Explore the Sunaar savings scheme and confirm current instalment, benefit, eligibility and redemption terms with the team.",
+    "image": "/site/images/scheme-official.webp",
+    "type": "website"
+  },
+  "/trust-lab": {
+    "title": "Gold Jewellery Estimate Trust Lab | Sunaar The Jeweller",
+    "description": "Explore transparent rough gold jewellery estimates using weight, purity, applicable making and approximately 3% GST, with final pricing confirmed at a Sunaar showroom.",
+    "image": "/site/images/promises-official.webp",
+    "type": "website"
+  },
+  "/loyalty": {
+    "title": "Loyalty Program | Sunaar The Jeweller",
+    "description": "Learn about the Sunaar loyalty experience and confirm current eligibility and benefits directly with the showroom team.",
+    "image": "/site/images/editorial-hero.webp",
+    "type": "website"
+  },
+  "/stores": {
+    "title": "Sunaar Showrooms | Chandigarh, Delhi & Jaipur",
+    "description": "Find verified Sunaar showroom addresses and contact details across Chandigarh, Delhi and Jaipur, including C Scheme.",
+    "image": "/site/images/showrooms-official.webp",
+    "type": "website"
+  },
+  "/contact": {
+    "title": "Contact Sunaar The Jeweller",
+    "description": "Contact Sunaar for jewellery guidance, exchange questions, showroom visits, callbacks and verified current information.",
+    "image": "/site/images/showrooms-official.webp",
+    "type": "website"
+  },
+  "/blog": {
+    "title": "Jewellery Journal | Sunaar The Jeweller",
+    "description": "Read Sunaar jewellery guidance on traditional styling, choosing a showroom and understanding diamond jewellery.",
+    "image": "/site/images/blog-01.webp",
+    "type": "website"
+  },
+  "/privacy": {
+    "title": "Privacy Policy | Sunaar The Jeweller",
+    "description": "Read the official Sunaar privacy policy and information-handling guidance.",
+    "image": "/site/images/editorial-hero.webp",
+    "type": "website"
+  },
+  "/terms": {
+    "title": "Terms of Use | Sunaar The Jeweller",
+    "description": "Read the official terms governing use of the Sunaar website and public information.",
+    "image": "/site/images/editorial-hero.webp",
+    "type": "website"
+  }
+}

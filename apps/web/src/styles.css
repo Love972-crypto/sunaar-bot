@@ -781,6 +781,163 @@ textarea:focus-visible {
   gap: 14px;
 }
 
+.gold-rate-admin-panel {
+  grid-column: 1 / -1;
+  min-height: 0;
+  gap: 18px;
+  background: #fbf5e9;
+}
+
+.gold-rate-admin-head,
+.gold-rate-admin-foot,
+.gold-rate-actions,
+.gold-rate-state,
+.gold-rate-input-shell {
+  display: flex;
+  align-items: center;
+}
+
+.gold-rate-admin-head,
+.gold-rate-admin-foot {
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.gold-rate-state {
+  flex: 0 0 auto;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid rgba(30, 97, 61, 0.18);
+  border-radius: 999px;
+  background: rgba(233, 249, 239, 0.85);
+  color: #17613d;
+  font-size: 11px;
+  font-weight: 760;
+}
+
+.gold-rate-state span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #27ae60;
+}
+
+.gold-rate-state.is-stale {
+  border-color: rgba(139, 83, 39, 0.2);
+  background: rgba(255, 244, 218, 0.9);
+  color: #7a4a22;
+}
+
+.gold-rate-state.is-stale span {
+  background: #d08a2f;
+}
+
+.gold-rate-form {
+  display: grid;
+  gap: 16px;
+}
+
+.gold-rate-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gold-rate-fields > label {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid rgba(64, 48, 30, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.76);
+}
+
+.gold-rate-fields > label > span {
+  color: #6c5840;
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.gold-rate-fields > label > em {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.gold-rate-input-shell {
+  min-width: 0;
+  gap: 7px;
+}
+
+.gold-rate-input-shell b,
+.gold-rate-input-shell small {
+  flex: 0 0 auto;
+  color: #735b38;
+  font-size: 12px;
+}
+
+.gold-rate-input-shell input {
+  min-width: 0;
+  padding: 7px 4px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+  font-size: 22px;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+
+.gold-rate-input-shell input[readonly] {
+  color: #756c61;
+  cursor: not-allowed;
+}
+
+.gold-rate-proof {
+  display: grid;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.gold-rate-proof strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.gold-rate-actions {
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.gold-rate-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.gold-rate-actions button:first-child {
+  border: 1px solid rgba(32, 28, 24, 0.15);
+  background: #fffdf8;
+  color: var(--ink);
+}
+
+.gold-rate-actions button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.gold-rate-message,
+.gold-rate-readonly {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.76);
+  color: #604a2d;
+  font-size: 12px;
+}
+
 .activity-head {
   display: flex;
   align-items: flex-start;
@@ -1690,6 +1847,25 @@ pre {
   .public-stage,
   .internal-grid {
     grid-template-columns: 1fr;
+  }
+
+  .gold-rate-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .gold-rate-admin-head,
+  .gold-rate-admin-foot {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .gold-rate-state {
+    align-self: flex-start;
+  }
+
+  .gold-rate-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 
   .public-stage {

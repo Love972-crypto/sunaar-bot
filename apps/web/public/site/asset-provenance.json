@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-27T04:18:00.000Z",
+  "generatedAt": "2026-08-11T12:25:00.000+05:30",
   "officialSource": "https://sunaarbystj.com/",
   "images": [
     {
@@ -349,6 +349,37 @@
       "height": 784,
       "source": "https://d8j0ntlcm91z4.cloudfront.net/user_3B0z2Oij4TtlKqtHW962nDCYoeO/hf_20260727_104843_4cbbf568-894d-40ed-9050-87e300b9d4ad.mp4",
       "generationJob": "4cbbf568-894d-40ed-9050-87e300b9d4ad"
+    },
+    {
+      "file": "/site/media/sunaar-gold-assembly-flow.mp4",
+      "width": 1280,
+      "height": 720,
+      "source": "https://labs.google/fx/tools/flow/project/79be6d5b-6b7f-481d-9b11-14d81f1be6fd/edit/4ba6d680-b258-4032-9d68-f92e6548c5f4",
+      "generationJob": "4ba6d680-b258-4032-9d68-f92e6548c5f4"
+    },
+    {
+      "file": "/site/media/sunaar-gold-assembly-flow-mobile.mp4",
+      "width": 854,
+      "height": 480,
+      "source": "https://labs.google/fx/tools/flow/project/79be6d5b-6b7f-481d-9b11-14d81f1be6fd/edit/4ba6d680-b258-4032-9d68-f92e6548c5f4",
+      "derivedFrom": "/site/media/sunaar-gold-assembly-flow.mp4",
+      "generationJob": "4ba6d680-b258-4032-9d68-f92e6548c5f4"
+    },
+    {
+      "file": "/site/images/sunaar-gold-assembly-start.webp",
+      "width": 1280,
+      "height": 720,
+      "source": "https://labs.google/fx/tools/flow/project/79be6d5b-6b7f-481d-9b11-14d81f1be6fd/edit/4ba6d680-b258-4032-9d68-f92e6548c5f4",
+      "derivedFrom": "/site/media/sunaar-gold-assembly-flow.mp4",
+      "generationJob": "4ba6d680-b258-4032-9d68-f92e6548c5f4"
+    },
+    {
+      "file": "/site/images/sunaar-gold-assembly-complete.webp",
+      "width": 1280,
+      "height": 720,
+      "source": "https://labs.google/fx/tools/flow/project/79be6d5b-6b7f-481d-9b11-14d81f1be6fd/edit/4ba6d680-b258-4032-9d68-f92e6548c5f4",
+      "derivedFrom": "/site/media/sunaar-gold-assembly-flow.mp4",
+      "generationJob": "4ba6d680-b258-4032-9d68-f92e6548c5f4"
     }
   ]
 }

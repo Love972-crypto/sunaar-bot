@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, Gem } from 'lucide-react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { PublicSiteShell } from '../site/PublicSiteShell';
+import { SunaarIntro } from '../site/SunaarIntro';
 import { AdminApp } from './InternalApp';
 
 const HomePage = lazy(() => import('../site/HomePage'));
@@ -21,14 +22,37 @@ const ContactPage = lazy(() => import('../site/InfoPages').then((module) => ({ d
 const BlogPage = lazy(() => import('../site/InfoPages').then((module) => ({ default: module.BlogPage })));
 const LegalPage = lazy(() => import('../site/InfoPages').then((module) => ({ default: module.LegalPage })));
 const NotFoundPage = lazy(() => import('../site/InfoPages').then((module) => ({ default: module.NotFoundPage })));
+const TrustLabPage = lazy(() => import('../site/TrustLabPage'));
+
+const INTRO_SESSION_KEY = 'sunaar-intro-seen';
+
+function shouldShowIntro() {
+  if (typeof window === 'undefined' || window.location.pathname === '/internal') return false;
+
+  try {
+    const forceIntro = new URLSearchParams(window.location.search).get('intro') === '1';
+    return forceIntro || window.sessionStorage.getItem(INTRO_SESSION_KEY) !== '1';
+  } catch {
+    return true;
+  }
+}
+
+function preloadImage(source: string) {
+  return new Promise<void>((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve();
+    image.onerror = () => resolve();
+    image.src = source;
+    if (image.complete) resolve();
+  });
+}
+
+function delay(milliseconds: number) {
+  return new Promise<void>((resolve) => window.setTimeout(resolve, milliseconds));
+}
 
 function PageLoading() {
-  return (
-    <div className="route-loading" role="status">
-      <Gem size={24} />
-      <span>Opening Sunaar...</span>
-    </div>
-  );
+  return <SunaarIntro />;
 }
 
 function InternalRoute() {
@@ -53,28 +77,101 @@ function InternalRoute() {
   );
 }
 
-export function App() {
+function RouteTransition() {
+  const location = useLocation();
+  const hasMounted = useRef(false);
+  const [cycle, setCycle] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    if (!hasMounted.current) {
+      hasMounted.current = true;
+      return;
+    }
+
+    setCycle((value) => (value ?? 0) + 1);
+    const timer = window.setTimeout(() => setCycle(null), 560);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname]);
+
+  if (cycle === null) return null;
+
   return (
-    <Suspense fallback={<PageLoading />}>
-      <Routes>
-        <Route path="/internal" element={<InternalRoute />} />
-        <Route element={<PublicSiteShell />}>
-          <Route index element={<HomePage />} />
-          <Route path="/collections" element={<CollectionsPage />} />
-          <Route path="/collections/:slug" element={<CollectionDetailPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/promises" element={<PromisesPage />} />
-          <Route path="/services" element={<ServicesPage />} />
-          <Route path="/gold-scheme" element={<GoldSchemePage />} />
-          <Route path="/loyalty" element={<LoyaltyPage />} />
-          <Route path="/stores" element={<StoresPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/blog" element={<BlogPage />} />
-          <Route path="/privacy" element={<LegalPage />} />
-          <Route path="/terms" element={<LegalPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Routes>
-    </Suspense>
+    <div key={cycle} className="site-route-transition" aria-hidden="true">
+      <span />
+      <strong>SUNAAR</strong>
+      <small>THE JEWELLER</small>
+    </div>
+  );
+}
+
+export function App() {
+  const [introPhase, setIntroPhase] = useState<'visible' | 'leaving' | 'hidden'>(() =>
+    shouldShowIntro() ? 'visible' : 'hidden'
+  );
+
+  useEffect(() => {
+    if (introPhase !== 'visible') return;
+
+    let active = true;
+    document.body.classList.add('sunaar-intro-active');
+    if (!window.location.hash) window.scrollTo({ top: 0, behavior: 'auto' });
+
+    const fontsReady = document.fonts?.ready ?? Promise.resolve();
+    const pageReady = Promise.allSettled([fontsReady, preloadImage('/site/images/editorial-hero.webp')]);
+
+    Promise.all([delay(700), Promise.race([pageReady, delay(1800)])]).then(() => {
+      if (!active) return;
+
+      try {
+        window.sessionStorage.setItem(INTRO_SESSION_KEY, '1');
+      } catch {
+        // The intro still works when storage is unavailable.
+      }
+
+      setIntroPhase('leaving');
+      document.body.classList.remove('sunaar-intro-active');
+      if (!window.location.hash) window.scrollTo({ top: 0, behavior: 'auto' });
+    });
+
+    return () => {
+      active = false;
+      document.body.classList.remove('sunaar-intro-active');
+    };
+  }, [introPhase]);
+
+  useEffect(() => {
+    if (introPhase !== 'leaving') return;
+
+    const removeTimer = window.setTimeout(() => setIntroPhase('hidden'), 360);
+    return () => window.clearTimeout(removeTimer);
+  }, [introPhase]);
+
+  return (
+    <>
+      {introPhase !== 'hidden' ? <SunaarIntro overlay leaving={introPhase === 'leaving'} /> : null}
+      <RouteTransition />
+      <Suspense fallback={<PageLoading />}>
+        <Routes>
+          <Route path="/internal" element={<InternalRoute />} />
+          <Route element={<PublicSiteShell />}>
+            <Route index element={<HomePage />} />
+            <Route path="/collections" element={<CollectionsPage />} />
+            <Route path="/collections/:slug" element={<CollectionDetailPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/promises" element={<PromisesPage />} />
+            <Route path="/services" element={<ServicesPage />} />
+            <Route path="/gold-scheme" element={<GoldSchemePage />} />
+            <Route path="/trust-lab" element={<TrustLabPage />} />
+            <Route path="/loyalty" element={<LoyaltyPage />} />
+            <Route path="/stores" element={<StoresPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/blog" element={<BlogPage />} />
+            <Route path="/privacy" element={<LegalPage />} />
+            <Route path="/terms" element={<LegalPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </>
   );
 }

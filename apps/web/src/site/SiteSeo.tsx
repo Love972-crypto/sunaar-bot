@@ -1,0 +1,260 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useSiteContext } from './SiteContext';
+import { collectionBySlug } from './siteData';
+
+export const SITE_ORIGIN = 'https://sunaarbystj.com';
+
+export type SiteMetadata = {
+  title: string;
+  description: string;
+  image: string;
+  type: 'website' | 'article';
+  noIndex?: boolean;
+};
+
+const defaultMetadata: SiteMetadata = {
+  title: 'Sunaar The Jeweller | Gold, Diamond & Bridal Jewellery',
+  description:
+    'Explore Sunaar gold, diamond and bridal jewellery, verified showroom guidance, jewellery care and stores across Chandigarh, Delhi and Jaipur.',
+  image: '/site/images/editorial-hero.webp',
+  type: 'website'
+};
+
+const staticMetadata: Record<string, SiteMetadata> = {
+  '/': defaultMetadata,
+  '/collections': {
+    title: 'Jewellery Collections | Sunaar The Jeweller',
+    description:
+      'Explore eight authentic Sunaar jewellery collections spanning gold, diamond, bridal, kundan, everyday and men\'s designs.',
+    image: '/site/images/diamond-editorial-official.webp',
+    type: 'website'
+  },
+  '/about': {
+    title: 'Our Story | Sunaar The Jeweller',
+    description:
+      'Discover Sunaar The Jeweller, founded around purity, pricing integrity and a personal showroom jewellery experience.',
+    image: '/site/images/about-official.webp',
+    type: 'website'
+  },
+  '/promises': {
+    title: 'Purity & Value Promises | Sunaar The Jeweller',
+    description:
+      'Read Sunaar guidance on hallmark and HUID, verified jewellery details, current offers and showroom-confirmed pricing.',
+    image: '/site/images/promises-official.webp',
+    type: 'website'
+  },
+  '/services': {
+    title: 'Jewellery Care & Services | Sunaar The Jeweller',
+    description:
+      'Explore showroom-led jewellery cleaning, repair, restoration, ring sizing and stone-care assessment at Sunaar.',
+    image: '/site/images/service-care-action-poster.webp',
+    type: 'website'
+  },
+  '/gold-scheme': {
+    title: 'Sunaar Savings Scheme | Sunaar The Jeweller',
+    description:
+      'Explore the Sunaar savings scheme and confirm current instalment, benefit, eligibility and redemption terms with the team.',
+    image: '/site/images/scheme-official.webp',
+    type: 'website'
+  },
+  '/trust-lab': {
+    title: 'Gold Jewellery Estimate Trust Lab | Sunaar The Jeweller',
+    description:
+      'Explore transparent rough gold jewellery estimates using weight, purity, applicable making and approximately 3% GST, with final pricing confirmed at a Sunaar showroom.',
+    image: '/site/images/promises-official.webp',
+    type: 'website'
+  },
+  '/loyalty': {
+    title: 'Loyalty Program | Sunaar The Jeweller',
+    description:
+      'Learn about the Sunaar loyalty experience and confirm current eligibility and benefits directly with the showroom team.',
+    image: '/site/images/editorial-hero.webp',
+    type: 'website'
+  },
+  '/stores': {
+    title: 'Sunaar Showrooms | Chandigarh, Delhi & Jaipur',
+    description:
+      'Find verified Sunaar showroom addresses and contact details across Chandigarh, Delhi and Jaipur, including C Scheme.',
+    image: '/site/images/showrooms-official.webp',
+    type: 'website'
+  },
+  '/contact': {
+    title: 'Contact Sunaar The Jeweller',
+    description:
+      'Contact Sunaar for jewellery guidance, exchange questions, showroom visits, callbacks and verified current information.',
+    image: '/site/images/showrooms-official.webp',
+    type: 'website'
+  },
+  '/blog': {
+    title: 'Jewellery Journal | Sunaar The Jeweller',
+    description:
+      'Read Sunaar jewellery guidance on traditional styling, choosing a showroom and understanding diamond jewellery.',
+    image: '/site/images/blog-01.webp',
+    type: 'website'
+  },
+  '/privacy': {
+    title: 'Privacy Policy | Sunaar The Jeweller',
+    description: 'Read the official Sunaar privacy policy and information-handling guidance.',
+    image: '/site/images/editorial-hero.webp',
+    type: 'website'
+  },
+  '/terms': {
+    title: 'Terms of Use | Sunaar The Jeweller',
+    description: 'Read the official terms governing use of the Sunaar website and public information.',
+    image: '/site/images/editorial-hero.webp',
+    type: 'website'
+  }
+};
+
+function normalizePath(pathname: string) {
+  const normalized = pathname.replace(/\/+$/, '');
+  return normalized || '/';
+}
+
+export function resolveSiteMetadata(pathname: string): SiteMetadata {
+  const path = normalizePath(pathname);
+  const collectionMatch = path.match(/^\/collections\/([^/]+)$/);
+  if (collectionMatch) {
+    const collection = collectionBySlug(collectionMatch[1]);
+    if (collection) {
+      return {
+        title: `${collection.title} Jewellery | Sunaar The Jeweller`,
+        description: `${collection.shortDescription} Explore authentic Sunaar imagery and confirm availability, fit and the final quote at a showroom.`,
+        image: collection.hero.src,
+        type: 'website'
+      };
+    }
+  }
+
+  return (
+    staticMetadata[path] ?? {
+      title: 'Page Not Found | Sunaar The Jeweller',
+      description: 'Return to Sunaar The Jeweller to explore jewellery collections, services and verified showrooms.',
+      image: defaultMetadata.image,
+      type: 'website',
+      noIndex: true
+    }
+  );
+}
+
+function upsertMeta(selector: string, attributes: Record<string, string>, content: string) {
+  let element = document.head.querySelector<HTMLMetaElement>(selector);
+  if (!element) {
+    element = document.createElement('meta');
+    Object.entries(attributes).forEach(([name, value]) => element?.setAttribute(name, value));
+    document.head.appendChild(element);
+  }
+  element.setAttribute('content', content);
+}
+
+function upsertCanonical(href: string) {
+  let element = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!element) {
+    element = document.createElement('link');
+    element.rel = 'canonical';
+    document.head.appendChild(element);
+  }
+  element.href = href;
+}
+
+export function SiteSeo() {
+  const location = useLocation();
+  const { data } = useSiteContext();
+
+  useEffect(() => {
+    const path = normalizePath(location.pathname);
+    const metadata = resolveSiteMetadata(path);
+    const canonical = `${SITE_ORIGIN}${path === '/' ? '/' : path}`;
+    const image = new URL(metadata.image, SITE_ORIGIN).toString();
+
+    document.title = metadata.title;
+    upsertMeta('meta[name="description"]', { name: 'description' }, metadata.description);
+    upsertMeta('meta[name="robots"]', { name: 'robots' }, metadata.noIndex ? 'noindex, follow' : 'index, follow');
+    upsertMeta('meta[property="og:title"]', { property: 'og:title' }, metadata.title);
+    upsertMeta('meta[property="og:description"]', { property: 'og:description' }, metadata.description);
+    upsertMeta('meta[property="og:type"]', { property: 'og:type' }, metadata.type);
+    upsertMeta('meta[property="og:url"]', { property: 'og:url' }, canonical);
+    upsertMeta('meta[property="og:image"]', { property: 'og:image' }, image);
+    upsertMeta('meta[property="og:site_name"]', { property: 'og:site_name' }, 'Sunaar The Jeweller');
+    upsertMeta('meta[name="twitter:card"]', { name: 'twitter:card' }, 'summary_large_image');
+    upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title' }, metadata.title);
+    upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description' }, metadata.description);
+    upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image' }, image);
+    upsertCanonical(canonical);
+
+    const collection = path.startsWith('/collections/') ? collectionBySlug(path.split('/').pop()) : undefined;
+    const organizationId = `${SITE_ORIGIN}/#organization`;
+    const graph: Record<string, unknown>[] = [
+      {
+        '@type': 'JewelryStore',
+        '@id': organizationId,
+        name: data?.brandName ?? 'Sunaar The Jeweller',
+        url: `${SITE_ORIGIN}/`,
+        image: new URL(defaultMetadata.image, SITE_ORIGIN).toString(),
+        telephone: '+91 70289 70289',
+        sameAs: [
+          'https://www.instagram.com/sunaarthejeweller/?hl=en',
+          'https://www.facebook.com/profile.php?id=100090309297595'
+        ]
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_ORIGIN}/#website`,
+        url: `${SITE_ORIGIN}/`,
+        name: 'Sunaar The Jeweller',
+        publisher: { '@id': organizationId }
+      },
+      {
+        '@type': collection ? 'CollectionPage' : 'WebPage',
+        '@id': `${canonical}#webpage`,
+        url: canonical,
+        name: metadata.title,
+        description: metadata.description,
+        isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+        primaryImageOfPage: { '@type': 'ImageObject', url: image },
+        ...(collection
+          ? {
+              mainEntity: {
+                '@type': 'ItemList',
+                name: `${collection.title} jewellery`,
+                itemListElement: collection.pieces.map((piece, index) => ({
+                  '@type': 'ListItem',
+                  position: index + 1,
+                  name: piece.name,
+                  image: new URL(piece.src, SITE_ORIGIN).toString()
+                }))
+              }
+            }
+          : {})
+      }
+    ];
+
+    data?.showrooms.forEach((showroom) => {
+      graph.push({
+        '@type': 'JewelryStore',
+        '@id': `${SITE_ORIGIN}/stores#${showroom.id}`,
+        name: showroom.name,
+        parentOrganization: { '@id': organizationId },
+        telephone: showroom.phone,
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: showroom.address,
+          addressLocality: showroom.city,
+          addressCountry: 'IN'
+        }
+      });
+    });
+
+    let script = document.head.querySelector<HTMLScriptElement>('script#sunaar-structured-data');
+    if (!script) {
+      script = document.createElement('script');
+      script.id = 'sunaar-structured-data';
+      script.type = 'application/ld+json';
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
+  }, [data, location.pathname]);
+
+  return null;
+}

@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   Circle,
+  Coins,
   FileUp,
   Gauge,
   GitBranch,
@@ -21,6 +22,7 @@ import {
   X
 } from 'lucide-react';
 import { api, AUTH_EXPIRED_EVENT } from '../api';
+import { invalidateSiteContextCache } from '../site/SiteContext';
 
 type BackgroundActivityStep = {
   id: string;
@@ -139,6 +141,22 @@ type LearningRuntimeStatus = {
   };
 };
 
+type GoldRatePurity = '24kt' | '22kt' | '18kt';
+
+type InternalGoldRateStatus = {
+  configured: boolean;
+  stale: boolean;
+  ratesPer10g: Record<GoldRatePurity, number | null>;
+  verifiedAt: string | null;
+  expiresAt: string | null;
+  updatedBy: { id: string; email: string; fullName: string } | null;
+  source: 'internal_admin';
+  canEdit: boolean;
+};
+
+const goldRatePurities: GoldRatePurity[] = ['24kt', '22kt', '18kt'];
+const emptyGoldRateForm: Record<GoldRatePurity, string> = { '24kt': '', '22kt': '', '18kt': '' };
+
 export function AdminApp() {
   const [authState, setAuthState] = useState<'checking' | 'authenticated' | 'anonymous'>('checking');
   const [email, setEmail] = useState('');
@@ -162,6 +180,10 @@ export function AdminApp() {
   const [reviewNote, setReviewNote] = useState('');
   const [learningStatus, setLearningStatus] = useState('');
   const [learningLoading, setLearningLoading] = useState(false);
+  const [goldRates, setGoldRates] = useState<InternalGoldRateStatus | null>(null);
+  const [goldRateForm, setGoldRateForm] = useState<Record<GoldRatePurity, string>>(emptyGoldRateForm);
+  const [goldRateMessage, setGoldRateMessage] = useState('');
+  const [goldRateLoading, setGoldRateLoading] = useState(false);
   const [uploadMeta, setUploadMeta] = useState({
     document_category: 'Customer FAQs',
     business_area: 'Customer Support',
@@ -187,6 +209,10 @@ export function AdminApp() {
     setReviewNote('');
     setLearningStatus('');
     setLearningLoading(false);
+    setGoldRates(null);
+    setGoldRateForm(emptyGoldRateForm);
+    setGoldRateMessage('');
+    setGoldRateLoading(false);
   }
 
   async function login(event: FormEvent) {
@@ -247,6 +273,10 @@ export function AdminApp() {
       setLearningDashboard(null);
       setLearningStatus(error instanceof Error ? error.message : 'Unable to load learning review queue.');
     });
+    refreshGoldRates().catch((error) => {
+      setGoldRates(null);
+      setGoldRateMessage(error instanceof Error ? error.message : 'Unable to load verified gold rates.');
+    });
   }, [authState]);
 
   async function ask(event: FormEvent) {
@@ -300,6 +330,61 @@ export function AdminApp() {
     const rows = await api<any[]>('/api/internal/leads');
     setLeads(rows);
     setLeadStatus(rows.length ? `${rows.length} leads loaded` : 'No leads yet');
+  }
+
+  async function refreshGoldRates() {
+    setGoldRateLoading(true);
+    try {
+      const current = await api<InternalGoldRateStatus>('/api/internal/gold-rates');
+      setGoldRates(current);
+      if (current.configured) {
+        setGoldRateForm({
+          '24kt': String(current.ratesPer10g['24kt'] ?? ''),
+          '22kt': String(current.ratesPer10g['22kt'] ?? ''),
+          '18kt': String(current.ratesPer10g['18kt'] ?? '')
+        });
+      }
+    } finally {
+      setGoldRateLoading(false);
+    }
+  }
+
+  async function saveGoldRates(event: FormEvent) {
+    event.preventDefault();
+    if (!goldRates?.canEdit) return;
+
+    const ratesPer10g = Object.fromEntries(
+      goldRatePurities.map((purity) => [purity, Number(goldRateForm[purity])])
+    ) as Record<GoldRatePurity, number>;
+    if (Object.values(ratesPer10g).some((rate) => !Number.isInteger(rate) || rate <= 0)) {
+      setGoldRateMessage('Enter all three 10g rates as whole rupee amounts.');
+      return;
+    }
+    if (!(ratesPer10g['24kt'] > ratesPer10g['22kt'] && ratesPer10g['22kt'] > ratesPer10g['18kt'])) {
+      setGoldRateMessage('Check the order: 24kt must be higher than 22kt, and 22kt higher than 18kt.');
+      return;
+    }
+
+    setGoldRateLoading(true);
+    setGoldRateMessage('Verifying and publishing rates...');
+    try {
+      const saved = await api<InternalGoldRateStatus>('/api/internal/gold-rates', {
+        method: 'PUT',
+        body: JSON.stringify({ ratesPer10g })
+      });
+      setGoldRates(saved);
+      setGoldRateForm({
+        '24kt': String(saved.ratesPer10g['24kt'] ?? ''),
+        '22kt': String(saved.ratesPer10g['22kt'] ?? ''),
+        '18kt': String(saved.ratesPer10g['18kt'] ?? '')
+      });
+      invalidateSiteContextCache();
+      setGoldRateMessage('Published. Website and bot now use this same verified rate record.');
+    } catch (error) {
+      setGoldRateMessage(error instanceof Error ? error.message : 'Unable to publish rates.');
+    } finally {
+      setGoldRateLoading(false);
+    }
   }
 
   async function refreshChatHistory() {
@@ -488,6 +573,74 @@ export function AdminApp() {
           </div>
         )}
       </div>
+
+      <section className="panel gold-rate-admin-panel" aria-labelledby="gold-rate-admin-title">
+        <header className="gold-rate-admin-head">
+          <div className="activity-head">
+            <Coins size={21} />
+            <div>
+              <h2 id="gold-rate-admin-title">Verified Gold Rates</h2>
+              <span>One owner-controlled source for the website, Trust Lab, and Sunaar Bot.</span>
+            </div>
+          </div>
+          <div className={`gold-rate-state ${goldRates?.configured && !goldRates.stale ? 'is-live' : 'is-stale'}`}>
+            <span aria-hidden="true" />
+            {goldRates?.configured && !goldRates.stale ? 'Live and verified' : goldRates?.stale ? 'Expired or not published' : 'Not configured'}
+          </div>
+        </header>
+
+        <form className="gold-rate-form" onSubmit={saveGoldRates}>
+          <div className="gold-rate-fields">
+            {goldRatePurities.map((purity) => {
+              const numericRate = Number(goldRateForm[purity]);
+              return (
+                <label key={purity}>
+                  <span>{purity} gold</span>
+                  <div className="gold-rate-input-shell">
+                    <b aria-hidden="true">Rs.</b>
+                    <input
+                      aria-label={`${purity} gold rate per 10 grams`}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      placeholder="Enter rate"
+                      readOnly={!goldRates?.canEdit}
+                      value={goldRateForm[purity]}
+                      onChange={(event) => setGoldRateForm((current) => ({
+                        ...current,
+                        [purity]: event.target.value.replace(/\D/g, '').slice(0, 6)
+                      }))}
+                    />
+                    <small>/ 10g</small>
+                  </div>
+                  <em>{Number.isFinite(numericRate) && numericRate > 0 ? formatGoldRate(numericRate) : 'Whole rupee amount'}</em>
+                </label>
+              );
+            })}
+          </div>
+
+          <div className="gold-rate-admin-foot">
+            <div className="gold-rate-proof">
+              <strong>{goldRates?.verifiedAt ? `Last verified ${formatInternalDate(goldRates.verifiedAt)}` : 'No verified rate has been published yet.'}</strong>
+              <span>
+                {goldRates?.updatedBy
+                  ? `By ${goldRates.updatedBy.fullName} (${goldRates.updatedBy.email})`
+                  : 'Only owner/admin accounts can publish. Rates expire after 24 hours.'}
+              </span>
+              {goldRates?.expiresAt && <small>Public expiry: {formatInternalDate(goldRates.expiresAt)}</small>}
+            </div>
+            <div className="gold-rate-actions">
+              <button type="button" onClick={() => refreshGoldRates()} disabled={goldRateLoading} aria-label="Refresh verified gold rates">
+                <RefreshCw size={16} className={goldRateLoading ? 'spin' : ''} /> Refresh
+              </button>
+              <button type="submit" disabled={goldRateLoading || !goldRates?.canEdit}>
+                <ShieldCheck size={16} /> Verify and publish
+              </button>
+            </div>
+          </div>
+          {!goldRates?.canEdit && goldRates && <p className="gold-rate-readonly">Read-only access. An owner or administrator must publish rate changes.</p>}
+          {goldRateMessage && <p className="gold-rate-message" role="status">{goldRateMessage}</p>}
+        </form>
+      </section>
 
       <section className="learning-review-panel" aria-labelledby="learning-review-title" data-testid="learning-review-panel">
         <header className="learning-review-head">
@@ -935,4 +1088,17 @@ function formatLearningDate(value: string) {
   const normalized = value.includes('T') ? value : `${value.replace(' ', 'T')}Z`;
   const date = new Date(normalized);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+function formatGoldRate(value: number) {
+  return `${new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0
+  }).format(value)} per 10g`;
+}
+
+function formatInternalDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('en-IN');
 }

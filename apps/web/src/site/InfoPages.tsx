@@ -17,9 +17,11 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useChatDock } from './ChatDockContext';
+import { DeferredImage } from './DeferredImage';
 import { useSiteContext } from './SiteContext';
-import { EnquiryForm, PageHero, SectionHeading, StoreFinder } from './SiteComponents';
+import { EnquiryForm, PageHero, SectionHeading } from './SiteComponents';
 import { blogStories, publicPromises, services } from './siteData';
+import { StoresSection } from './stores/StoresSection';
 
 type ScrollScrubVideoProps = {
   poster: string;
@@ -56,10 +58,44 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label }: ScrollScrubVideoPr
     let renderedProgress = 0;
     let lastFrameTime = 0;
     let directScrub = false;
+    let mediaRequested = false;
+    let mediaObserver: IntersectionObserver | undefined;
+
+    const requestMedia = () => {
+      if (mediaRequested) return;
+      mediaRequested = true;
+      video.dataset.mediaState = 'loading';
+      video.preload = 'auto';
+      video.load();
+    };
+
+    const markMediaReady = () => {
+      video.dataset.mediaState = 'ready';
+    };
+
+    video.dataset.mediaState = 'waiting';
+    if ('IntersectionObserver' in window) {
+      mediaObserver = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          requestMedia();
+          mediaObserver?.disconnect();
+        },
+        { rootMargin: '800px 0px', threshold: 0 }
+      );
+      mediaObserver.observe(container);
+    } else {
+      requestMedia();
+    }
 
     const update = (timestamp: number) => {
       frameId = null;
       if (needsMeasurement) {
+        const containerBounds = container.getBoundingClientRect();
+        if (!mediaRequested && containerBounds.top < window.innerHeight + 800 && containerBounds.bottom > -800) {
+          requestMedia();
+          mediaObserver?.disconnect();
+        }
         const scrollSection = container.closest<HTMLElement>('[data-scroll-video-section]');
         const stickyHost = container.parentElement;
         const desktopStickyTimeline = window.matchMedia('(min-width: 1101px) and (min-height: 760px)').matches;
@@ -126,34 +162,54 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label }: ScrollScrubVideoPr
     window.addEventListener('resize', requestUpdate);
     video.addEventListener('loadedmetadata', requestUpdate);
     video.addEventListener('durationchange', requestUpdate);
+    video.addEventListener('canplay', markMediaReady);
     requestUpdate();
 
     return () => {
       window.removeEventListener('scroll', requestUpdate);
       window.removeEventListener('resize', requestUpdate);
+      mediaObserver?.disconnect();
       video.removeEventListener('loadedmetadata', requestUpdate);
       video.removeEventListener('durationchange', requestUpdate);
+      video.removeEventListener('canplay', markMediaReady);
       if (frameId !== null) window.cancelAnimationFrame(frameId);
     };
   }, [reducedMotion, videoFailed]);
 
   if (reducedMotion || videoFailed) {
-    return <img className="editorial-loop-fallback" src={poster} width={1536} height={864} alt={label} loading="lazy" />;
+    return (
+      <DeferredImage
+        className="editorial-loop-fallback"
+        src={poster}
+        width={1536}
+        height={864}
+        alt={label}
+        rootMargin="800px 0px"
+      />
+    );
   }
 
   return (
     <div ref={containerRef} className="editorial-loop editorial-loop--scrub" role="img" aria-label={label}>
+      <DeferredImage
+        className="editorial-loop-poster"
+        src={poster}
+        width={1536}
+        height={864}
+        alt=""
+        rootMargin="800px 0px"
+        aria-hidden="true"
+      />
       <video
         ref={videoRef}
         muted
         playsInline
-        preload="auto"
-        poster={poster}
+        preload="none"
         aria-hidden="true"
         onError={() => setVideoFailed(true)}
       >
-        <source src={mp4Src} type="video/mp4" />
         <source src={webmSrc} type="video/webm" />
+        <source src={mp4Src} type="video/mp4" />
       </video>
       <span className="editorial-scroll-progress" aria-hidden="true" />
     </div>
@@ -210,13 +266,12 @@ export function AboutPage() {
 
       <section className="craft-section">
         <div data-reveal>
-          <img
+          <DeferredImage
             src="/site/images/editorial-craft.webp"
             width={1536}
             height={1024}
             alt="Editorial craftsmanship scene created for the Sunaar website"
-            loading="lazy"
-            decoding="async"
+            rootMargin="700px 0px"
           />
           <small>Editorial craftsmanship visual</small>
         </div>
@@ -343,13 +398,12 @@ export function ServicesPage() {
             return (
               <article key={service.title} data-reveal>
                 <div className={`service-card-visual service-card-visual--${index + 1}`} aria-hidden="true">
-                  <img
+                  <DeferredImage
                     src="/site/images/service-care-action-poster.webp"
                     width={1536}
                     height={864}
                     alt=""
-                    loading="lazy"
-                    decoding="async"
+                    rootMargin="700px 0px"
                   />
                 </div>
                 <span>{String(index + 1).padStart(2, '0')}</span>
@@ -558,37 +612,7 @@ export function LoyaltyPage() {
 }
 
 export function StoresPage() {
-  return (
-    <>
-      <PageHero
-        kicker="Showroom network"
-        title="A real place for a considered decision."
-        body="Six verified Sunaar showrooms across Chandigarh, Manimajra, New Delhi and Jaipur."
-        className="page-hero--stores"
-        image={{
-          src: '/site/images/showrooms-official.webp',
-          width: 1800,
-          height: 862,
-          alt: 'Sunaar showroom network'
-        }}
-      />
-      <section className="site-section stores-page-content">
-        <SectionHeading
-          kicker="Find your showroom"
-          title="Select a city for verified visit details."
-          body="Sunday and holiday timings should be reconfirmed by phone or WhatsApp before travelling."
-        />
-        <StoreFinder />
-      </section>
-      <section className="page-form-band">
-        <EnquiryForm
-          defaultInterest="Showroom visit"
-          title="Plan a showroom visit"
-          intro="Share your preferred city and jewellery interest so the team can prepare for your visit."
-        />
-      </section>
-    </>
-  );
+  return <StoresSection />;
 }
 
 export function ContactPage() {
@@ -655,13 +679,12 @@ export function BlogPage() {
         {blogStories.map((story, index) => (
           <a key={story.href} href={story.href} target="_blank" rel="noreferrer" data-reveal>
             <div>
-              <img
+              <DeferredImage
                 src={story.image.src}
                 width={story.image.width}
                 height={story.image.height}
                 alt={story.image.alt}
-                loading={index === 0 ? 'eager' : 'lazy'}
-                decoding="async"
+                rootMargin={index === 0 ? '1200px 0px' : '700px 0px'}
               />
             </div>
             <span>{String(index + 1).padStart(2, '0')}</span>

@@ -29,6 +29,36 @@ const fallbackQuickQuestions = [
   'Showroom visit book karni hai'
 ];
 
+const BOT_SETTINGS_CACHE_KEY = 'sunaar-public-bot-settings-v1';
+const BOT_SETTINGS_CACHE_TTL_MS = 60 * 60 * 1000;
+
+type CachedBotSettings = {
+  value: BotSettings;
+  storedAt: number;
+};
+
+function readCachedBotSettings(): BotSettings | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const cached = JSON.parse(window.sessionStorage.getItem(BOT_SETTINGS_CACHE_KEY) ?? 'null') as CachedBotSettings | null;
+    if (!cached?.value || Date.now() - cached.storedAt > BOT_SETTINGS_CACHE_TTL_MS) return null;
+    return cached.value;
+  } catch {
+    return null;
+  }
+}
+
+function cacheBotSettings(value: BotSettings) {
+  try {
+    window.sessionStorage.setItem(
+      BOT_SETTINGS_CACHE_KEY,
+      JSON.stringify({ value, storedAt: Date.now() } satisfies CachedBotSettings)
+    );
+  } catch {
+    // The widget can use its verified local fallbacks when storage is unavailable.
+  }
+}
+
 export function messageDirection(responseLanguage: string | undefined, content: string): 'ltr' | 'rtl' {
   if (responseLanguage === 'ur' || /[\u0600-\u06FF]/.test(content)) return 'rtl';
   return 'ltr';
@@ -75,11 +105,12 @@ export const initialPublicConversation = (): Message[] => [
 export function PublicWidget() {
   const { open, openChat, closeChat, draftRequest } = useChatDock();
   const [leadOpen, setLeadOpen] = useState(false);
-  const [settings, setSettings] = useState<BotSettings>({});
+  const [cachedSettings] = useState(readCachedBotSettings);
+  const [settings, setSettings] = useState<BotSettings>(cachedSettings ?? {});
   const [message, setMessage] = useState('');
   const [sessionId, setSessionId] = useState<string>();
   const [sessionToken, setSessionToken] = useState<string>();
-  const [quickQuestions, setQuickQuestions] = useState<string[]>([]);
+  const [quickQuestions, setQuickQuestions] = useState<string[]>(cachedSettings?.quickQuestions ?? []);
   const [sending, setSending] = useState(false);
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadError, setLeadError] = useState('');
@@ -93,13 +124,15 @@ export function PublicWidget() {
   const whatsappUrl = settings.whatsappUrl ?? 'https://wa.me/917028970289';
 
   useEffect(() => {
+    if (cachedSettings) return;
     api<BotSettings>('/api/public/bot-settings')
       .then((value) => {
+        cacheBotSettings(value);
         setSettings(value);
         setQuickQuestions(value.quickQuestions ?? []);
       })
       .catch(() => undefined);
-  }, []);
+  }, [cachedSettings]);
 
   useEffect(() => {
     if (!draftRequest.id || !draftRequest.value) return;

@@ -1,11 +1,13 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  Clock3,
   MapPin,
   Maximize2,
   MessageCircle,
+  Navigation,
   PhoneCall,
   ShieldCheck,
   X
@@ -13,7 +15,9 @@ import {
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { useChatDock } from './ChatDockContext';
+import { DeferredImage } from './DeferredImage';
 import { useSiteContext } from './SiteContext';
+import type { PublicShowroom } from './SiteContext';
 import type { JewelleryPiece, SiteImage } from './siteData';
 
 export function SectionHeading({
@@ -159,6 +163,7 @@ export function JewelleryGallery({
             <button
               type="button"
               className="piece-media"
+              data-interactive-tile
               onClick={(event) => {
                 lightboxOpenerRef.current = event.currentTarget;
                 restoreLightboxFocusRef.current = true;
@@ -166,13 +171,12 @@ export function JewelleryGallery({
               }}
               aria-label={`View ${piece.name}`}
             >
-              <img
+              <DeferredImage
                 src={piece.src}
                 width={piece.width}
                 height={piece.height}
                 alt={piece.alt}
-                loading="lazy"
-                decoding="async"
+                rootMargin="700px 0px"
               />
               <span aria-hidden="true">
                 <Maximize2 size={17} />
@@ -403,16 +407,51 @@ const showroomTabLabels: Record<string, string> = {
   jaipur: 'Jaipur'
 };
 
+export type ShowroomRegion = 'all' | 'chandigarh' | 'delhi' | 'jaipur';
+
+export const showroomRegions: Array<{ id: ShowroomRegion; label: string }> = [
+  { id: 'all', label: 'All showrooms' },
+  { id: 'chandigarh', label: 'Chandigarh region' },
+  { id: 'delhi', label: 'New Delhi' },
+  { id: 'jaipur', label: 'Jaipur' }
+];
+
+const showroomCodes: Record<string, string> = {
+  chandigarh: 'CHD',
+  manimajra: 'MJR',
+  lajpat: 'LJN',
+  rajouri: 'RJG',
+  pitampura: 'PTM',
+  jaipur: 'JAI'
+};
+
+export function getShowroomRegion(showroomId: string): Exclude<ShowroomRegion, 'all'> {
+  if (showroomId === 'chandigarh' || showroomId === 'manimajra') return 'chandigarh';
+  if (showroomId === 'jaipur') return 'jaipur';
+  return 'delhi';
+}
+
+export function getShowroomDirectionsUrl(showroom: Pick<PublicShowroom, 'name' | 'address' | 'city'>) {
+  const query = encodeURIComponent(`${showroom.name}, ${showroom.address}, ${showroom.city}`);
+  return `https://www.google.com/maps/search/?api=1&query=${query}`;
+}
+
 export function StoreFinder({ compact = false }: { compact?: boolean }) {
   const { data, loading } = useSiteContext();
   const { openChat } = useChatDock();
   const [selectedId, setSelectedId] = useState('');
+  const [region, setRegion] = useState<ShowroomRegion>('all');
   const showrooms = data?.showrooms ?? [];
-  const selected = showrooms.find((showroom) => showroom.id === selectedId) ?? showrooms[0];
+  const filteredShowrooms = useMemo(
+    () => (region === 'all' ? showrooms : showrooms.filter((showroom) => getShowroomRegion(showroom.id) === region)),
+    [region, showrooms]
+  );
+  const visibleShowrooms = compact ? showrooms : filteredShowrooms;
+  const selected = visibleShowrooms.find((showroom) => showroom.id === selectedId) ?? visibleShowrooms[0];
 
   useEffect(() => {
-    if (!selectedId && showrooms[0]) setSelectedId(showrooms[0].id);
-  }, [selectedId, showrooms]);
+    if (selected && selected.id !== selectedId) setSelectedId(selected.id);
+  }, [selected, selectedId]);
 
   if (loading) {
     return <div className="store-finder-loading">Loading verified showrooms...</div>;
@@ -426,54 +465,187 @@ export function StoreFinder({ compact = false }: { compact?: boolean }) {
     );
   }
 
-  return (
-    <div className={`store-finder ${compact ? 'is-compact' : ''}`} data-reveal>
-      <div className="store-tabs" role="tablist" aria-label="Sunaar showrooms">
-        {showrooms.map((showroom) => (
-          <button
-            key={showroom.id}
-            type="button"
-            role="tab"
-            aria-selected={selected.id === showroom.id}
-            className={selected.id === showroom.id ? 'active' : ''}
-            onClick={() => setSelectedId(showroom.id)}
-          >
-            {showroomTabLabels[showroom.id] ?? showroom.city}
-          </button>
-        ))}
-      </div>
-      <div className="store-detail">
-        <div className="store-map-mark" aria-hidden="true">
-          <MapPin />
-          <span>{String(showrooms.findIndex((item) => item.id === selected.id) + 1).padStart(2, '0')}</span>
-        </div>
-        <div>
-          <p className="section-kicker">Verified showroom</p>
-          <h3>{selected.name}</h3>
-          <p>{selected.address}</p>
-          <dl>
-            <div>
-              <dt>Timing</dt>
-              <dd>{selected.timing}</dd>
-            </div>
-            <div>
-              <dt>Phone</dt>
-              <dd>{selected.phone}</dd>
-            </div>
-          </dl>
-          <div className="store-actions">
-            <a className="button-primary" href={`tel:${selected.phone.replace(/[^\d+]/g, '')}`}>
-              <PhoneCall size={16} /> Call showroom
-            </a>
+  const selectedIndex = showrooms.findIndex((item) => item.id === selected.id);
+  const selectedPanelId = `showroom-panel-${selected.id}`;
+  const selectAdjacentShowroom = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
+      return;
+    }
+    event.preventDefault();
+    const forward = event.key === 'ArrowDown' || event.key === 'ArrowRight';
+    const nextIndex = (index + (forward ? 1 : -1) + visibleShowrooms.length) % visibleShowrooms.length;
+    setSelectedId(visibleShowrooms[nextIndex].id);
+    const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    buttons?.[nextIndex]?.focus();
+  };
+
+  if (compact) {
+    return (
+      <div className="store-finder is-compact" data-reveal>
+        <div className="store-tabs" role="tablist" aria-label="Sunaar showrooms">
+          {showrooms.map((showroom, index) => (
             <button
+              key={showroom.id}
               type="button"
-              className="button-secondary"
-              onClick={() => openChat(`${selected.name} ka address aur visit details batao`)}
+              role="tab"
+              aria-controls={selectedPanelId}
+              aria-selected={selected.id === showroom.id}
+              tabIndex={selected.id === showroom.id ? 0 : -1}
+              className={selected.id === showroom.id ? 'active' : ''}
+              onClick={() => setSelectedId(showroom.id)}
+              onKeyDown={(event) => selectAdjacentShowroom(event, index)}
             >
-              Ask Sunaar <ArrowRight size={15} />
+              {showroomTabLabels[showroom.id] ?? showroom.city}
             </button>
+          ))}
+        </div>
+        <div className="store-detail" id={selectedPanelId} role="tabpanel">
+          <div className="store-map-mark" aria-hidden="true">
+            <MapPin />
+            <span>{String(selectedIndex + 1).padStart(2, '0')}</span>
+          </div>
+          <div>
+            <p className="section-kicker">Verified showroom</p>
+            <h3>{selected.name}</h3>
+            <p>{selected.address}</p>
+            <dl>
+              <div>
+                <dt>Timing</dt>
+                <dd>{selected.timing}</dd>
+              </div>
+              <div>
+                <dt>Phone</dt>
+                <dd>{selected.phone}</dd>
+              </div>
+            </dl>
+            <div className="store-actions">
+              <a className="button-primary" href={`tel:${selected.phone.replace(/[^\d+]/g, '')}`}>
+                <PhoneCall size={16} /> Call showroom
+              </a>
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => openChat(`${selected.name} ka address aur visit details batao`)}
+              >
+                Ask Sunaar <ArrowRight size={15} />
+              </button>
+            </div>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="store-finder store-finder--directory" data-reveal>
+      <div className="store-finder-toolbar">
+        <div className="store-finder-count" aria-label={`${showrooms.length} verified Sunaar showrooms`}>
+          <strong>{String(showrooms.length).padStart(2, '0')}</strong>
+          <span>Verified locations with direct showroom contact</span>
+        </div>
+        <div className="store-region-filter" role="group" aria-label="Filter showrooms by region">
+          {showroomRegions.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={region === item.id ? 'active' : ''}
+              aria-pressed={region === item.id}
+              onClick={() => setRegion(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="store-directory-layout">
+        <div className="store-directory-list" role="tablist" aria-label="Choose a Sunaar showroom">
+          {visibleShowrooms.map((showroom, index) => (
+            <button
+              key={showroom.id}
+              type="button"
+              role="tab"
+              aria-controls={selectedPanelId}
+              aria-selected={selected.id === showroom.id}
+              tabIndex={selected.id === showroom.id ? 0 : -1}
+              className={selected.id === showroom.id ? 'active' : ''}
+              onClick={() => setSelectedId(showroom.id)}
+              onKeyDown={(event) => selectAdjacentShowroom(event, index)}
+            >
+              <span className="store-directory-index">
+                {String(showrooms.findIndex((item) => item.id === showroom.id) + 1).padStart(2, '0')}
+              </span>
+              <span className="store-directory-copy">
+                <strong>{showroomTabLabels[showroom.id] ?? showroom.city}</strong>
+                <small>{showroom.address}</small>
+              </span>
+              <ArrowRight className="store-directory-arrow" size={16} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+
+        <article key={selected.id} className="store-profile" id={selectedPanelId} role="tabpanel" aria-live="polite">
+          <div className="store-profile-visual" aria-hidden="true">
+            <div className="store-profile-visual-top">
+              <MapPin />
+              <span>{String(selectedIndex + 1).padStart(2, '0')}</span>
+            </div>
+            <strong>{showroomCodes[selected.id] ?? selected.city.slice(0, 3).toUpperCase()}</strong>
+            <div className="store-network-codes">
+              {(['chandigarh', 'delhi', 'jaipur'] as const).map((item) => (
+                <span key={item} className={getShowroomRegion(selected.id) === item ? 'active' : ''}>
+                  {item === 'chandigarh' ? 'CHD' : item === 'delhi' ? 'DEL' : 'JAI'}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="store-profile-copy">
+            <p className="section-kicker">Verified showroom / {selected.city}</p>
+            <h3>{selected.name}</h3>
+            <p className="store-profile-address">
+              <MapPin size={18} aria-hidden="true" />
+              <span>{selected.address}</span>
+            </p>
+            <dl className="store-profile-meta">
+              <div>
+                <dt>
+                  <Clock3 size={15} aria-hidden="true" /> Current timing
+                </dt>
+                <dd>{selected.timing}</dd>
+              </div>
+              <div>
+                <dt>
+                  <PhoneCall size={15} aria-hidden="true" /> Direct phone
+                </dt>
+                <dd>{selected.phone}</dd>
+              </div>
+            </dl>
+            <div className="store-profile-actions">
+              <a
+                className="button-primary"
+                href={getShowroomDirectionsUrl(selected)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Navigation size={16} /> Directions
+              </a>
+              <a className="button-secondary" href={`tel:${selected.phone.replace(/[^\d+]/g, '')}`}>
+                <PhoneCall size={16} /> Call
+              </a>
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => openChat(`${selected.name} ki visit plan karni hai. Timing aur details confirm karo.`)}
+              >
+                <MessageCircle size={16} /> Ask Sunaar
+              </button>
+            </div>
+            <p className="store-profile-note">
+              Sunday and holiday timings can vary. Please call or WhatsApp before travelling.
+            </p>
+          </div>
+        </article>
       </div>
     </div>
   );

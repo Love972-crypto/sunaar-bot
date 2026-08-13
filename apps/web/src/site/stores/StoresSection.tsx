@@ -1,0 +1,136 @@
+import { CSSProperties, useEffect, useRef, useState } from 'react';
+import { StoreOverlay } from './StoreOverlay';
+import { StoresStatic } from './StoresStatic';
+import {
+  STORES,
+  STORE_VIDEO_DESKTOP,
+  STORE_VIDEO_LITE,
+  STORE_VIDEO_MOBILE,
+  STORE_VIDEO_POSTER,
+  STORE_VIDEO_POSTER_MOBILE
+} from './stores.config';
+import { shouldUseLiteStoreVideo, useVideoScrub } from './useVideoScrub';
+import './stores.css';
+
+type VideoFrame = { left: number; top: number; width: number; height: number };
+
+export function StoresSection() {
+  const stores = STORES;
+  const sectionRef = useRef<HTMLElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [frame, setFrame] = useState<VideoFrame>({ left: 0, top: 0, width: 1280, height: 720 });
+  const [useLiteDesktopVideo] = useState(() => shouldUseLiteStoreVideo());
+  const scrub = useVideoScrub({ sectionRef, videoRef });
+  const videoSource = scrub.mobileMode
+    ? STORE_VIDEO_MOBILE
+    : useLiteDesktopVideo
+      ? STORE_VIDEO_LITE
+      : STORE_VIDEO_DESKTOP;
+  const posterSource = scrub.mobileMode ? STORE_VIDEO_POSTER_MOBILE : STORE_VIDEO_POSTER;
+  const sourceSize = scrub.mobileMode ? { width: 540, height: 960 } : { width: 1280, height: 720 };
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const header = document.querySelector<HTMLElement>('.site-header');
+    if (!section || !header) return;
+
+    const syncHeaderHeight = () => {
+      section.style.setProperty('--stores-header-height', `${Math.ceil(header.getBoundingClientRect().height)}px`);
+    };
+
+    syncHeaderHeight();
+    const ResizeObserverConstructor = (window as unknown as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+    const observer = ResizeObserverConstructor ? new ResizeObserverConstructor(syncHeaderHeight) : null;
+    observer?.observe(header);
+    window.addEventListener('resize', syncHeaderHeight, { passive: true });
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncHeaderHeight);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (scrub.staticMode || scrub.videoFailed) return;
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const updateFrame = () => {
+      const width = viewport.clientWidth;
+      const height = viewport.clientHeight;
+      const scale = Math.max(width / sourceSize.width, height / sourceSize.height);
+      const renderedWidth = sourceSize.width * scale;
+      const renderedHeight = sourceSize.height * scale;
+      setFrame({
+        left: (width - renderedWidth) / 2,
+        top: (height - renderedHeight) / 2,
+        width: renderedWidth,
+        height: renderedHeight
+      });
+    };
+    updateFrame();
+    const ResizeObserverConstructor = (window as unknown as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+    if (ResizeObserverConstructor) {
+      const observer = new ResizeObserverConstructor(updateFrame);
+      observer.observe(viewport);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', updateFrame);
+    return () => window.removeEventListener('resize', updateFrame);
+  }, [scrub.mobileMode, scrub.staticMode, scrub.videoFailed, sourceSize.height, sourceSize.width]);
+
+  if (scrub.staticMode || scrub.videoFailed) return <StoresStatic stores={stores} />;
+
+  const frameStyle: CSSProperties = {
+    left: frame.left,
+    top: frame.top,
+    width: frame.width,
+    height: frame.height
+  };
+  const progressStyle = { '--stores-progress': scrub.progress.toFixed(4) } as CSSProperties;
+
+  return (
+    <section ref={sectionRef} className="cinematic-stores" aria-labelledby="cinematic-stores-title">
+      <div ref={viewportRef} className="cinematic-stores-viewport" style={progressStyle}>
+        <div className="cinematic-stores-frame" style={frameStyle}>
+          <img
+            className="cinematic-stores-poster"
+            src={posterSource}
+            alt=""
+            width={sourceSize.width}
+            height={sourceSize.height}
+          />
+          {scrub.mediaMounted ? (
+            <video
+              key={videoSource}
+              ref={videoRef}
+              className={`cinematic-stores-video${scrub.videoReady ? ' is-ready' : ''}`}
+              src={videoSource}
+              poster={posterSource}
+              muted
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+              tabIndex={-1}
+              onCanPlay={scrub.markVideoReady}
+              onError={scrub.markVideoFailed}
+            />
+          ) : null}
+          <StoreOverlay
+            stores={stores}
+            activeBeat={scrub.activeBeat}
+            calibrationBeat={scrub.calibrationBeat}
+            mobileMode={scrub.mobileMode}
+          />
+        </div>
+        <div className="cinematic-stores-progress" aria-hidden="true">
+          <span />
+        </div>
+      </div>
+
+      <h2 id="cinematic-stores-title" className="cinematic-sr-only">
+        Six showrooms. One standard.
+      </h2>
+    </section>
+  );
+}
