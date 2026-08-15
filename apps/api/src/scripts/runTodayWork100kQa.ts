@@ -276,7 +276,16 @@ const outDir = requestedOutDir
 const qaPrefix = `sunaar-${round}`;
 const qaDbPath = path.join(outDir, `${qaPrefix}.sqlite`);
 
-const publicPhones = new Set(['7028970289', '8968827022', '8699777022', '9056555022', '9056904615', '9875929296', '9056905222']);
+const publicPhones = new Set([
+  '7028970289',
+  '8968827022',
+  '8699777022',
+  '9056555022',
+  '9056904615',
+  '9875929296',
+  '9056905222',
+  '9875932144'
+]);
 const mojibakePattern = /[\u00c3\u0192\u00c2\u00e0\u00d8\u00d9\u00da\u00db]/;
 const routeLeakPattern =
   /Chandigarh showroom[\s\S]*NAC Manimajra[\s\S]*Lajpat|Lajpat[\s\S]*Rajouri[\s\S]*Pitampura/i;
@@ -1453,7 +1462,7 @@ function regressionSeed(): Omit<TodayCase, 'no'>[] {
       category: 'timing_aggregate_consistent',
       question: 'showroom timings?',
       expect: {
-        required: [/Chandigarh: 10:30 AM to 8:15 PM/i, /Lajpat Nagar: 10:45 AM to 8:30 PM/i],
+        required: [/Chandigarh(?: showroom)?: 10:30 AM to 8:15 PM/i, /Lajpat Nagar(?: showroom)?: 10:45 AM to 8:30 PM/i],
         expectedRoutes: ['timing']
       }
     },
@@ -2025,7 +2034,7 @@ function regressionSeed(): Omit<TodayCase, 'no'>[] {
       category: 'silent_agreement_showroom_plain',
       question: 'Where is the showroom?',
       expect: {
-        required: [/verified showrooms/i, /Chandigarh/i, /Jaipur Vaishali Nagar/i],
+        required: [/verified showrooms/i, /Chandigarh/i, /Jaipur showroom/i, /\bC Scheme\b/i],
         forbidden: [/10:30 AM|10:45 AM/i],
         expectedRoutes: ['showroom']
       }
@@ -2099,7 +2108,7 @@ function regressionSeed(): Omit<TodayCase, 'no'>[] {
       category: 'jaipur_verified_showroom',
       question: 'Jaipur showroom address and phone',
       expect: {
-        required: [/Jaipur Vaishali Nagar showroom/i, /S-25, Nemi Nagar Extension/i, /94140-65601/i],
+        required: [/Jaipur showroom/i, /\bC Scheme\b/i, /Jaipuria Mansion/i, /9875932144/i],
         forbidden: [/does not have a showroom in Jaipur/i],
         expectedRoutes: ['showroom']
       }

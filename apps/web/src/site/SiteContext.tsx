@@ -1,5 +1,6 @@
-import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { api } from '../api';
+import type { Collection, SiteImage } from './siteData';
 
 export type PublicShowroom = {
   id: string;
@@ -24,18 +25,117 @@ export type PublicSiteContext = {
   showrooms: PublicShowroom[];
 };
 
+export type PublishedMediaReference = {
+  assetId?: string | null;
+  src?: string | null;
+  alt: string;
+  width?: number | null;
+  height?: number | null;
+  focalX: number;
+  focalY: number;
+  focalMobileX?: number;
+  focalMobileY?: number;
+};
+
+export type PublishedPage = {
+  title: string;
+  isVisible: boolean;
+  seo: {
+    title: string;
+    description: string;
+    shareImage?: PublishedMediaReference | null;
+  };
+  sections: Record<string, unknown>;
+};
+
+export type PublishedCollection = {
+  slug: string;
+  title: string;
+  displayOrder?: number;
+  isVisible?: boolean;
+  eyebrow: string;
+  shortDescription: string;
+  story: string;
+  enquiryText: string;
+  heroMode: 'wide' | 'portrait';
+  hero: PublishedMediaReference;
+  gallery: Array<{
+    id: string;
+    name: string;
+    category: string;
+    enquiryText: string;
+    media: PublishedMediaReference;
+  }>;
+};
+
+export type PublishedBusinessFact = {
+  text?: string;
+  enabled?: boolean;
+  amount?: number;
+  unit?: string;
+  url?: string;
+  phone?: string;
+  details?: Record<string, unknown>;
+  [key: string]: unknown;
+};
+
+export type PublishedSiteSnapshot = {
+  schemaVersion: 1;
+  version: number;
+  publishedAt: string;
+  pages: Record<string, PublishedPage>;
+  collections: PublishedCollection[];
+  businessFacts: Record<string, PublishedBusinessFact>;
+  stores: Array<Omit<PublicShowroom, 'id'> & {
+    key: string;
+    displayOrder?: number;
+    isVisible?: boolean;
+    pincode?: string | null;
+    directionsUrl?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+  }>;
+  media: Record<string, {
+    id: string;
+    mediaType: 'image' | 'video';
+    mimeType: string;
+    width: number | null;
+    height: number | null;
+    durationSeconds: number | null;
+    altText: string;
+    focalX: number;
+    focalY: number;
+    focalMobileX?: number;
+    focalMobileY?: number;
+    url: string;
+    thumbnailUrl: string | null;
+    posterUrl: string | null;
+  }>;
+};
+
 type SiteContextValue = {
   data: PublicSiteContext | null;
+  content: PublishedSiteSnapshot | null;
   loading: boolean;
   unavailable: boolean;
+  contentUnavailable: boolean;
+  previewMode: boolean;
 };
 
 const SiteContext = createContext<SiteContextValue | null>(null);
 const SITE_CONTEXT_CACHE_KEY = 'sunaar-public-site-context-v3';
+const SITE_CONTENT_CACHE_KEY = 'sunaar-public-site-content-v1';
+const SITE_CONTEXT_UPDATE_CHANNEL = 'sunaar-site-content-updates-v1';
+const SITE_CONTEXT_UPDATE_STORAGE_KEY = 'sunaar-site-content-update-signal-v1';
 const SITE_CONTEXT_CACHE_TTL_MS = 5 * 60 * 1000;
 
 type CachedSiteContext = {
   value: PublicSiteContext;
+  storedAt: number;
+};
+
+type CachedSiteContent = {
+  value: PublishedSiteSnapshot;
   storedAt: number;
 };
 
@@ -61,20 +161,73 @@ function cacheSiteContext(value: PublicSiteContext) {
   }
 }
 
-export function invalidateSiteContextCache() {
+function readCachedSiteContent(): PublishedSiteSnapshot | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const cached = JSON.parse(window.sessionStorage.getItem(SITE_CONTENT_CACHE_KEY) ?? 'null') as CachedSiteContent | null;
+    if (!cached?.value || Date.now() - cached.storedAt > SITE_CONTEXT_CACHE_TTL_MS) return null;
+    return cached.value;
+  } catch {
+    return null;
+  }
+}
+
+function cacheSiteContent(value: PublishedSiteSnapshot) {
+  try {
+    window.sessionStorage.setItem(
+      SITE_CONTENT_CACHE_KEY,
+      JSON.stringify({ value, storedAt: Date.now() } satisfies CachedSiteContent)
+    );
+  } catch {
+    // The published website still renders when browser storage is unavailable.
+  }
+}
+
+function clearSiteContextCache() {
   if (typeof window === 'undefined') return;
   try {
     window.sessionStorage.removeItem(SITE_CONTEXT_CACHE_KEY);
+    window.sessionStorage.removeItem(SITE_CONTENT_CACHE_KEY);
   } catch {
     // A fresh API request still happens when storage is unavailable.
   }
 }
 
+export function invalidateSiteContextCache() {
+  if (typeof window === 'undefined') return;
+  clearSiteContextCache();
+
+  try {
+    if ('BroadcastChannel' in window) {
+      const channel = new BroadcastChannel(SITE_CONTEXT_UPDATE_CHANNEL);
+      channel.postMessage({ type: 'published-content-changed', at: Date.now() });
+      channel.close();
+    }
+  } catch {
+    // The storage signal below remains available in older or restricted browsers.
+  }
+
+  try {
+    window.localStorage.setItem(
+      SITE_CONTEXT_UPDATE_STORAGE_KEY,
+      `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
+  } catch {
+    // Other tabs still refresh on visibility change and the one-minute safety poll.
+  }
+}
+
 export function SiteContextProvider({ children }: { children: ReactNode }) {
-  const [cachedAtMount] = useState(readCachedSiteContext);
+  const [previewMode] = useState(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('sitePreview') === 'draft'
+  );
+  const [cachedAtMount] = useState(() => previewMode ? null : readCachedSiteContext());
+  const [cachedContentAtMount] = useState(() => previewMode ? null : readCachedSiteContent());
   const [data, setData] = useState<PublicSiteContext | null>(cachedAtMount);
-  const [loading, setLoading] = useState(!cachedAtMount);
+  const [content, setContent] = useState<PublishedSiteSnapshot | null>(cachedContentAtMount);
+  const [loading, setLoading] = useState(!cachedAtMount || !cachedContentAtMount);
   const [unavailable, setUnavailable] = useState(false);
+  const [contentUnavailable, setContentUnavailable] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -82,17 +235,35 @@ export function SiteContextProvider({ children }: { children: ReactNode }) {
     const refresh = () => {
       if (refreshing) return;
       refreshing = true;
-      api<PublicSiteContext>('/api/public/site-context')
-        .then((value) => {
-          if (!active) return;
-          cacheSiteContext(value);
-          setData(value);
+      Promise.allSettled([
+        api<PublicSiteContext>('/api/public/site-context'),
+        api<{ snapshot: PublishedSiteSnapshot | null }>(
+          previewMode ? '/api/internal/website-admin/preview' : '/api/public/site-content'
+        )
+      ]).then(([contextResult, contentResult]) => {
+        if (!active) return;
+        const nextContent = contentResult.status === 'fulfilled' ? contentResult.value.snapshot : null;
+        if (contentResult.status === 'fulfilled' && contentResult.value.snapshot) {
+          if (!previewMode) cacheSiteContent(contentResult.value.snapshot);
+          setContent(contentResult.value.snapshot);
+          setContentUnavailable(false);
+        } else {
+          setContentUnavailable(true);
+        }
+        if (previewMode && nextContent) {
+          setData(siteContextFromSnapshot(
+            nextContent,
+            contextResult.status === 'fulfilled' ? contextResult.value : null
+          ));
           setUnavailable(false);
-        })
-        .catch(() => {
-          if (active) setUnavailable(true);
-        })
-        .finally(() => {
+        } else if (contextResult.status === 'fulfilled') {
+          cacheSiteContext(contextResult.value);
+          setData(contextResult.value);
+          setUnavailable(false);
+        } else {
+          setUnavailable(true);
+        }
+      }).finally(() => {
           refreshing = false;
           if (active) setLoading(false);
         });
@@ -100,18 +271,199 @@ export function SiteContextProvider({ children }: { children: ReactNode }) {
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') refresh();
     };
+    const refreshAfterPublish = () => {
+      clearSiteContextCache();
+      refresh();
+    };
+    const refreshFromStorage = (event: StorageEvent) => {
+      if (event.key === SITE_CONTEXT_UPDATE_STORAGE_KEY) refreshAfterPublish();
+    };
+    let updateChannel: BroadcastChannel | null = null;
+    try {
+      if ('BroadcastChannel' in window) {
+        updateChannel = new BroadcastChannel(SITE_CONTEXT_UPDATE_CHANNEL);
+        updateChannel.addEventListener('message', refreshAfterPublish);
+      }
+    } catch {
+      updateChannel = null;
+    }
     refresh();
     const timer = window.setInterval(refresh, 60_000);
     document.addEventListener('visibilitychange', refreshWhenVisible);
+    window.addEventListener('storage', refreshFromStorage);
     return () => {
       active = false;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
+      window.removeEventListener('storage', refreshFromStorage);
+      updateChannel?.removeEventListener('message', refreshAfterPublish);
+      updateChannel?.close();
     };
-  }, []);
+  }, [previewMode]);
 
-  const value = useMemo(() => ({ data, loading, unavailable }), [data, loading, unavailable]);
+  const value = useMemo(
+    () => ({ data, content, loading, unavailable, contentUnavailable, previewMode }),
+    [content, contentUnavailable, data, loading, previewMode, unavailable]
+  );
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
+}
+
+function siteContextFromSnapshot(
+  snapshot: PublishedSiteSnapshot,
+  liveContext: PublicSiteContext | null
+): PublicSiteContext {
+  const brandName = snapshot.businessFacts['brand.name']?.text;
+  const whatsappUrl = snapshot.businessFacts['contact.whatsapp']?.url;
+  return {
+    brandName: typeof brandName === 'string' && brandName.trim()
+      ? brandName
+      : liveContext?.brandName ?? 'Sunaar The Jeweller',
+    whatsappUrl: typeof whatsappUrl === 'string' && whatsappUrl.trim()
+      ? whatsappUrl
+      : liveContext?.whatsappUrl ?? 'https://wa.me/917028970289',
+    goldRate: liveContext?.goldRate ?? null,
+    showrooms: snapshot.stores
+      .filter((store) => store.isVisible !== false)
+      .sort((left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0))
+      .map((store) => ({
+        id: store.key,
+        name: store.name,
+        city: store.city,
+        address: store.address,
+        phone: store.phone,
+        timing: store.timing
+      }))
+  };
+}
+
+export function usePublishedPage(slug: string) {
+  return useSiteContext().content?.pages[slug] ?? null;
+}
+
+export function useManagedPageSections<T extends Record<string, unknown>>(slug: string, fallback: T): T {
+  const page = usePublishedPage(slug);
+  return useMemo(
+    () => mergeManagedContent(fallback, page?.sections) as T,
+    [fallback, page?.sections]
+  );
+}
+
+export function usePublishedBusinessFact(key: string) {
+  return useSiteContext().content?.businessFacts[key] ?? null;
+}
+
+export function usePublishedCollections(fallback: Collection[]) {
+  const { content } = useSiteContext();
+  return useMemo(() => mapPublishedCollections(content, fallback), [content, fallback]);
+}
+
+export function mapPublishedCollections(content: PublishedSiteSnapshot | null, fallback: Collection[]) {
+  if (!content) return fallback;
+  return [...content.collections]
+    .filter((collection) => collection.isVisible !== false)
+    .sort((left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0))
+    .map((collection): Collection => ({
+      slug: collection.slug,
+      title: collection.title,
+      eyebrow: collection.eyebrow,
+      shortDescription: collection.shortDescription,
+      story: collection.story,
+      heroMode: collection.heroMode,
+      hero: resolvePublishedImage(collection.hero, content),
+      pieces: collection.gallery.map((piece) => ({
+        ...resolvePublishedImage(piece.media, content),
+        name: piece.name,
+        category: piece.category,
+        enquiry: piece.enquiryText
+      }))
+    }));
+}
+
+export function resolvePublishedImage(reference: PublishedMediaReference, content: PublishedSiteSnapshot): SiteImage {
+  const asset = reference.assetId ? content.media[reference.assetId] : null;
+  return {
+    src: asset?.url ?? reference.src ?? '',
+    width: reference.width ?? asset?.width ?? 1600,
+    height: reference.height ?? asset?.height ?? 900,
+    alt: reference.alt || asset?.altText || '',
+    focalX: reference.focalX ?? asset?.focalX ?? 0.5,
+    focalY: reference.focalY ?? asset?.focalY ?? 0.5,
+    focalMobileX: reference.focalMobileX ?? asset?.focalMobileX ?? reference.focalX ?? asset?.focalX ?? 0.5,
+    focalMobileY: reference.focalMobileY ?? asset?.focalMobileY ?? reference.focalY ?? asset?.focalY ?? 0.5
+  };
+}
+
+export function focalPointStyle(image: Pick<SiteImage, 'focalX' | 'focalY' | 'focalMobileX' | 'focalMobileY'>): CSSProperties | undefined {
+  if (image.focalX === undefined && image.focalY === undefined) return undefined;
+  return {
+    objectPosition: `${(image.focalX ?? 0.5) * 100}% ${(image.focalY ?? 0.5) * 100}%`,
+    '--sunaar-mobile-focal': `${(image.focalMobileX ?? image.focalX ?? 0.5) * 100}% ${(image.focalMobileY ?? image.focalY ?? 0.5) * 100}%`
+  } as CSSProperties;
+}
+
+function mergeManagedContent(defaultValue: unknown, publishedValue: unknown): unknown {
+  if (publishedValue === undefined) return defaultValue;
+  if (Array.isArray(defaultValue)) return Array.isArray(publishedValue) ? publishedValue : defaultValue;
+  if (
+    defaultValue &&
+    publishedValue &&
+    typeof defaultValue === 'object' &&
+    typeof publishedValue === 'object' &&
+    !Array.isArray(publishedValue)
+  ) {
+    const defaults = defaultValue as Record<string, unknown>;
+    const published = publishedValue as Record<string, unknown>;
+    return Object.fromEntries(
+      Array.from(new Set([...Object.keys(defaults), ...Object.keys(published)]))
+        .map((key) => [key, mergeManagedContent(defaults[key], published[key])])
+    );
+  }
+  return publishedValue;
+}
+
+export type ManagedPageHero = {
+  kicker: string;
+  title: string;
+  body: string;
+  image: SiteImage;
+  imagePosition: string;
+  isVisible: boolean;
+};
+
+export function useManagedPageHero(slug: string, fallback: Omit<ManagedPageHero, 'isVisible'>): ManagedPageHero {
+  const { content } = useSiteContext();
+  return useMemo(() => {
+    const page = content?.pages[slug];
+    const hero = page?.sections.hero && typeof page.sections.hero === 'object' && !Array.isArray(page.sections.hero)
+      ? page.sections.hero as Record<string, unknown>
+      : {};
+    const candidate = hero.media && typeof hero.media === 'object' && !Array.isArray(hero.media)
+      ? hero.media as Record<string, unknown>
+      : null;
+    const image = content && candidate && (candidate.assetId || candidate.src)
+      ? resolvePublishedImage({
+          assetId: typeof candidate.assetId === 'string' ? candidate.assetId : null,
+          src: typeof candidate.src === 'string' ? candidate.src : null,
+          alt: typeof candidate.alt === 'string' && candidate.alt.trim() ? candidate.alt : fallback.image.alt,
+          width: typeof candidate.width === 'number' ? candidate.width : null,
+          height: typeof candidate.height === 'number' ? candidate.height : null,
+          focalX: typeof candidate.focalX === 'number' ? candidate.focalX : 0.5,
+          focalY: typeof candidate.focalY === 'number' ? candidate.focalY : 0.5,
+          focalMobileX: typeof candidate.focalMobileX === 'number' ? candidate.focalMobileX : undefined,
+          focalMobileY: typeof candidate.focalMobileY === 'number' ? candidate.focalMobileY : undefined
+        }, content)
+      : fallback.image;
+    return {
+      kicker: typeof hero.eyebrow === 'string' && hero.eyebrow.trim() ? hero.eyebrow : fallback.kicker,
+      title: typeof hero.heading === 'string' && hero.heading.trim() ? hero.heading : fallback.title,
+      body: typeof hero.description === 'string' && hero.description.trim() ? hero.description : fallback.body,
+      image,
+      imagePosition: image.focalX !== undefined || image.focalY !== undefined
+        ? `${(image.focalX ?? 0.5) * 100}% ${(image.focalY ?? 0.5) * 100}%`
+        : fallback.imagePosition,
+      isVisible: page?.isVisible !== false
+    };
+  }, [content, fallback, slug]);
 }
 
 export function useSiteContext() {

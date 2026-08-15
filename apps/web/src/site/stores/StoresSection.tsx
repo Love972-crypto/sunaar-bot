@@ -1,4 +1,5 @@
-import { CSSProperties, useEffect, useRef, useState } from 'react';
+import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { useSiteContext } from '../SiteContext';
 import { StoreOverlay } from './StoreOverlay';
 import { StoresStatic } from './StoresStatic';
 import {
@@ -15,7 +16,35 @@ import './stores.css';
 type VideoFrame = { left: number; top: number; width: number; height: number };
 
 export function StoresSection() {
-  const stores = STORES;
+  const { content } = useSiteContext();
+  const stores = useMemo(() => {
+    if (!content) return STORES;
+    const publishedByKey = new Map(content.stores.map((store) => [store.key, store]));
+    const keyByStoreId: Record<(typeof STORES)[number]['id'], string> = {
+      chandigarh: 'chandigarh',
+      manimajra: 'manimajra',
+      'lajpat-nagar': 'lajpat',
+      'rajouri-garden': 'rajouri',
+      pitampura: 'pitampura',
+      jaipur: 'jaipur'
+    };
+    return STORES.flatMap((store) => {
+      const published = publishedByKey.get(keyByStoreId[store.id]);
+      if (!published || published.isVisible === false) return [];
+      return [{
+        ...store,
+        city: published.city,
+        name: published.name,
+        address: published.address,
+        phone: published.phone,
+        hours: published.timing,
+        directionsUrl: published.directionsUrl ?? undefined,
+        coords: typeof published.latitude === 'number' && typeof published.longitude === 'number'
+          ? { lat: published.latitude, lng: published.longitude }
+          : store.coords
+      }];
+    });
+  }, [content]);
   const sectionRef = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -88,6 +117,7 @@ export function StoresSection() {
     height: frame.height
   };
   const progressStyle = { '--stores-progress': scrub.progress.toFixed(4) } as CSSProperties;
+  const visibleBeat = scrub.calibrationBeat ?? scrub.activeBeat;
 
   return (
     <section ref={sectionRef} className="cinematic-stores" aria-labelledby="cinematic-stores-title">
@@ -122,6 +152,16 @@ export function StoresSection() {
             calibrationBeat={scrub.calibrationBeat}
             mobileMode={scrub.mobileMode}
           />
+        </div>
+        <div className={`cinematic-stores-intro${visibleBeat === 'intro' ? ' is-active' : ''}`}>
+          <p>Our stores</p>
+          <h1>Six showrooms. One standard.</h1>
+          <span>Scroll to follow the journey</span>
+        </div>
+        <div className={`cinematic-stores-outro${visibleBeat === 'outro' ? ' is-active' : ''}`}>
+          <p>Sunaar The Jeweller</p>
+          <h2>Wherever you find us, you find the same promise.</h2>
+          <span>Chandigarh / Manimajra / New Delhi / Jaipur</span>
         </div>
         <div className="cinematic-stores-progress" aria-hidden="true">
           <span />

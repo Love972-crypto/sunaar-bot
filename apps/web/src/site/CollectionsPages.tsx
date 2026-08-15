@@ -4,7 +4,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useChatDock } from './ChatDockContext';
 import { DeferredImage } from './DeferredImage';
 import { EnquiryForm, JewelleryGallery, PageHero, SectionHeading } from './SiteComponents';
-import { collectionBySlug, collections } from './siteData';
+import { focalPointStyle, useManagedPageHero, usePublishedCollections, usePublishedPage } from './SiteContext';
+import { collections, type Collection } from './siteData';
 
 const collectionFilters = [
   { id: 'all', label: 'All' },
@@ -25,7 +26,7 @@ const filterPatterns: Record<Exclude<CollectionFilter, 'all'>, RegExp> = {
   men: /\bgents|men'?s?\b/i
 };
 
-function collectionSearchText(collection: (typeof collections)[number]) {
+function collectionSearchText(collection: Collection) {
   return [
     collection.title,
     collection.eyebrow,
@@ -37,33 +38,47 @@ function collectionSearchText(collection: (typeof collections)[number]) {
     .toLocaleLowerCase('en-IN');
 }
 
+function CollectionsUnavailable() {
+  return (
+    <section className="not-found-page">
+      <span>404</span>
+      <h1>This collection page is not currently published.</h1>
+      <Link to="/">Return home <ArrowRight size={16} /></Link>
+    </section>
+  );
+}
+
 export function CollectionsPage() {
+  const activeCollections = usePublishedCollections(collections);
+  const page = usePublishedPage('collections');
+  const hero = useManagedPageHero('collections', {
+    kicker: 'The collection house', title: 'Jewellery with eight distinct points of view.',
+    body: 'Explore authentic Sunaar campaign and product imagery, then continue the conversation in a showroom for availability and a verified quote.',
+    image: { src: '/site/images/diamond-editorial-official.webp', width: 1400, height: 1751, alt: 'Sunaar diamond jewellery editorial' },
+    imagePosition: 'right top'
+  });
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<CollectionFilter>('all');
   const visibleCollections = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase('en-IN');
-    return collections.filter((collection) => {
+    return activeCollections.filter((collection) => {
       const searchable = collectionSearchText(collection);
       const matchesQuery = !normalizedQuery || searchable.includes(normalizedQuery);
       const matchesFilter = activeFilter === 'all' || filterPatterns[activeFilter].test(searchable);
       return matchesQuery && matchesFilter;
     });
-  }, [activeFilter, query]);
+  }, [activeCollections, activeFilter, query]);
+  if (page?.isVisible === false) return <CollectionsUnavailable />;
 
   return (
     <>
       <PageHero
-        kicker="The collection house"
-        title="Jewellery with eight distinct points of view."
-        body="Explore authentic Sunaar campaign and product imagery, then continue the conversation in a showroom for availability and a verified quote."
+        kicker={hero.kicker}
+        title={hero.title}
+        body={hero.body}
         className="page-hero--portrait-right"
-        image={{
-          src: '/site/images/diamond-editorial-official.webp',
-          width: 1400,
-          height: 1751,
-          alt: 'Sunaar diamond jewellery editorial'
-        }}
-        imagePosition="right top"
+        image={hero.image}
+        imagePosition={hero.imagePosition}
       />
 
       <section className="site-section collection-index">
@@ -112,6 +127,7 @@ export function CollectionsPage() {
                   width={collection.hero.width}
                   height={collection.hero.height}
                   alt={collection.hero.alt}
+                  style={focalPointStyle(collection.hero)}
                   rootMargin="700px 0px"
                 />
                 <span>{String(index + 1).padStart(2, '0')}</span>
@@ -120,6 +136,7 @@ export function CollectionsPage() {
                 <p className="section-kicker">{collection.eyebrow}</p>
                 <h2>{collection.title}</h2>
                 <p>{collection.shortDescription}</p>
+                <p className="collection-image-count">{collection.pieces.length} selected photographs</p>
                 <span className="text-link">
                   Enter collection <ArrowUpRight size={15} />
                 </span>
@@ -169,9 +186,11 @@ export function CollectionsPage() {
 export function CollectionDetailPage() {
   const { slug } = useParams();
   const { openChat } = useChatDock();
-  const collection = collectionBySlug(slug);
+  const page = usePublishedPage('collections');
+  const activeCollections = usePublishedCollections(collections);
+  const collection = activeCollections.find((item) => item.slug === slug);
 
-  if (!collection) {
+  if (page?.isVisible === false || !collection) {
     return (
       <section className="not-found-page">
         <span>404</span>
@@ -183,8 +202,8 @@ export function CollectionDetailPage() {
     );
   }
 
-  const index = collections.findIndex((item) => item.slug === collection.slug);
-  const next = collections[(index + 1) % collections.length];
+  const index = activeCollections.findIndex((item) => item.slug === collection.slug);
+  const next = activeCollections[(index + 1) % activeCollections.length];
 
   return (
     <>
@@ -200,6 +219,7 @@ export function CollectionDetailPage() {
           width={collection.hero.width}
           height={collection.hero.height}
           alt={collection.hero.alt}
+          style={focalPointStyle(collection.hero)}
           loading="eager"
           decoding="async"
           {...{ fetchpriority: 'high' }}
@@ -238,6 +258,11 @@ export function CollectionDetailPage() {
           title={`Inside ${collection.title}`}
           body="These are authentic Sunaar images. Current stock, dimensions, weight and price are confirmed by the showroom team."
         />
+        <div className="collection-archive-line" data-reveal>
+          <span>{String(collection.pieces.length).padStart(2, '0')} curated views</span>
+          <span>Official Sunaar photography</span>
+          <span>Price on request</span>
+        </div>
         <JewelleryGallery pieces={collection.pieces} heading={`${collection.title} jewellery`} />
       </section>
 
@@ -271,6 +296,7 @@ export function CollectionDetailPage() {
             width={collection.pieces[0].width}
             height={collection.pieces[0].height}
             alt={collection.pieces[0].alt}
+            style={focalPointStyle(collection.pieces[0])}
             rootMargin="700px 0px"
           />
         </div>

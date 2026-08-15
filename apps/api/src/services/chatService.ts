@@ -13,6 +13,7 @@ import {
 import { getCustomerLanguageProfile, normalizeMultilingualInput } from './languageService.js';
 import { localizePublicAnswerForCustomer } from './publicAnswerLocalizationService.js';
 import { enforcePublicSavingsSchemeTerminology } from './publicTerminologyService.js';
+import { applyPublishedBusinessFactsToPublicAnswer } from './publicBusinessFactsService.js';
 import { deriveNormalizedLeadIntent, normalizeLeadPhone } from './leadMetadataService.js';
 import { enqueueLearningShadowTask } from './learningShadowService.js';
 import { answerWithRag } from './ragService.js';
@@ -75,7 +76,7 @@ export async function handleChat(input: {
           answer: normalizePublicPhoneFormatting(answer.answer)
         }
       : answer;
-  const finalAnswer =
+  const localizedAnswer =
     input.mode === 'public'
       ? enforcePublicSavingsSchemeTerminology(
           localizePublicAnswerForCustomer(
@@ -84,6 +85,10 @@ export async function handleChat(input: {
           )
         )
       : formattedAnswer;
+  const finalAnswer =
+    input.mode === 'public'
+      ? await applyPublishedBusinessFactsToPublicAnswer(localizedAnswer)
+      : localizedAnswer;
   const assistant = await query<{ id: string }>(
     `INSERT INTO chat_messages(
        session_id, role, content, citations, confidence, user_message_id,
@@ -2034,7 +2039,8 @@ function normalizePublicPhoneFormatting(answer: string) {
     '9056555022': '+91 90565 55022',
     '9056904615': '+91 90569 04615',
     '9875929296': '+91 98759 29296',
-    '9056905222': '+91 90569 05222'
+    '9056905222': '+91 90569 05222',
+    '9875932144': '+91 9875932144'
   };
   let normalized = answer;
   for (const [digits, formatted] of Object.entries(phoneMap)) {

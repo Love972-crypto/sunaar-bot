@@ -20,6 +20,7 @@ export type CinematicStore = {
   group: 'tricity' | 'delhi' | 'jaipur';
   coords?: { lat: number; lng: number };
   placeId?: string;
+  directionsUrl?: string;
   pin: StorePosition;
   card: {
     side: 'left' | 'right';
@@ -177,6 +178,7 @@ export const STORES: CinematicStore[] = [
 ];
 
 export function getStoreDirectionsUrl(store: CinematicStore) {
+  if (store.directionsUrl) return store.directionsUrl;
   if (store.coords && store.placeId) {
     return `https://www.google.com/maps/search/?api=1&query=${store.coords.lat},${store.coords.lng}&query_place_id=${store.placeId}`;
   }

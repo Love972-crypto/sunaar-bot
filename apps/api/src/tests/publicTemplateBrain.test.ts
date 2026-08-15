@@ -7,9 +7,10 @@ import {
   routePublicIntent,
   type LanguageKeyedTemplateMap
 } from '../services/publicTemplateBrain.js';
+import type { LiveGoldRate } from '../services/liveGoldRateService.js';
 
 const getSunaarLiveGoldRateMock = vi.hoisted(() =>
-  vi.fn(async () => ({
+  vi.fn(async (): Promise<LiveGoldRate | null> => ({
     text: "Today's Gold Rate: Rs.93,500/- (10g) 22kt",
     sourceUrl: 'https://sunaarbystj.com/',
     fetchedAt: '2026-06-20T00:00:00.000Z',
@@ -272,7 +273,7 @@ describe('public template brain', () => {
     ['Gurgaon showroom hai?', ['Gurgaon'], ['NAC Manimajra showroom\nAddress']],
     ['Ambala me showroom hai?', ['Ambala'], ['New Delhi Pitampura showroom\nAddress']],
     ['Patiala Sunaar showroom?', ['Patiala'], ['New Delhi Rajouri Garden showroom\nAddress']],
-    ['Jaipur nearest showroom', ['Jaipur Vaishali Nagar showroom', '+91 94140-65601'], ['Chandigarh showroom\nAddress']],
+    ['Jaipur nearest showroom', ['Jaipur showroom', '+91 9875932144'], ['Chandigarh showroom\nAddress', 'Vaishali Nagar']],
     ['Kharar branch available hai?', ['Kharar'], ['New Delhi Lajpat Nagar showroom\nAddress']],
     ['Bathinda me showroom hai kya', ['Bathinda'], ['New Delhi Pitampura showroom\nAddress']]
   ] as const;
@@ -1324,7 +1325,7 @@ describe('public template brain', () => {
     expect(estimate?.answer).not.toContain('Rs.93,500');
     expect(estimate?.source_documents).toEqual([]);
 
-    expect(getSunaarLiveGoldRateMock).not.toHaveBeenCalled();
+    expect(getSunaarLiveGoldRateMock).toHaveBeenCalledTimes(1);
   });
 
   it('does not offer 24kt adjustment in generic estimate wording', async () => {
@@ -1389,6 +1390,22 @@ describe('public template brain', () => {
     expect(booking?.answer).toContain('preferred showroom');
     expect(booking?.lead_capture_required).toBe(true);
     expect(goldRate?.answer).toContain('Aaj ka Sunaar 22kt sone ka rate');
+  });
+
+  it('keeps an unavailable gold-rate request on the gold-rate route without stock-copy drift', async () => {
+    getSunaarLiveGoldRateMock.mockResolvedValueOnce(null);
+
+    const answer = await answerWithPublicTemplateBrain('today gold rate');
+
+    expect(answer?.resolved_intent).toBe('gold_rate');
+    expect(answer?.answer).toContain('verified Sunaar 22kt gold rate');
+    expect(answer?.answer).toContain('official website source');
+    expect(answer?.answer).toContain('will not guess or share an old rate');
+    expect(answer?.answer).toContain('+91 7028970289');
+    expect(answer?.answer).not.toContain('product photo/code');
+    expect(answer?.answer).not.toContain('live stock');
+    expect(answer?.answer).not.toMatch(/Rs\.?\s*[0-9]/i);
+    expect(answer?.lead_capture_required).toBe(true);
   });
 
   const instagramLeadPrompts = [
@@ -1596,7 +1613,7 @@ describe('public template brain', () => {
       const answer = await answerWithPublicTemplateBrain(query);
 
       expectManual24ktCta(answer);
-      expect(getSunaarLiveGoldRateMock).not.toHaveBeenCalled();
+      if (query.includes('10 gram')) expect(getSunaarLiveGoldRateMock).not.toHaveBeenCalled();
     }
   );
 
@@ -1612,7 +1629,33 @@ describe('public template brain', () => {
     const answer = await answerWithPublicTemplateBrain(query);
 
     expectManual24ktCta(answer);
-    expect(getSunaarLiveGoldRateMock).not.toHaveBeenCalled();
+  });
+
+  it('uses exact owner-verified 24kt and 18kt rates without purity formula drift', async () => {
+    getSunaarLiveGoldRateMock.mockResolvedValue({
+      text: "Today's Gold Rate: Rs.1,37,500/- (10g) 22kt",
+      sourceUrl: 'sunaar://owner-verified-gold-rates',
+      sourceType: 'owner_verified',
+      fetchedAt: '2026-08-12T06:00:00.000Z',
+      fromCache: true,
+      stale: false,
+      rate22ktPerGram: 13750,
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 }
+    });
+
+    const pureRate = await answerWithPublicTemplateBrain('what is today 24kt gold rate?');
+    const eighteenRate = await answerWithPublicTemplateBrain('what is today 18kt gold rate?');
+    const eighteenEstimate = await answerWithPublicTemplateBrain('10 gram 18kt ring estimate');
+    const pureJewellery = await answerWithPublicTemplateBrain('10 gram 24kt chain price?');
+
+    expect(pureRate?.answer).toContain('Rs.1,50,000/- per 10g');
+    expect(eighteenRate?.answer).toContain('Rs.1,12,500/- per 10g');
+    expect(eighteenRate?.answer).toContain('verified 18kt gold rate');
+    expect(eighteenEstimate?.answer).toContain('Rs.1,12,500');
+    expect(eighteenEstimate?.answer).toContain('owner-verified 18kt rate');
+    expect(pureRate?.source_documents[0]?.source_file_name).toBe('Sunaar owner-verified gold-rate record');
+    expect(pureJewellery?.answer).toContain('manual confirmation');
+    expect(pureJewellery?.answer).not.toContain('Rs.1,50,000');
   });
 
   it.each([
@@ -1636,14 +1679,25 @@ describe('public template brain', () => {
     const answer = await answerWithPublicTemplateBrain('nearest showroom from jaipur');
 
     expect(answer?.resolved_intent).toBe('nearest_showroom');
-    expect(answer?.answer).toContain('Jaipur Vaishali Nagar showroom');
-    expect(answer?.answer).toContain('S-25, Nemi Nagar Extension');
-    expect(answer?.answer).toContain('+91 94140-65601');
+    expect(answer?.answer).toContain('Jaipur showroom');
+    expect(answer?.answer).toContain('Jaipuria Mansion');
+    expect(answer?.answer).toContain('Rajasthan 302001');
+    expect(answer?.answer).toContain('+91 9875932144');
+    expect(answer?.answer).not.toContain('Vaishali Nagar');
     expect(answer?.answer).not.toContain('does not have a showroom in Jaipur');
   });
 
+  it('maps the retired Vaishali Nagar address alias to the current C Scheme showroom', async () => {
+    const answer = await answerWithPublicTemplateBrain('Vaishali Nagar Jaipur showroom ka phone batao');
+
+    expect(answer?.answer).toContain('Jaipur showroom');
+    expect(answer?.answer).toContain('+91 9875932144');
+    expect(answer?.answer).not.toContain('+91 94140-65601');
+    expect(answer?.answer).not.toContain('S-25, Nemi Nagar Extension');
+  });
+
   it.each([
-    ['जयपुर से nearest showroom', 'Jaipur Vaishali Nagar showroom'],
+    ['जयपुर से nearest showroom', 'Jaipur showroom'],
     ['अंबाला से कौन सा showroom पास है', 'Chandigarh showroom']
   ])('recognizes a native Hindi city in "%s"', async (query, expectedShowroom) => {
     const answer = await answerWithPublicTemplateBrain(query);
@@ -2131,6 +2185,26 @@ describe('public template brain', () => {
     expect(answer?.answer).toContain('GST');
     expect(answer?.answer.toLowerCase()).not.toContain('internal');
     expect(answer?.answer.toLowerCase()).not.toContain('private');
+  });
+
+  it.each([
+    ['25 gram 18kt chain ka price', '25g 18kt', 'Rs.1,99,227'],
+    ['100 gram 18kt haar ka price', '100g 18kt', 'Rs.7,96,909'],
+    ['2.5 gram 14kt ring ka price', '2.5g 14kt', 'Rs.15,495'],
+    ['100 gram 14kt set ka price', '100g 14kt', 'Rs.6,19,818']
+  ])('rounds only the final purity-adjusted metal value for "%s"', async (query, expectedLabel, expectedAmount) => {
+    getSunaarLiveGoldRateMock.mockResolvedValueOnce({
+      text: "Today's Gold Rate: Rs.97,400/- (10g) 22kt",
+      sourceUrl: 'https://sunaarbystj.com/',
+      fetchedAt: '2026-08-15T06:25:00.000Z',
+      fromCache: false,
+      stale: false
+    });
+
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(answer?.answer).toContain(expectedLabel);
+    expect(answer?.answer).toContain(expectedAmount);
   });
 
   it('returns a complete numeric GST estimate for the exact 5g ring question', async () => {
@@ -2635,7 +2709,7 @@ describe('public template brain', () => {
     ['New Delhi Lajpat Nagar showroom', '+91 90569-04615', '10:45 AM to 8:30 PM'],
     ['New Delhi Rajouri Garden showroom', '+91 9875929296', '10:45 AM to 8:30 PM'],
     ['New Delhi Pitampura showroom', '+91 90569-05222', '10:45 AM to 8:30 PM'],
-    ['Jaipur Vaishali Nagar showroom', '+91 94140-65601', '10:45 AM to 8:30 PM']
+    ['Jaipur showroom', '+91 9875932144', '11:00 AM to 8:30 PM']
   ] as const)(
     'answers the website store CTA for %s with exact address, phone, and visit timing',
     async (showroom, phone, timing) => {

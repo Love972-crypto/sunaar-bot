@@ -818,8 +818,8 @@ export const kbReleaseCases: KbReleaseCase[] = [
   {
     id: 'paraphrase-jaipur-closing-contact',
     kind: 'unseen_paraphrase',
-    question: "Please give the Vaishali Nagar Jaipur outlet's closing time and contact.",
-    expectedDocumentId: 'sunaar-kb:loc.jaipur_vaishali_nagar'
+    question: "Please give the C Scheme Jaipur outlet's closing time and contact.",
+    expectedDocumentId: 'sunaar-kb:loc.jaipur_c_scheme'
   },
   {
     id: 'paraphrase-independent-diamond-paper',

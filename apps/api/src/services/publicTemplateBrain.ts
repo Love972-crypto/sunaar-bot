@@ -1,5 +1,9 @@
 import type { RagAnswer } from '../types.js';
+import { verifiedMetalValueForGrams, verifiedRatePer10g } from './goldRateValueService.js';
 import { detectTemplateLanguage, normalizeMultilingualInput, type TemplateLanguageMode } from './languageService.js';
+import { unavailableVerifiedGoldRateCopy } from './publicGoldRateCopy.js';
+import { getPublishedSiteRevision } from './siteContentVersionSignal.js';
+import type { SiteStoreContent } from './siteContentTypes.js';
 
 type LanguageMode = TemplateLanguageMode;
 
@@ -212,9 +216,9 @@ export const showroomData: Record<BranchKey, { name: string; address: string; ph
     cityLabel: 'New Delhi'
   },
   jaipur: {
-    name: 'Jaipur Vaishali Nagar showroom',
-    address: 'S-25, Nemi Nagar Extension, Block A, Vaishali Nagar, Jaipur, Rajasthan',
-    phone: '+91 94140-65601',
+    name: 'Jaipur showroom',
+    address: 'Jaipuria Mansion, Plot No. A-1, Arvind Marg, Panch Batti, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001',
+    phone: '+91 9875932144',
     cityLabel: 'Jaipur'
   }
 };
@@ -225,8 +229,105 @@ export const SHOWROOM_TIMINGS: Record<BranchKey, string> = {
   lajpat: '10:45 AM to 8:30 PM',
   rajouri: '10:45 AM to 8:30 PM',
   pitampura: '10:45 AM to 8:30 PM',
-  jaipur: '10:45 AM to 8:30 PM'
+  jaipur: '11:00 AM to 8:30 PM'
 };
+
+const ALL_SHOWROOM_BRANCHES: BranchKey[] = ['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura', 'jaipur'];
+let visibleShowroomBranches = new Set<BranchKey>(ALL_SHOWROOM_BRANCHES);
+let additionalPublishedStores: SiteStoreContent[] = [];
+let canonicalStoreRefreshAt = 0;
+let canonicalStoreRevision = -1;
+let canonicalStoreRefresh: Promise<void> | null = null;
+
+async function refreshCanonicalStoreFacts() {
+  const publishedRevision = getPublishedSiteRevision();
+  if (canonicalStoreRevision === publishedRevision && Date.now() - canonicalStoreRefreshAt < 30_000) return;
+  if (canonicalStoreRefresh) return canonicalStoreRefresh;
+  canonicalStoreRefresh = (async () => {
+    try {
+      const { getPublishedSiteSnapshot } = await import('./siteContentService.js');
+      const snapshot = await getPublishedSiteSnapshot();
+      if (!snapshot) {
+        visibleShowroomBranches = new Set(ALL_SHOWROOM_BRANCHES);
+        additionalPublishedStores = [];
+        canonicalStoreRevision = publishedRevision;
+        canonicalStoreRefreshAt = Date.now();
+        return;
+      }
+      const nextVisible = new Set<BranchKey>();
+      const nextAdditional: SiteStoreContent[] = [];
+      for (const store of snapshot.stores) {
+        const branch = ALL_SHOWROOM_BRANCHES.find((key) => key === store.key);
+        if (!branch) {
+          if (store.isVisible !== false) nextAdditional.push(store);
+          continue;
+        }
+        if (store.isVisible !== false) nextVisible.add(branch);
+        showroomData[branch] = {
+          name: store.name,
+          address: store.address,
+          phone: store.phone,
+          cityLabel: store.city
+        };
+        SHOWROOM_TIMINGS[branch] = store.timing;
+      }
+      visibleShowroomBranches = nextVisible;
+      additionalPublishedStores = nextAdditional;
+      canonicalStoreRevision = publishedRevision;
+      canonicalStoreRefreshAt = Date.now();
+    } catch {
+      canonicalStoreRevision = publishedRevision;
+      canonicalStoreRefreshAt = Date.now();
+    } finally {
+      canonicalStoreRefresh = null;
+    }
+  })();
+  return canonicalStoreRefresh;
+}
+
+function branchIsVisible(branch: BranchKey) {
+  return visibleShowroomBranches.has(branch);
+}
+
+function visibleBranches(branches: BranchKey[] = ALL_SHOWROOM_BRANCHES) {
+  return branches.filter(branchIsVisible);
+}
+
+function visibleBranchNames(branches: BranchKey[] = ALL_SHOWROOM_BRANCHES) {
+  return visibleBranches(branches).map((branch) => showroomData[branch].name);
+}
+
+function allVisibleStoreNames() {
+  return [...visibleBranchNames(), ...additionalPublishedStores.map((store) => store.name)];
+}
+
+function visibleStoreCount() {
+  return visibleShowroomBranches.size + additionalPublishedStores.length;
+}
+
+function publishedShowroomUnavailableAnswer(language: LanguageMode) {
+  return language === 'english'
+    ? 'That branch is not currently listed as a verified customer showroom. Please share your city or pincode for the nearest published Sunaar showroom.'
+    : 'Yeh branch abhi verified customer showroom list me published nahi hai. Nearest published Sunaar showroom ke liye city ya pincode bata dijiye.';
+}
+
+function joinedVisibleBranchNames(branches: BranchKey[]) {
+  const names = visibleBranchNames(branches);
+  if (!names.length) return 'the nearest published Sunaar showroom';
+  if (names.length === 1) return names[0];
+  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+function showroomTimingList(language: LanguageMode) {
+  const entries = [
+    ...visibleBranches().map((branch) => ({ name: showroomData[branch].name, timing: SHOWROOM_TIMINGS[branch] })),
+    ...additionalPublishedStores.map((store) => ({ name: store.name, timing: store.timing }))
+  ].map((store, index) => `${index + 1}. ${store.name}: ${store.timing}`);
+  const confirmation = language === 'english'
+    ? 'Please call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.'
+    : 'Sunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.';
+  return `Sunaar showroom timings:\n\n${entries.join('\n')}\n\n${confirmation}`;
+}
 
 const aliases: Record<string, string> = {
   wheere: 'where',
@@ -837,12 +938,12 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
     leadCaptureRequired: true,
     sourceDocuments: showroomSourceDocument(),
     answer: {
-      hinglish: 'Sunaar ka main call/WhatsApp number hai: +91 7028970289.\n\nShowroom-specific numbers ke liye aap area bata sakte hain: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, Pitampura, ya Jaipur.',
-      en: "Sunaar's main call/WhatsApp number is +91 7028970289.\n\nFor showroom-specific numbers, share the area: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, Pitampura, or Jaipur."
+      hinglish: () => `Sunaar ka main call/WhatsApp number hai: +91 7028970289.\n\nShowroom-specific numbers ke liye aap published area/showroom bata sakte hain: ${allVisibleStoreNames().join(', ')}.`,
+      en: () => `Sunaar's main call/WhatsApp number is +91 7028970289.\n\nFor showroom-specific numbers, share the published area/showroom: ${allVisibleStoreNames().join(', ')}.`
     },
     render: {
-      hinglish: () => 'Sunaar ka main call/WhatsApp number hai: +91 7028970289.\n\nShowroom-specific numbers ke liye aap area bata sakte hain: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, Pitampura, ya Jaipur.',
-      english: () => "Sunaar's main call/WhatsApp number is +91 7028970289.\n\nFor showroom-specific numbers, share the area: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, Pitampura, or Jaipur."
+      hinglish: () => `Sunaar ka main call/WhatsApp number hai: +91 7028970289.\n\nShowroom-specific numbers ke liye aap published area/showroom bata sakte hain: ${allVisibleStoreNames().join(', ')}.`,
+      english: () => `Sunaar's main call/WhatsApp number is +91 7028970289.\n\nFor showroom-specific numbers, share the published area/showroom: ${allVisibleStoreNames().join(', ')}.`
     }
   },
   sensitive: {
@@ -1188,7 +1289,7 @@ const HindiTemplateOverrides: Partial<Record<PublicIntent, (context: TemplateCon
   capability: ({ contactLine }) =>
     `मैं showroom address/phone, nearest showroom, सोने का rate, rough value estimate, सोने पर 0% making charges, visit booking, HUID/hallmark, exchange, collections, repair/service और WhatsApp support में मदद कर सकता हूँ। ${contactLine}`,
   about: ({ contactLine }) =>
-    `Sunaar The Jeweller एक jewellery brand है जिसके 6 verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura और Jaipur Vaishali Nagar में listed हैं। Sunaar सोने और diamond jewellery support करता है। Regular/non-custom सोने की jewellery पर 0% making charges हैं; custom orders पर 5% making charges apply होते हैं। ${contactLine}`,
+    `Sunaar The Jeweller एक jewellery brand है जिसके 6 verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura और Jaipur C Scheme में listed हैं। Sunaar सोने और diamond jewellery support करता है। Regular/non-custom सोने की jewellery पर 0% making charges हैं; custom orders पर 5% making charges apply होते हैं। ${contactLine}`,
   products_offered: ({ contactLine }) =>
     `Sunaar पर सोने और diamond jewellery मिलती है। Public collections में plain सोने की jewellery, antique jewellery, daily wear, bridal/wedding, men's jewellery और diamond jewellery support listed है। Exact design, size, stock और price showroom/WhatsApp पर confirm करें। ${contactLine}`,
   gold_topic_clarify: () =>
@@ -1268,9 +1369,18 @@ const HindiTemplateOverrides: Partial<Record<PublicIntent, (context: TemplateCon
 };
 
 export async function answerWithPublicTemplateBrain(message: string): Promise<RagAnswer | null> {
+  await refreshCanonicalStoreFacts();
   const entities = extractPublicEntities(message);
   const intent = routePublicIntent(entities);
   if (!intent) return null;
+
+  const additionalStore = matchAdditionalPublishedStore(entities);
+  if (additionalStore && ['contact', 'timing', 'directions', 'showroom', 'nearest_showroom'].includes(intent)) {
+    return {
+      ...additionalPublishedStoreAnswer(additionalStore, entities, intent),
+      resolved_intent: intent
+    };
+  }
 
   const answer =
     intent === 'gold_weight_estimate'
@@ -1527,40 +1637,40 @@ function renderTemplate(intent: PublicIntent, entities: PublicEntities): RagAnsw
 }
 
 async function liveGoldRateAnswer(entities: PublicEntities) {
-  if (entities.purityKt === 24) return manual24ktAnswer(entities);
-
   const { getSunaarLiveGoldRate } = await import('./liveGoldRateService.js');
   const liveRate = await getSunaarLiveGoldRate();
+  const requestedPurity = entities.purityKt ?? 22;
+  const requestedRate = liveRate ? verifiedRatePer10g(liveRate, requestedPurity) : null;
+  if (requestedPurity === 24 && (!liveRate || liveRate.stale || !requestedRate)) return manual24ktAnswer(entities);
   if (liveRate && !liveRate.stale) {
-    const ratePer10g = parseRatePer10g(liveRate.text);
-    const rateText = ratePer10g ? `${formatInr(ratePer10g)}/- (10g) 22kt` : liveRate.text;
+    const rateText = requestedRate
+      ? `${formatInr(requestedRate)}/- (10g) ${requestedPurity}kt`
+      : liveRate.text;
     const availabilityText = goldAvailabilityPrefix(entities);
+    const exactAdminRate = Boolean(liveRate.ratesPer10g?.[`${requestedPurity}kt` as keyof typeof liveRate.ratesPer10g]);
+    const verificationLine = exactAdminRate
+      ? entities.language === 'english'
+        ? '\nVerified by the Sunaar team.'
+        : '\nSunaar team se verified hai.'
+      : '';
     return cannedAnswer(
       availabilityText +
         (entities.language === 'hindi'
-        ? `आज का Sunaar 22kt सोने का rate: ${rateText}.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
+        ? `आज का Sunaar ${requestedPurity}kt सोने का rate: ${rateText}.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.${verificationLine}`
         : entities.language === 'hinglish'
-        ? `Aaj ka Sunaar 22kt sone ka rate: ${rateText}.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
-        : `Today's Sunaar 22kt gold rate: ${rateText}.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`),
+        ? `Aaj ka Sunaar ${requestedPurity}kt sone ka rate: ${rateText}.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.${verificationLine}`
+        : `Today's Sunaar ${requestedPurity}kt gold rate: ${rateText}.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.${verificationLine}`),
       0.98,
       false,
       liveSourceDocument(liveRate.sourceUrl)
     );
   }
-  if (liveRate?.stale) {
-    return cannedAnswer(
-      goldAvailabilityPrefix(entities) +
-        (entities.language === 'hindi'
-        ? 'सोने का latest website rate अभी confirm नहीं हो पा रहा, इसलिए मैं पुराना rate share नहीं करूँगा। Current rate के लिए Sunaar को call या WhatsApp करें: +91 7028970289.'
-        : entities.language === 'hinglish'
-        ? 'Sone ka latest website rate abhi confirm nahi ho pa raha, isliye main purana rate share nahi karunga. Current rate ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.'
-        : 'I cannot confirm the latest website gold rate right now, so I will not share an old rate. For the current rate, please call or WhatsApp Sunaar at +91 7028970289.'),
-      0.9,
-      true,
-      liveSourceDocument(liveRate.sourceUrl)
-    );
-  }
-  return renderTemplate('stock_or_live_price', entities);
+  return cannedAnswer(
+    goldAvailabilityPrefix(entities) + unavailableVerifiedGoldRateCopy(entities.language),
+    0.9,
+    true,
+    liveRate ? liveSourceDocument(liveRate.sourceUrl) : []
+  );
 }
 
 function goldAvailabilityPrefix(entities: PublicEntities) {
@@ -1582,16 +1692,18 @@ async function goldWeightEstimateAnswer(entities: PublicEntities) {
     );
   }
   if (entities.purityKt === 24) return manual24ktAnswer(entities);
-
   const { getSunaarLiveGoldRate } = await import('./liveGoldRateService.js');
   const liveRate = await getSunaarLiveGoldRate();
-  const ratePer10g = liveRate ? parseRatePer10g(liveRate.text) : null;
   const estimateItem = entities.item && !/^jewell?ery$/.test(entities.item) ? entities.item : null;
   const itemLine = estimateItem ? `\nProduct: ${estimateItem}.` : '';
   const effectivePurity = entities.purityKt ?? 22;
+  const rateForPurity = liveRate ? verifiedRatePer10g(liveRate, effectivePurity) : null;
+  const preGstValue = liveRate && entities.grams
+    ? verifiedMetalValueForGrams(liveRate, effectivePurity, entities.grams)
+    : null;
   const gramsText = entities.grams ? formatNumber(entities.grams) : '';
   const asksGstOrTax = /\b(gst|tax|with tax|final price|final amount|ke saath|saath)\b/.test(entities.normalized);
-  if (!liveRate || liveRate.stale || !ratePer10g || !entities.grams) {
+  if (!liveRate || liveRate.stale || !rateForPurity || !preGstValue || !entities.grams) {
     if (entities.grams) {
       const requestedSubject = `${gramsText}g ${entities.purityKt ? `${entities.purityKt}kt ` : ''}${estimateItem ?? 'gold jewellery'}`;
       const estimateKind = asksGstOrTax ? 'GST-inclusive estimate' : 'gold estimate';
@@ -1619,8 +1731,6 @@ async function goldWeightEstimateAnswer(entities: PublicEntities) {
     );
   }
 
-  const rateForPurity = ratePer10g * (effectivePurity / 22);
-  const preGstValue = Math.round((rateForPurity / 10) * entities.grams);
   const estimateText = formatInr(preGstValue);
   const gstLine = asksGstOrTax
     ? entities.language === 'hindi'
@@ -1629,6 +1739,7 @@ async function goldWeightEstimateAnswer(entities: PublicEntities) {
       ? `\nGST jewellery par approx 3% extra apply hota hai; is metal value par GST approx ${formatInr(Math.round(preGstValue * 0.03))}, aur rough GST-inclusive value approx ${formatInr(Math.round(preGstValue * 1.03))} hogi.`
       : `\nJewellery GST is approximately 3% extra; on this metal value, GST is approx ${formatInr(Math.round(preGstValue * 0.03))}, and the rough GST-inclusive value is approx ${formatInr(Math.round(preGstValue * 1.03))}.`
     : '';
+  const hasExactAdminPurityRate = Boolean(liveRate.ratesPer10g?.[`${effectivePurity}kt` as keyof typeof liveRate.ratesPer10g]);
   const purityLine =
     entities.purityKt === null
       ? entities.language === 'hindi'
@@ -1637,12 +1748,20 @@ async function goldWeightEstimateAnswer(entities: PublicEntities) {
         ? 'Maine yeh estimate 22kt ke reference par diya hai. Agar aap 18kt ya 14kt chahte hain to purity bata dijiye, main amount adjust kar dunga.'
         : 'I have given this estimate using 22kt as the reference. If you want 18kt or 14kt, please share the purity and I will adjust the amount.'
       : entities.purityKt === 22
-        ? entities.language === 'hindi'
+        ? hasExactAdminPurityRate
+          ? entities.language === 'english'
+            ? "This estimate uses Sunaar's owner-verified 22kt rate."
+            : 'Yeh estimate Sunaar team ke verified 22kt rate par hai.'
+          : entities.language === 'hindi'
           ? 'यह अनुमान Sunaar website के live 22kt rate के आधार पर है.'
           : entities.language === 'hinglish'
           ? 'Yeh estimate Sunaar website ke live 22kt rate ke basis par hai.'
           : "This estimate is based on Sunaar's live 22kt website rate."
-        : entities.language === 'hindi'
+        : hasExactAdminPurityRate
+          ? entities.language === 'english'
+            ? `This estimate uses Sunaar's owner-verified ${effectivePurity}kt rate.`
+            : `Yeh estimate Sunaar team ke verified ${effectivePurity}kt rate par hai.`
+          : entities.language === 'hindi'
           ? `यह अनुमान ${effectivePurity}kt के लिए है, Sunaar website के live 22kt rate से purity के हिसाब से निकाला गया है.`
           : entities.language === 'hinglish'
           ? `Yeh estimate ${effectivePurity}kt ke liye hai, Sunaar website ke live 22kt rate ko purity ke hisaab se adjust karke.`
@@ -1661,9 +1780,8 @@ async function goldWeightEstimateAnswer(entities: PublicEntities) {
 }
 
 async function goldPurityRateAnswer(entities: PublicEntities) {
-  if (entities.purityKt === 24) return manual24ktAnswer(entities);
-
   const purityKt = entities.purityKt ?? 22;
+  if (purityKt === 24 && isGoldPurityAvailabilityQuestion(entities)) return manual24ktAnswer(entities);
   if (purityKt === 22 && isGoldPurityAvailabilityQuestion(entities) && !entities.asksPrice && !entities.grams) {
     return cannedAnswer(
       entities.language === 'hindi'
@@ -1679,7 +1797,8 @@ async function goldPurityRateAnswer(entities: PublicEntities) {
 
   const { getSunaarLiveGoldRate } = await import('./liveGoldRateService.js');
   const liveRate = await getSunaarLiveGoldRate();
-  const ratePer10g = liveRate ? parseRatePer10g(liveRate.text) : null;
+  const rateForPurity = liveRate ? verifiedRatePer10g(liveRate, purityKt) : null;
+  if (purityKt === 24 && (!liveRate || liveRate.stale || !rateForPurity)) return manual24ktAnswer(entities);
   const availabilityPrefix = isGoldPurityAvailabilityQuestion(entities)
     ? entities.language === 'hindi'
       ? `हाँ, Sunaar पर ${purityKt}kt सोने की jewellery available है.\n\n`
@@ -1687,7 +1806,7 @@ async function goldPurityRateAnswer(entities: PublicEntities) {
       ? `Haan, Sunaar par ${purityKt}kt sone ki jewellery available hai.\n\n`
       : `Yes, Sunaar sells ${purityKt}kt gold jewellery.\n\n`
     : '';
-  if (!liveRate || liveRate.stale || !ratePer10g) {
+  if (!liveRate || liveRate.stale || !rateForPurity) {
     return cannedAnswer(
       entities.language === 'hindi'
         ? `${availabilityPrefix}${purityKt ?? 'Selected'}kt सोने का adjusted rate तभी बताऊँगा जब latest 22kt website rate confirm हो। अभी latest rate confirm नहीं हो पा रहा, इसलिए पुराना estimate share नहीं करूँगा। Current rate के लिए Sunaar को call या WhatsApp करें: +91 7028970289.`
@@ -1700,20 +1819,26 @@ async function goldPurityRateAnswer(entities: PublicEntities) {
     );
   }
 
-  const adjustedPer10g = Math.round(ratePer10g * (purityKt / 22));
+  const adjustedPer10g = rateForPurity;
   const adjustedPerGram = Math.round(adjustedPer10g / 10);
   const per10gText = `${formatInr(adjustedPer10g)}/- per 10g`;
   const perGramText = entities.language === 'hindi'
     ? `${formatInr(adjustedPerGram)} प्रति ग्राम`
     : `${formatInr(adjustedPerGram)} per gram`;
-  const sourceRateText = `${formatInr(ratePer10g)}/- per 10g`;
+  const source22ktRate = verifiedRatePer10g(liveRate, 22) ?? parseRatePer10g(liveRate.text) ?? rateForPurity;
+  const sourceRateText = `${formatInr(source22ktRate)}/- per 10g`;
+  const exactAdminRate = Boolean(liveRate.ratesPer10g?.[`${purityKt}kt` as keyof typeof liveRate.ratesPer10g]);
 
   return cannedAnswer(
     entities.language === 'hindi'
       ? `${availabilityPrefix}${purityKt}kt सोने का अनुमानित adjusted rate ${per10gText} (${perGramText}) है.\n\nयह Sunaar website के live 22kt rate ${sourceRateText} से purity के हिसाब से निकाला गया है। अंतिम product price exact weight, GST, product details और showroom से confirm quote पर depend करता है। Sunaar पर सोने की jewellery पर 0% making charges हैं.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
       : entities.language === 'hinglish'
-      ? `${availabilityPrefix}${purityKt}kt sone ka rough adjusted rate ${per10gText} (${perGramText}) hai.\n\nYeh Sunaar website ke live 22kt rate ${sourceRateText} se purity ke hisaab se calculate kiya gaya hai. Final product price exact weight, GST, product details, aur showroom quote par depend karta hai. Regular/non-custom sone ki jewellery par 0% making charges hain; custom order par 5% making apply hoti hai.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
-      : `${availabilityPrefix}The rough adjusted ${purityKt}kt gold rate is ${per10gText} (${perGramText}).\n\nThis is calculated from Sunaar's live 22kt website rate of ${sourceRateText} by purity. Final product price depends on exact weight, GST, product details, and the showroom quote. Regular/non-custom gold jewellery has 0% making charges; a custom order has 5% making.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`,
+      ? exactAdminRate
+        ? `${availabilityPrefix}Sunaar ka verified ${purityKt}kt sone ka rate ${per10gText} (${perGramText}) hai. Final product price exact weight, GST, product details, aur showroom quote par depend karta hai.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
+        : `${availabilityPrefix}${purityKt}kt sone ka rough adjusted rate ${per10gText} (${perGramText}) hai.\n\nYeh Sunaar website ke live 22kt rate ${sourceRateText} se purity ke hisaab se calculate kiya gaya hai. Final product price exact weight, GST, product details, aur showroom quote par depend karta hai. Regular/non-custom sone ki jewellery par 0% making charges hain; custom order par 5% making apply hoti hai.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
+      : exactAdminRate
+        ? `${availabilityPrefix}Sunaar's verified ${purityKt}kt gold rate is ${per10gText} (${perGramText}). Final product price depends on exact weight, GST, product details, and the showroom quote.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`
+        : `${availabilityPrefix}The rough adjusted ${purityKt}kt gold rate is ${per10gText} (${perGramText}).\n\nThis is calculated from Sunaar's live 22kt website rate of ${sourceRateText} by purity. Final product price depends on exact weight, GST, product details, and the showroom quote. Regular/non-custom gold jewellery has 0% making charges; a custom order has 5% making.\nRate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`,
     0.94,
     true,
     liveSourceDocument(liveRate.sourceUrl)
@@ -1893,37 +2018,42 @@ function cannedAnswer(
 }
 
 function aboutSunaarAnswer(entities: PublicEntities, language: LanguageMode, contactLine: string) {
+  const showroomCount = visibleStoreCount();
+  const showroomNames = allVisibleStoreNames().join(', ');
   if (isWhyChooseSunaarQuestion(entities.normalized)) {
     if (language === 'hindi') {
-      return `Sunaar चुनने के verified reasons:\n\n1. Primary gold offering 22kt BIS hallmarked/HUID jewellery है; 18kt और 14kt options भी available हैं.\n2. Regular/non-custom gold jewellery पर हर customer के लिए 0% making charges हैं; custom orders पर 5% making charges हैं.\n3. Gold, diamond और antique jewellery के साथ 6 verified customer showrooms listed हैं.\n4. Old-gold exchange customer के सामने melting और certified Karatmeter purity test के बाद होता है; assessed value पर ZERO deductions हैं और value केवल new purchase के against use होती है, cash payout नहीं होता.\n\nExact design, stock और final bill selected product तथा showroom quote पर confirm होगा. ${contactLine}`;
+      return `Sunaar चुनने के verified reasons:\n\n1. Primary gold offering 22kt BIS hallmarked/HUID jewellery है; 18kt और 14kt options भी available हैं.\n2. Regular/non-custom gold jewellery पर हर customer के लिए 0% making charges हैं; custom orders पर 5% making charges हैं.\n3. Gold, diamond और antique jewellery के साथ ${showroomCount} verified customer showrooms listed हैं.\n4. Old-gold exchange customer के सामने melting और certified Karatmeter purity test के बाद होता है; assessed value पर ZERO deductions हैं और value केवल new purchase के against use होती है, cash payout नहीं होता.\n\nExact design, stock और final bill selected product तथा showroom quote पर confirm होगा. ${contactLine}`;
     }
     if (language === 'hinglish') {
-      return `Sunaar choose karne ke verified reasons:\n\n1. Primary gold offering 22kt BIS hallmarked/HUID jewellery hai; 18kt aur 14kt options bhi available hain.\n2. Regular/non-custom gold jewellery par har customer ke liye 0% making charges hain; custom orders par 5% making charges hain.\n3. Gold, diamond aur antique jewellery ke saath 6 verified customer showrooms listed hain.\n4. Old-gold exchange customer ke saamne melting aur certified Karatmeter purity test ke baad hota hai; assessed value par ZERO deductions hain aur value sirf new purchase ke against use hoti hai, cash payout nahi hota.\n\nExact design, stock aur final bill selected product aur showroom quote par confirm hoga. ${contactLine}`;
+      return `Sunaar choose karne ke verified reasons:\n\n1. Primary gold offering 22kt BIS hallmarked/HUID jewellery hai; 18kt aur 14kt options bhi available hain.\n2. Regular/non-custom gold jewellery par har customer ke liye 0% making charges hain; custom orders par 5% making charges hain.\n3. Gold, diamond aur antique jewellery ke saath ${showroomCount} verified customer showrooms listed hain.\n4. Old-gold exchange customer ke saamne melting aur certified Karatmeter purity test ke baad hota hai; assessed value par ZERO deductions hain aur value sirf new purchase ke against use hoti hai, cash payout nahi hota.\n\nExact design, stock aur final bill selected product aur showroom quote par confirm hoga. ${contactLine}`;
     }
-    return `Verified reasons to choose Sunaar:\n\n1. Its primary gold offering is 22kt BIS hallmarked/HUID jewellery; 18kt and 14kt options are also available.\n2. Regular/non-custom gold jewellery has 0% making charges for every customer; custom orders have 5% making charges.\n3. Gold, diamond, and antique jewellery are supported across 6 verified customer showrooms.\n4. Old-gold exchange is evaluated in front of the customer through melting and a certified Karatmeter purity test; the assessed value has ZERO deductions and can only be used against a new purchase, with no cash payout.\n\nExact design, stock, and the final bill are confirmed for the selected product through the showroom quote. ${contactLine}`;
+    return `Verified reasons to choose Sunaar:\n\n1. Its primary gold offering is 22kt BIS hallmarked/HUID jewellery; 18kt and 14kt options are also available.\n2. Regular/non-custom gold jewellery has 0% making charges for every customer; custom orders have 5% making charges.\n3. Gold, diamond, and antique jewellery are supported across ${showroomCount} verified customer showrooms.\n4. Old-gold exchange is evaluated in front of the customer through melting and a certified Karatmeter purity test; the assessed value has ZERO deductions and can only be used against a new purchase, with no cash payout.\n\nExact design, stock, and the final bill are confirmed for the selected product through the showroom quote. ${contactLine}`;
   }
 
   return language === 'hindi'
-    ? `Sunaar The Jeweller एक jewellery brand है जिसके 6 verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura और Jaipur Vaishali Nagar में listed हैं. Sunaar gold और diamond jewellery support करता है. Regular/non-custom gold jewellery पर 0% making charges हैं; custom orders पर 5% making charges apply होते हैं. ${contactLine}`
+    ? `Sunaar The Jeweller एक jewellery brand है जिसके ${showroomCount} verified showrooms ${showroomNames} में listed हैं. Sunaar gold और diamond jewellery support करता है. Regular/non-custom gold jewellery पर 0% making charges हैं; custom orders पर 5% making charges apply होते हैं. ${contactLine}`
     : language === 'hinglish'
-      ? `Sunaar The Jeweller ek jewellery brand hai jiske 6 verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, aur Jaipur Vaishali Nagar me listed hain. Sunaar sone aur diamond jewellery support karta hai. Regular/non-custom sone ki jewellery par 0% making charges hain; custom orders par 5% making charges apply hote hain. ${contactLine}`
-      : `Sunaar The Jeweller is a jewellery brand with 6 verified showrooms in Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, and Jaipur Vaishali Nagar. Sunaar supports gold and diamond jewellery. Regular/non-custom gold jewellery has 0% making charges; custom orders have 5% making charges. ${contactLine}`;
+      ? `Sunaar The Jeweller ek jewellery brand hai jiske ${showroomCount} verified showrooms ${showroomNames} me listed hain. Sunaar sone aur diamond jewellery support karta hai. Regular/non-custom sone ki jewellery par 0% making charges hain; custom orders par 5% making charges apply hote hain. ${contactLine}`
+      : `Sunaar The Jeweller is a jewellery brand with ${showroomCount} verified showrooms: ${showroomNames}. Sunaar supports gold and diamond jewellery. Regular/non-custom gold jewellery has 0% making charges; custom orders have 5% making charges. ${contactLine}`;
 }
 
 function showroomAnswer(entities: PublicEntities, language: LanguageMode) {
   if (isHeadOfficeQuestion(entities.normalized)) {
+    const practicalOptions = joinedVisibleBranchNames(['chandigarh', 'manimajra']);
     return language === 'hindi'
-      ? 'Sunaar का head office Mohali में है। यह customer showroom के रूप में listed नहीं है। Jewellery देखने या खरीदने के लिए practical customer options Chandigarh showroom और NAC Manimajra showroom हैं। Exact head-office address और visitor access current verified public information में confirm नहीं हैं; जाने से पहले call/WhatsApp पर confirm करें: +91 7028970289.'
+      ? `Sunaar का head office Mohali में है। यह customer showroom के रूप में listed नहीं है। Jewellery देखने या खरीदने के लिए current published customer option ${practicalOptions} है। Exact head-office address और visitor access current verified public information में confirm नहीं हैं; जाने से पहले call/WhatsApp पर confirm करें: +91 7028970289.`
       : language === 'hinglish'
-        ? 'Sunaar ka head office Mohali me hai. Yeh customer showroom ke roop me listed nahi hai. Jewellery dekhne ya purchase ke liye practical customer options Chandigarh showroom aur NAC Manimajra showroom hain. Exact head-office address aur visitor access current verified public information me confirm nahi hain; jaane se pehle call/WhatsApp par confirm karein: +91 7028970289.'
-        : 'Sunaar\'s head office is in Mohali. It is not listed as a customer showroom. For viewing or purchasing jewellery, the practical customer options are the Chandigarh showroom and NAC Manimajra showroom. The exact head-office address and visitor access are not confirmed in the current verified public information; please confirm before visiting by calling or WhatsApping +91 7028970289.';
+        ? `Sunaar ka head office Mohali me hai. Yeh customer showroom ke roop me listed nahi hai. Jewellery dekhne ya purchase ke liye current published customer option ${practicalOptions} hai. Exact head-office address aur visitor access current verified public information me confirm nahi hain; jaane se pehle call/WhatsApp par confirm karein: +91 7028970289.`
+        : `Sunaar's head office is in Mohali. It is not listed as a customer showroom. For viewing or purchasing jewellery, the current published customer option is ${practicalOptions}. The exact head-office address and visitor access are not confirmed in the current verified public information; please confirm before visiting by calling or WhatsApping +91 7028970289.`;
   }
   if (/\b(total|kitne|count|number of)\b/.test(entities.normalized) && /\b(showroom|showrooms|store|stores|branch|branches)\b/.test(entities.normalized)) {
+    const names = allVisibleStoreNames().join(', ');
+    const count = visibleStoreCount();
     return language === 'hindi'
-      ? `Sunaar के current verified customer showrooms 6 हैं: Chandigarh, NAC Manimajra/Panchkula-side, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura और Jaipur Vaishali Nagar.`
+      ? `Sunaar के current verified customer showrooms ${count} हैं: ${names}.`
       : language === 'hinglish'
-      ? `Sunaar ke current verified customer showrooms 6 hain: Chandigarh, NAC Manimajra/Panchkula-side, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, aur Jaipur Vaishali Nagar.`
-      : `Sunaar currently has 6 verified customer showrooms: Chandigarh, NAC Manimajra/Panchkula-side, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, and Jaipur Vaishali Nagar.`;
+      ? `Sunaar ke current verified customer showrooms ${count} hain: ${names}.`
+      : `Sunaar currently has ${count} verified customer showrooms: ${names}.`;
   }
   if (/\b(biggest|largest|sabse bada|bada)\b/.test(entities.normalized) && /\b(showroom|showrooms|store|stores|branch|branches)\b/.test(entities.normalized)) {
     return language === 'hindi'
@@ -1941,6 +2071,9 @@ function showroomAnswer(entities: PublicEntities, language: LanguageMode) {
   }
   if (entities.branch) {
     const branch = entities.branch;
+    if (!branchIsVisible(branch)) {
+      return publishedShowroomUnavailableAnswer(language);
+    }
     const branchDetails = formatBranch(showroomData[branch], language);
     if (asksForShowroomVisitDetails(entities.normalized)) {
       const timingLabel =
@@ -1967,27 +2100,36 @@ function showroomAnswer(entities: PublicEntities, language: LanguageMode) {
         ? `Delhi me Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nAap area ya pincode bata dein to main closest practical option suggest kar dunga.`
         : `Here are Sunaar's verified Delhi showrooms:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nShare your area or pincode and I will suggest the closest practical option.`;
   }
-  if (entities.city === 'panchkula') return formatBranch(showroomData.manimajra, language, true);
+  if (entities.city === 'panchkula') {
+    return branchIsVisible('manimajra')
+      ? formatBranch(showroomData.manimajra, language, true)
+      : publishedShowroomUnavailableAnswer(language);
+  }
   if (entities.city === 'mohali') {
+    const options = visibleBranches(['chandigarh', 'manimajra']);
+    if (!options.length) return publishedShowroomUnavailableAnswer(language);
+    const optionList = formatBranchList(options, language, true);
     return language === 'hindi'
-      ? `Mohali Sunaar का head office side है; customer showroom के रूप में Mohali branch current verified showroom list में नहीं है। Customer visit के लिए practical options ये हैं:\n\n1. ${showroomData.chandigarh.name}\nपता: ${showroomData.chandigarh.address}\nफोन: ${showroomData.chandigarh.phone}\n\n2. NAC Manimajra showroom (Panchkula-side option)\nपता: ${showroomData.manimajra.address}\nफोन: ${showroomData.manimajra.phone}\n\nVisit से पहले call/WhatsApp कर लें: +91 7028970289.`
+      ? `Mohali Sunaar का head office side है; customer showroom के रूप में Mohali branch current verified showroom list में नहीं है। Customer visit के लिए current published options ये हैं:\n\n${optionList}\n\nVisit से पहले call/WhatsApp कर लें: +91 7028970289.`
       : language === 'hinglish'
-      ? `Mohali Sunaar ka head office side hai; customer showroom ke roop me Mohali branch current verified showroom list me nahi hai. Customer visit ke liye practical options yeh hain:\n\n1. ${showroomData.chandigarh.name}\nAddress: ${showroomData.chandigarh.address}\nPhone: ${showroomData.chandigarh.phone}\n\n2. NAC Manimajra showroom (Panchkula-side option)\nAddress: ${showroomData.manimajra.address}\nPhone: ${showroomData.manimajra.phone}\n\nVisit se pehle call/WhatsApp kar lein: +91 7028970289.`
-      : `Mohali is the Sunaar head-office side; a Mohali branch is not currently listed as a verified customer showroom. For customer visits, these are the practical options:\n\n${formatBranchList(['chandigarh', 'manimajra'], language)}\n\nPlease call/WhatsApp +91 7028970289 before visiting.`;
+      ? `Mohali Sunaar ka head office side hai; customer showroom ke roop me Mohali branch current verified showroom list me nahi hai. Customer visit ke liye current published options yeh hain:\n\n${optionList}\n\nVisit se pehle call/WhatsApp kar lein: +91 7028970289.`
+      : `Mohali is the Sunaar head-office side; a Mohali branch is not currently listed as a verified customer showroom. For customer visits, these are the current published options:\n\n${optionList}\n\nPlease call/WhatsApp +91 7028970289 before visiting.`;
   }
   if (entities.city === 'noida') {
+    const ncrOptions = joinedVisibleBranchNames(['lajpat', 'rajouri', 'pitampura']);
     return language === 'hindi'
-      ? 'Noida में Sunaar का verified showroom currently listed नहीं है। NCR के लिए Delhi showroom options available हैं: Lajpat Nagar, Rajouri Garden और Pitampura. Area/pincode भेज दें, मैं best option suggest कर दूँगा। Current जानकारी के लिए call/WhatsApp: +91 7028970289.'
+      ? `Noida में Sunaar का verified showroom currently listed नहीं है। NCR के लिए current published Delhi showroom options: ${ncrOptions}. Area/pincode भेज दें, मैं best option suggest कर दूँगा। Current जानकारी के लिए call/WhatsApp: +91 7028970289.`
       : language === 'hinglish'
-      ? 'Noida me Sunaar ka verified showroom currently listed nahi hai. NCR ke liye Delhi showroom options available hain: Lajpat Nagar, Rajouri Garden, aur Pitampura. Aap apna pincode/area bhej dein, main best option suggest kar dunga. Current details ke liye call/WhatsApp: +91 7028970289.'
-      : 'Sunaar does not currently list a verified Noida showroom. For NCR, Delhi showroom options are available: Lajpat Nagar, Rajouri Garden, and Pitampura. Share your pincode/area and I will suggest the best option. For current details, call/WhatsApp: +91 7028970289.';
+      ? `Noida me Sunaar ka verified showroom currently listed nahi hai. NCR ke liye Delhi showroom options: ${ncrOptions}. Aap apna pincode/area bhej dein, main best option suggest kar dunga. Current details ke liye call/WhatsApp: +91 7028970289.`
+      : `Sunaar does not currently list a verified Noida showroom. Current published Delhi showroom options for NCR: ${ncrOptions}. Share your pincode/area and I will suggest the best option. For current details, call/WhatsApp: +91 7028970289.`;
   }
   if (entities.city === 'gurgaon') {
+    const ncrOptions = joinedVisibleBranchNames(['rajouri', 'lajpat', 'pitampura']);
     return language === 'hindi'
-      ? 'Gurgaon/Gurugram में Sunaar का verified showroom currently listed नहीं है। NCR के लिए practical Delhi options हैं: Rajouri Garden, Lajpat Nagar और Pitampura. Area/pincode भेज दें, मैं closest practical option suggest कर दूँगा। Current जानकारी के लिए call/WhatsApp: +91 7028970289.'
+      ? `Gurgaon/Gurugram में Sunaar का verified showroom currently listed नहीं है। NCR के लिए current published option: ${ncrOptions}. Area/pincode भेज दें, मैं closest practical option suggest कर दूँगा। Current जानकारी के लिए call/WhatsApp: +91 7028970289.`
       : language === 'hinglish'
-      ? 'Gurgaon/Gurugram me Sunaar ka verified showroom currently listed nahi hai. NCR ke liye practical Delhi options hain: Rajouri Garden, Lajpat Nagar, aur Pitampura. Aap pincode/area bhej dein, main closest practical option suggest kar dunga. Current details ke liye call/WhatsApp: +91 7028970289.'
-      : 'Sunaar does not currently list a verified Gurgaon/Gurugram showroom. Practical NCR options are Rajouri Garden, Lajpat Nagar, and Pitampura. Share your pincode/area and I will suggest the closest practical option. For current details, call/WhatsApp: +91 7028970289.';
+      ? `Gurgaon/Gurugram me Sunaar ka verified showroom currently listed nahi hai. NCR ke liye current published option: ${ncrOptions}. Aap pincode/area bhej dein, main closest practical option suggest kar dunga. Current details ke liye call/WhatsApp: +91 7028970289.`
+      : `Sunaar does not currently list a verified Gurgaon/Gurugram showroom. The current published NCR option is ${ncrOptions}. Share your pincode/area and I will suggest the closest practical option. For current details, call/WhatsApp: +91 7028970289.`;
   }
   if (isOutOfNetworkCity(entities.city)) {
     const cityLabel = cityLabelFor(entities.city);
@@ -2003,6 +2145,9 @@ function showroomAnswer(entities: PublicEntities, language: LanguageMode) {
 function showroomTimingAnswer(entities: PublicEntities, language: LanguageMode) {
   const branch = entities.branch ?? (entities.city === 'panchkula' ? 'manimajra' : null);
   if (branch) {
+    if (!branchIsVisible(branch)) {
+      return publishedShowroomUnavailableAnswer(language);
+    }
     const label = branch === 'manimajra' && entities.city === 'panchkula'
       ? 'NAC Manimajra showroom (Panchkula-side option)'
       : showroomData[branch].name;
@@ -2013,22 +2158,20 @@ function showroomTimingAnswer(entities: PublicEntities, language: LanguageMode) 
       ? `${label}: ${SHOWROOM_TIMINGS[branch]}.${branchPhone}\n\nSunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.`
       : `${label}: ${SHOWROOM_TIMINGS[branch]}.${branchPhone}\n\nPlease call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.`;
   }
-  return language === 'hindi'
-    ? 'Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Jaipur Vaishali Nagar: 10:45 AM to 8:30 PM\n\nSunday/holiday timing confirm करने के लिए call/WhatsApp करें: +91 7028970289.'
-    : language === 'hinglish'
-      ? 'Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Jaipur Vaishali Nagar: 10:45 AM to 8:30 PM\n\nSunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.'
-      : 'Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Jaipur Vaishali Nagar: 10:45 AM to 8:30 PM\n\nPlease call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.';
+  return showroomTimingList(language);
 }
 
 function showroomDirectionsAnswer(entities: PublicEntities, language: LanguageMode) {
   const branch = resolveDirectionBranch(entities);
   if (!branch) {
+    const options = visibleBranchNames().join(', ');
     return language === 'hindi'
-      ? 'Directions के लिए showroom या area बताएं: Chandigarh, NAC Manimajra/Panchkula, Lajpat Nagar, Rajouri Garden, Pitampura या Jaipur.'
+      ? `Directions के लिए current published showroom या area बताएं: ${options}.`
       : language === 'hinglish'
-      ? 'Route/directions ke liye showroom ya area bata dijiye: Chandigarh, NAC Manimajra/Panchkula, Lajpat Nagar, Rajouri Garden, Pitampura, ya Jaipur.'
-      : 'Please share the showroom or area for directions: Chandigarh, NAC Manimajra/Panchkula, Lajpat Nagar, Rajouri Garden, Pitampura, or Jaipur.';
+      ? `Route/directions ke liye current published showroom ya area bata dijiye: ${options}.`
+      : `Please share the current published showroom or area for directions: ${options}.`;
   }
+  if (!branchIsVisible(branch)) return publishedShowroomUnavailableAnswer(language);
 
   const data = showroomData[branch];
   const mapsQuery = `Sunaar, ${data.address}, ${data.cityLabel}`;
@@ -2067,19 +2210,30 @@ function isNearbyNorthCity(city: CityKey | null) {
 
 function outOfNetworkCityAnswer(cityLabel: string, city: CityKey | null, language: LanguageMode) {
   const nearby = isNearbyNorthCity(city);
+  if (!nearby) {
+    if (language === 'hindi') {
+      return `${cityLabel} में Sunaar का showroom नहीं है। अपना area या pincode भेज दें; मैं current network में nearest practical showroom suggest कर दूँगा।`;
+    }
+    if (language === 'hinglish') {
+      return `${cityLabel} me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga.`;
+    }
+    return `Sunaar does not have a showroom in ${cityLabel}. Please share your area or pincode and I will suggest the nearest practical showroom in the current Sunaar network.`;
+  }
+  const northOptions = joinedVisibleBranchNames(['chandigarh', 'manimajra']);
+  const networkOptions = joinedVisibleBranchNames(ALL_SHOWROOM_BRANCHES);
   if (language === 'hindi') {
     return nearby
-      ? `${cityLabel} में Sunaar का showroom नहीं है। अपना area या pincode भेज दें; मैं current network में nearest practical showroom suggest कर दूँगा। आपके side के लिए usual options Chandigarh showroom और NAC Manimajra/Panchkula-side showroom हैं। Visit से पहले call/WhatsApp कर लें: +91 7028970289.`
-      : `${cityLabel} में Sunaar का showroom नहीं है। अपना area या pincode भेज दें; मैं current network में nearest practical showroom suggest कर दूँगा। अभी Sunaar Chandigarh, NAC Manimajra/Panchkula-side, Delhi (Lajpat Nagar, Rajouri Garden, Pitampura) और Jaipur Vaishali Nagar में listed है.`;
+      ? `${cityLabel} में Sunaar का showroom नहीं है। अपना area या pincode भेज दें; मैं current network में nearest practical showroom suggest कर दूँगा। आपके side के लिए current published option ${northOptions} है। Visit से पहले call/WhatsApp कर लें: +91 7028970289.`
+      : `${cityLabel} में Sunaar का showroom नहीं है। अपना area या pincode भेज दें; मैं current network में nearest practical showroom suggest कर दूँगा। Current published network: ${networkOptions}.`;
   }
   if (language === 'hinglish') {
     return nearby
-      ? `${cityLabel} me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga. Aapke side ke liye usual options Chandigarh showroom aur NAC Manimajra/Panchkula-side showroom hain. Visit se pehle call/WhatsApp kar lein: +91 7028970289.`
-      : `${cityLabel} me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga. Abhi Sunaar Chandigarh, NAC Manimajra/Panchkula-side, Delhi (Lajpat Nagar, Rajouri Garden, Pitampura), aur Jaipur Vaishali Nagar me listed hai.`;
+      ? `${cityLabel} me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga. Aapke side ke liye current published option ${northOptions} hai. Visit se pehle call/WhatsApp kar lein: +91 7028970289.`
+      : `${cityLabel} me Sunaar ka showroom nahi hai. Aap apna area ya pincode bhej dijiye; main current network me nearest practical showroom suggest kar dunga. Current published network: ${networkOptions}.`;
   }
   return nearby
-    ? `Sunaar does not have a showroom in ${cityLabel}. Please share your area or pincode and I will suggest the nearest practical showroom in the current Sunaar network. For your side, the usual options are Chandigarh showroom and NAC Manimajra/Panchkula-side showroom. Please call/WhatsApp +91 7028970289 before visiting.`
-    : `Sunaar does not have a showroom in ${cityLabel}. Please share your area or pincode and I will suggest the nearest practical showroom in the current Sunaar network. Sunaar is currently listed in Chandigarh, NAC Manimajra/Panchkula-side, Delhi (Lajpat Nagar, Rajouri Garden, Pitampura), and Jaipur Vaishali Nagar.`;
+    ? `Sunaar does not have a showroom in ${cityLabel}. Please share your area or pincode and I will suggest the nearest practical showroom in the current Sunaar network. The current published option for your side is ${northOptions}. Please call/WhatsApp +91 7028970289 before visiting.`
+    : `Sunaar does not have a showroom in ${cityLabel}. Please share your area or pincode and I will suggest the nearest practical showroom in the current Sunaar network. Current published network: ${networkOptions}.`;
 }
 
 function cityLabelFor(city: CityKey | null) {
@@ -2121,7 +2275,7 @@ function pincodeOrNearestAnswer(entities: PublicEntities, contactLine: string, l
   }
 
   const exact = exactPincodeBranch(entities.pincode);
-  if (exact) {
+  if (exact && branchIsVisible(exact)) {
     return language === 'hindi'
       ? `${entities.pincode} के लिए closest verified Sunaar showroom:\n\n${formatBranch(showroomData[exact], language)}`
       : language === 'hinglish'
@@ -2129,11 +2283,17 @@ function pincodeOrNearestAnswer(entities: PublicEntities, contactLine: string, l
       : `Closest verified Sunaar showroom for ${entities.pincode}:\n\n${formatBranch(showroomData[exact], language)}`;
   }
 
-  const options: BranchKey[] = isJaipurRegionPincode(entities.pincode)
+  const candidateOptions: BranchKey[] = isJaipurRegionPincode(entities.pincode)
     ? ['jaipur']
     : isNorthPincode(entities.pincode)
       ? ['chandigarh', 'manimajra']
       : ['lajpat', 'rajouri', 'pitampura'];
+  const options = candidateOptions.filter(branchIsVisible);
+  if (!options.length) {
+    return language === 'english'
+      ? `No verified showroom option is currently published for this pincode. ${contactLine}`
+      : `Is pincode ke liye abhi koi verified showroom option published nahi hai. ${contactLine}`;
+  }
   const localNote =
     options[0] === 'lajpat'
       ? language === 'hindi'
@@ -2393,16 +2553,111 @@ function formatBranch(branch: typeof showroomData[BranchKey], language: Language
   return `${heading}\n\n${branch.name}\nAddress: ${branch.address}\nPhone: ${branch.phone}`;
 }
 
-function formatBranchList(branches: BranchKey[], language: LanguageMode = 'english') {
+function formatBranchList(
+  branches: BranchKey[],
+  language: LanguageMode = 'english',
+  markPanchkulaSide = false
+) {
+  if (branches.length === ALL_SHOWROOM_BRANCHES.length && ALL_SHOWROOM_BRANCHES.every((branch) => branches.includes(branch))) {
+    return formatPublishedStoreList(language);
+  }
   return branches
+    .filter(branchIsVisible)
     .map((key, index) => {
-      const branch = showroomData[key];
+      const sourceBranch = showroomData[key];
+      const branch = {
+        ...sourceBranch,
+        name:
+          markPanchkulaSide && key === 'manimajra'
+            ? `${sourceBranch.name} (Panchkula-side option)`
+            : sourceBranch.name
+      };
       if (language === 'hindi') {
         return `${index + 1}. ${branch.name}\nपता: ${branch.address}\nफोन: ${branch.phone}`;
       }
       return `${index + 1}. ${branch.name}\nAddress: ${branch.address}\nPhone: ${branch.phone}`;
     })
     .join('\n\n');
+}
+
+function formatPublishedStoreList(language: LanguageMode = 'english') {
+  const stores = [
+    ...visibleBranches().map((key) => ({ ...showroomData[key], timing: SHOWROOM_TIMINGS[key] })),
+    ...additionalPublishedStores.map((store) => ({
+      name: store.name,
+      address: store.address,
+      phone: store.phone,
+      cityLabel: store.city,
+      timing: store.timing
+    }))
+  ];
+  if (language === 'hindi') {
+    return stores
+      .map((store, index) => `${index + 1}. ${store.name}\nपता: ${store.address}\nफ़ोन: ${store.phone}`)
+      .join('\n\n');
+  }
+  return stores
+    .map((store, index) => `${index + 1}. ${store.name}\nAddress: ${store.address}\nPhone: ${store.phone}`)
+    .join('\n\n');
+}
+
+function matchAdditionalPublishedStore(entities: PublicEntities) {
+  if (!additionalPublishedStores.length) return null;
+  if (entities.pincode) {
+    const exactPincodeMatches = additionalPublishedStores.filter((store) => store.pincode === entities.pincode);
+    if (exactPincodeMatches.length === 1) return exactPincodeMatches[0];
+  }
+
+  const identityMatches = additionalPublishedStores.filter((store) => {
+    const identities = [store.key.replace(/-/g, ' '), store.name]
+      .map(storeSearchPhrase)
+      .filter((value) => value.length >= 4);
+    return identities.some((value) => entities.normalized.includes(value));
+  });
+  if (identityMatches.length === 1) return identityMatches[0];
+
+  const cityMatches = additionalPublishedStores.filter((store) => {
+    const city = storeSearchPhrase(store.city);
+    return city.length >= 4 && entities.normalized.includes(city);
+  });
+  return cityMatches.length === 1 ? cityMatches[0] : null;
+}
+
+function storeSearchPhrase(value: string) {
+  return normalize(value)
+    .replace(/\b(sunaar|the|jeweller|jewellers|jewelry|jewellery|showroom|store|branch|flagship)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function additionalPublishedStoreAnswer(
+  store: SiteStoreContent,
+  entities: PublicEntities,
+  intent: PublicIntent
+) {
+  const language = entities.language;
+  const base =
+    language === 'hindi'
+      ? `${store.name}\nपता: ${store.address}\nफ़ोन: ${store.phone}`
+      : `${store.name}\nAddress: ${store.address}\nPhone: ${store.phone}`;
+  let answer = language === 'english'
+    ? `Here is the verified Sunaar showroom detail:\n\n${base}`
+    : `Yeh verified Sunaar showroom detail hai:\n\n${base}`;
+
+  if (intent === 'nearest_showroom' && entities.pincode) {
+    answer = language === 'english'
+      ? `Published Sunaar showroom for ${entities.pincode}:\n\n${base}`
+      : `${entities.pincode} ke liye published Sunaar showroom:\n\n${base}`;
+  } else if (intent === 'timing') {
+    answer = `${base}\nRegular timing: ${store.timing}\n\n${language === 'english' ? 'Please confirm Sunday or holiday timings before visiting.' : 'Sunday/holiday timing visit se pehle confirm kar lein.'}`;
+  } else if (intent === 'directions') {
+    const directions = store.directionsUrl
+      ? `Directions: ${store.directionsUrl}`
+      : `${language === 'english' ? 'Search on Google Maps' : 'Google Maps par search karein'}: "${store.name}, ${store.address}"`;
+    answer = `${base}\n\n${directions}`;
+  }
+
+  return cannedAnswer(answer, 0.99, false, showroomSourceDocument());
 }
 
 function mentionsMultipleDelhiBranches(text: string) {
@@ -2418,6 +2673,7 @@ function exactPincodeBranch(pincode: string): BranchKey | null {
     '110024': 'lajpat',
     '110027': 'rajouri',
     '110034': 'pitampura',
+    '302001': 'jaipur',
     '302021': 'jaipur'
   };
   return exact[pincode] ?? null;
@@ -2997,7 +3253,7 @@ function detectBranch(text: string): BranchKey | null {
   if (/\b(lajpat)\b/.test(text)) return 'lajpat';
   if (/\b(rajouri|vishal enclave|metro pillar 403|pillar 403)\b/.test(text)) return 'rajouri';
   if (/\b(pitampura)\b/.test(text)) return 'pitampura';
-  if (/\b(jaipur|vaishali nagar|nemi nagar|s-25)\b/.test(text)) return 'jaipur';
+  if (/\b(jaipur|c scheme|ashok nagar|panch batti|arvind marg|jaipuria mansion|vaishali nagar|nemi nagar|s-25)\b/.test(text)) return 'jaipur';
   return null;
 }
 
@@ -3954,12 +4210,13 @@ function isRomanHinglishMessage(message: string) {
 }
 
 function liveSourceDocument(sourceUrl: string): RagAnswer['source_documents'] {
+  const ownerVerified = sourceUrl.startsWith('sunaar://');
   return [
     {
-      document_id: 'live-sunaar-website',
+      document_id: ownerVerified ? 'owner-verified-gold-rates' : 'live-sunaar-website',
       chunk_id: 'live-gold-rate',
-      source_file_name: sourceUrl,
-      document_category: 'Live gold rate',
+      source_file_name: ownerVerified ? 'Sunaar owner-verified gold-rate record' : sourceUrl,
+      document_category: ownerVerified ? 'Verified gold rates' : 'Live gold rate',
       page_number: null,
       row_number: null
     }

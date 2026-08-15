@@ -1,5 +1,18 @@
 import { DependencyList, RefObject, useLayoutEffect, useRef } from 'react';
 
+export type PublicMotionTheme = 'signature' | 'gallery' | 'craft' | 'value' | 'location' | 'editorial';
+
+const REVEAL_SELECTOR = '[data-reveal], [data-text-reveal]';
+
+export function resolvePublicMotionTheme(pathname: string): PublicMotionTheme {
+  if (pathname === '/') return 'signature';
+  if (pathname === '/collections' || pathname.startsWith('/collections/')) return 'gallery';
+  if (pathname === '/services') return 'craft';
+  if (pathname === '/gold-scheme' || pathname === '/loyalty' || pathname === '/trust-lab') return 'value';
+  if (pathname === '/stores' || pathname === '/contact') return 'location';
+  return 'editorial';
+}
+
 export function usePublicMotion<T extends HTMLElement>(dependencies: DependencyList = []): RefObject<T> {
   const rootRef = useRef<T>(null);
 
@@ -8,11 +21,14 @@ export function usePublicMotion<T extends HTMLElement>(dependencies: DependencyL
     if (!root) return;
 
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    root.dataset.motionTheme = resolvePublicMotionTheme(window.location.pathname);
 
     if (prefersReducedMotion) {
       root.classList.remove('motion-ready', 'motion-entered');
-      root.querySelectorAll<HTMLElement>('[data-reveal]').forEach((item) => item.classList.remove('is-visible'));
-      return;
+      root.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach((item) => item.classList.remove('is-visible'));
+      return () => {
+        delete root.dataset.motionTheme;
+      };
     }
 
     root.classList.add('motion-ready');
@@ -30,8 +46,8 @@ export function usePublicMotion<T extends HTMLElement>(dependencies: DependencyL
 
     const registerWithin = (node: Node) => {
       if (!(node instanceof HTMLElement)) return;
-      if (node.matches('[data-reveal]')) register(node);
-      node.querySelectorAll<HTMLElement>('[data-reveal]').forEach(register);
+      if (node.matches(REVEAL_SELECTOR)) register(node);
+      node.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach(register);
     };
 
     if ('IntersectionObserver' in window) {
@@ -51,7 +67,7 @@ export function usePublicMotion<T extends HTMLElement>(dependencies: DependencyL
       );
     }
 
-    root.querySelectorAll<HTMLElement>('[data-reveal]').forEach(register);
+    root.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach(register);
     mutationObserver = new MutationObserver((records) => {
       records.forEach((record) => {
         if (record.type === 'attributes') registerWithin(record.target);
@@ -60,7 +76,7 @@ export function usePublicMotion<T extends HTMLElement>(dependencies: DependencyL
     });
     mutationObserver.observe(root, {
       attributes: true,
-      attributeFilter: ['data-reveal'],
+      attributeFilter: ['data-reveal', 'data-text-reveal'],
       childList: true,
       subtree: true
     });
@@ -70,6 +86,7 @@ export function usePublicMotion<T extends HTMLElement>(dependencies: DependencyL
       observer?.disconnect();
       mutationObserver?.disconnect();
       root.classList.remove('motion-ready', 'motion-entered');
+      delete root.dataset.motionTheme;
       revealItems.forEach((item) => item.classList.remove('is-visible'));
     };
   }, dependencies);

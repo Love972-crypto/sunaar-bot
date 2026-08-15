@@ -1,0 +1,158 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AuthUser } from '../types.js';
+
+const configMock = vi.hoisted(() => ({ DATABASE_PROVIDER: 'sqlite', SQLITE_DB_PATH: '' }));
+vi.mock('../config.js', () => ({ config: configMock }));
+
+let temporaryRoot = '';
+let db: typeof import('../db.js') | null = null;
+let content: typeof import('../services/siteContentService.js') | null = null;
+
+const owner: AuthUser = {
+  id: 'site-owner-1',
+  email: 'owner@example.com',
+  fullName: 'Site Owner',
+  role: 'owner',
+  accessRank: 3
+};
+
+describe('website content draft and publication lifecycle', () => {
+  beforeEach(async () => {
+    vi.resetModules();
+    temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sunaar-site-content-'));
+    configMock.SQLITE_DB_PATH = path.join(temporaryRoot, 'site-content.sqlite');
+    db = await import('../db.js');
+    const migrations = await import('../services/migrationService.js');
+    await migrations.runMigrations();
+    await db.query(
+      `INSERT INTO users(id, email, password_hash, full_name, role_id)
+       SELECT $1,$2,'test-hash',$3,id FROM roles WHERE name = 'owner'`,
+      [owner.id, owner.email, owner.fullName]
+    );
+    content = await import('../services/siteContentService.js');
+    await content.ensureSiteContentSeed();
+  });
+
+  afterEach(async () => {
+    await db?.closeDb().catch(() => undefined);
+    db = null;
+    content = null;
+    fs.rmSync(temporaryRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
+
+  it('keeps drafts private until one atomic publication and can roll back to the first snapshot', async () => {
+    const initial = await content!.getPublishedSiteSnapshot();
+    expect(initial?.version).toBe(1);
+    const bootstrap = await content!.getWebsiteAdminBootstrap(owner);
+    const firstPublicationId = bootstrap.publications.find((publication) => publication.version === 1)?.id;
+    expect(firstPublicationId).toBeTruthy();
+
+    const home = bootstrap.pages.find((page) => page.slug === 'home')!;
+    await content!.updateSitePageDraft(
+      'home',
+      {
+        ...home.draft!,
+        title: 'Draft-only Sunaar homepage'
+      },
+      owner.id
+    );
+
+    expect((await content!.getPublishedSiteSnapshot())?.pages.home.title).toBe('Sunaar The Jeweller');
+    expect((await content!.getDraftSitePreview()).snapshot.pages.home.title).toBe('Draft-only Sunaar homepage');
+
+    const publication = await content!.publishSiteDraft(owner);
+    expect(publication.published).toBe(true);
+    expect((await content!.getPublishedSiteSnapshot())?.pages.home.title).toBe('Draft-only Sunaar homepage');
+
+    const rollback = await content!.rollbackSitePublication(firstPublicationId!, owner);
+    expect(rollback.rolledBack).toBe(true);
+    expect((await content!.getPublishedSiteSnapshot())?.pages.home.title).toBe('Sunaar The Jeweller');
+  });
+
+  it('blocks a publish when a protected bot fact changes or prohibited public wording appears', async () => {
+    await content!.updateSiteBusinessFactDraft(
+      'tax.jewellery_gst',
+      {
+        label: 'Jewellery GST',
+        category: 'policy',
+        value: { amount: 18, unit: 'percent', text: 'Wrong test fixture' },
+        isPublic: true,
+        sharedWithBot: true
+      },
+      owner.id
+    );
+    const invalidFactPublish = await content!.publishSiteDraft(owner);
+    expect(invalidFactPublish.published).toBe(false);
+    expect(invalidFactPublish.validation.issues).toEqual(
+      expect.arrayContaining([expect.objectContaining({ resourceKey: 'tax.jewellery_gst', level: 'error' })])
+    );
+
+    const bootstrap = await content!.getWebsiteAdminBootstrap(owner);
+    const scheme = bootstrap.pages.find((page) => page.slug === 'gold-scheme')!;
+    await content!.updateSitePageDraft(
+      'gold-scheme',
+      {
+        ...scheme.draft!,
+        sections: { ...scheme.draft!.sections, unsafeCopy: 'Join our lucky draw kitty.' }
+      },
+      owner.id
+    );
+    const validation = await content!.validateSiteDraft();
+    expect(validation.valid).toBe(false);
+    expect(validation.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ resourceKey: 'public_copy', field: 'wording', level: 'error' })
+      ])
+    );
+  });
+
+  it('blocks publishing when a protected public fact is disconnected from the bot', async () => {
+    const bootstrap = await content!.getWebsiteAdminBootstrap(owner);
+    const offer = bootstrap.businessFacts.find((fact) => fact.key === 'offer.zero_making')!;
+    await content!.updateSiteBusinessFactDraft(
+      offer.key,
+      {
+        label: offer.label,
+        category: offer.category,
+        value: offer.draft,
+        isPublic: true,
+        sharedWithBot: false
+      },
+      owner.id
+    );
+
+    const publication = await content!.publishSiteDraft(owner);
+    expect(publication.published).toBe(false);
+    expect(publication.validation.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          resourceKey: 'offer.zero_making',
+          field: 'sharedWithBot',
+          level: 'error'
+        })
+      ])
+    );
+  });
+
+  it('blocks visible showrooms without a unique routing pincode', async () => {
+    const preview = await content!.getDraftSitePreview();
+    const missingPincode = structuredClone(preview.snapshot);
+    missingPincode.stores[0] = { ...missingPincode.stores[0], pincode: null };
+    const missingReport = await content!.validateSiteSnapshot(missingPincode);
+    expect(missingReport.valid).toBe(false);
+    expect(missingReport.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ resourceType: 'store', field: 'pincode', level: 'error' })
+    ]));
+
+    const duplicatePincode = structuredClone(preview.snapshot);
+    duplicatePincode.stores[1] = { ...duplicatePincode.stores[1], pincode: duplicatePincode.stores[0].pincode };
+    const duplicateReport = await content!.validateSiteSnapshot(duplicatePincode);
+    expect(duplicateReport.valid).toBe(false);
+    expect(duplicateReport.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ resourceKey: duplicatePincode.stores[1].key, field: 'pincode', level: 'error' })
+    ]));
+  });
+});

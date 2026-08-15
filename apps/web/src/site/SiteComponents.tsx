@@ -3,6 +3,8 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   MapPin,
   Maximize2,
@@ -35,6 +37,7 @@ export function SectionHeading({
     <header className="section-heading" data-reveal>
       <div>
         <p className="section-kicker">{kicker}</p>
+        <span className="text-motion-line" aria-hidden="true" />
         <h2>{title}</h2>
       </div>
       {(body || action) && (
@@ -56,7 +59,7 @@ export function PageHero({
   title,
   body,
   image,
-  imagePosition = 'center',
+  imagePosition,
   className = ''
 }: {
   kicker: string;
@@ -75,12 +78,13 @@ export function PageHero({
         alt={image.alt}
         loading="eager"
         decoding="async"
-        style={{ objectPosition: imagePosition }}
+        style={{ objectPosition: imagePosition ?? `${(image.focalX ?? 0.5) * 100}% ${(image.focalY ?? 0.5) * 100}%` }}
         {...{ fetchpriority: 'high' }}
       />
       <div className="page-hero-shade" aria-hidden="true" />
-      <div className="page-hero-copy">
+      <div className="page-hero-copy" data-text-reveal>
         <p className="section-kicker">{kicker}</p>
+        <span className="text-motion-line" aria-hidden="true" />
         <h1>{title}</h1>
         <p>{body}</p>
       </div>
@@ -113,18 +117,34 @@ export function JewelleryGallery({
   heading?: string;
 }) {
   const { openChat } = useChatDock();
-  const [selected, setSelected] = useState<JewelleryPiece | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const selected = selectedIndex === null ? null : pieces[selectedIndex];
+  const lightboxOpen = selectedIndex !== null;
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
   const lightboxOpenerRef = useRef<HTMLButtonElement | null>(null);
   const restoreLightboxFocusRef = useRef(true);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!lightboxOpen) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        setSelected(null);
+        setSelectedIndex(null);
+        return;
+      }
+
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setSelectedIndex((current) =>
+          current === null ? null : (current - 1 + pieces.length) % pieces.length
+        );
+        return;
+      }
+
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        setSelectedIndex((current) => (current === null ? null : (current + 1) % pieces.length));
         return;
       }
 
@@ -153,21 +173,26 @@ export function JewelleryGallery({
         window.requestAnimationFrame(() => lightboxOpenerRef.current?.focus());
       }
     };
-  }, [selected]);
+  }, [lightboxOpen, pieces.length]);
 
   return (
     <>
       <div className="jewellery-grid" aria-label={heading}>
         {pieces.map((piece, index) => (
-          <article key={`${piece.name}-${index}`} className="jewellery-piece" data-reveal>
+          <article
+            key={`${piece.name}-${index}`}
+            className={`jewellery-piece jewellery-piece--rhythm-${(index % 6) + 1}`}
+            data-reveal
+          >
             <button
               type="button"
               className="piece-media"
               data-interactive-tile
+              style={{ aspectRatio: `${piece.width} / ${piece.height}` }}
               onClick={(event) => {
                 lightboxOpenerRef.current = event.currentTarget;
                 restoreLightboxFocusRef.current = true;
-                setSelected(piece);
+                setSelectedIndex(index);
               }}
               aria-label={`View ${piece.name}`}
             >
@@ -202,7 +227,7 @@ export function JewelleryGallery({
             className="lightbox-backdrop"
             type="button"
             tabIndex={-1}
-            onClick={() => setSelected(null)}
+            onClick={() => setSelectedIndex(null)}
             aria-label="Close image"
           />
           <div className="lightbox-content">
@@ -210,13 +235,38 @@ export function JewelleryGallery({
               ref={closeButtonRef}
               className="lightbox-close"
               type="button"
-              onClick={() => setSelected(null)}
+              onClick={() => setSelectedIndex(null)}
               aria-label="Close image"
             >
               <X />
             </button>
+            <button
+              className="lightbox-nav lightbox-nav--previous"
+              type="button"
+              onClick={() =>
+                setSelectedIndex((current) =>
+                  current === null ? null : (current - 1 + pieces.length) % pieces.length
+                )
+              }
+              aria-label="View previous design"
+            >
+              <ChevronLeft />
+            </button>
             <img src={selected.src} width={selected.width} height={selected.height} alt={selected.alt} />
+            <button
+              className="lightbox-nav lightbox-nav--next"
+              type="button"
+              onClick={() =>
+                setSelectedIndex((current) => (current === null ? null : (current + 1) % pieces.length))
+              }
+              aria-label="View next design"
+            >
+              <ChevronRight />
+            </button>
             <div>
+              <p className="lightbox-count">
+                {String((selectedIndex ?? 0) + 1).padStart(2, '0')} / {String(pieces.length).padStart(2, '0')}
+              </p>
               <p>{selected.category}</p>
               <h2>{selected.name}</h2>
               <span>Price on request</span>
@@ -224,7 +274,7 @@ export function JewelleryGallery({
                 type="button"
                 onClick={() => {
                   restoreLightboxFocusRef.current = false;
-                  setSelected(null);
+                  setSelectedIndex(null);
                   openChat(selected.enquiry);
                 }}
               >

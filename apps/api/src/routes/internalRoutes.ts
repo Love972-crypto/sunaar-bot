@@ -13,6 +13,10 @@ import { handleChat } from '../services/chatService.js';
 import { createAndIngestDocument, processDocument } from '../services/ingestionService.js';
 import { importBusinessDataset, requiredColumns } from '../services/businessDataService.js';
 import { getSystemHealth } from '../services/healthService.js';
+import {
+  getOwnerVerifiedGoldRates,
+  saveOwnerVerifiedGoldRates
+} from '../services/liveGoldRateService.js';
 import { getShadowLearningRegistryStatus } from '../services/learningModelRegistryService.js';
 import {
   getLearningReviewDashboard,
@@ -27,6 +31,7 @@ import { AppError } from '../utils/errors.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import type { AccessLevel, AuthUser } from '../types.js';
 import { resolveProjectPath } from '../utils/paths.js';
+import websiteAdminRoutes from './websiteAdminRoutes.js';
 
 const router = Router();
 const upload = multer({
@@ -35,12 +40,54 @@ const upload = multer({
 });
 
 router.use(requireAuth);
+router.use('/website-admin', websiteAdminRoutes);
 
 router.get(
   '/health',
   requireRoleRank(1),
   asyncHandler(async (_req, res) => {
     res.json(await getSystemHealth());
+  })
+);
+
+router.get(
+  '/gold-rates',
+  requireRoleRank(1),
+  asyncHandler(async (req, res) => {
+    const current = await getOwnerVerifiedGoldRates();
+    res.json({
+      configured: Boolean(current?.configured),
+      stale: current?.stale ?? true,
+      ratesPer10g: current?.ratesPer10g ?? { '24kt': null, '22kt': null, '18kt': null },
+      verifiedAt: current?.verifiedAt ?? null,
+      expiresAt: current?.expiresAt ?? null,
+      updatedBy: current?.updatedBy ?? null,
+      source: current?.source ?? 'internal_admin',
+      canEdit: (req.user?.accessRank ?? 0) >= 3
+    });
+  })
+);
+
+const goldRateUpdateSchema = z.object({
+  ratesPer10g: z.object({
+    '24kt': z.number().int(),
+    '22kt': z.number().int(),
+    '18kt': z.number().int()
+  }).strict()
+}).strict();
+
+router.put(
+  '/gold-rates',
+  requireRoleRank(3),
+  asyncHandler(async (req, res) => {
+    const user = requireGoldRateOwner(req.user);
+    const input = goldRateUpdateSchema.parse(req.body);
+    const saved = await saveOwnerVerifiedGoldRates(input.ratesPer10g, {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName
+    });
+    res.json({ ...saved, canEdit: true });
   })
 );
 
@@ -457,6 +504,11 @@ router.post(
 
 function requireDocumentManager(user: AuthUser | undefined): AuthUser {
   if (!user || !canManageDocuments(user)) throw new AppError(403, 'Insufficient permission', 'FORBIDDEN');
+  return user;
+}
+
+function requireGoldRateOwner(user: AuthUser | undefined): AuthUser {
+  if (!user || user.accessRank < 3) throw new AppError(403, 'Owner or administrator permission is required.', 'FORBIDDEN');
   return user;
 }
 

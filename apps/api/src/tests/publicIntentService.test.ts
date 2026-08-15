@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { evaluateGoldEstimateContract } from '../services/customerAnswerContractService.js';
 import { publicFrontDoorAnswer, publicLowConfidenceAnswer } from '../services/publicIntentService.js';
+import type { LiveGoldRate } from '../services/liveGoldRateService.js';
 
 const getSunaarLiveGoldRateMock = vi.hoisted(() =>
-  vi.fn(async () => ({
+  vi.fn(async (): Promise<LiveGoldRate | null> => ({
     text: "Today's Gold Rate: Rs.93,500/- (10g) 22kt",
     sourceUrl: 'https://sunaarbystj.com/',
     fetchedAt: '2026-06-20T00:00:00.000Z',
@@ -196,6 +197,20 @@ describe('public front-door intent guard', () => {
     expect(answer?.answer).not.toContain('Rs.93,500');
   });
 
+  it('explains an unavailable live rate without asking for product or stock details', async () => {
+    getSunaarLiveGoldRateMock.mockResolvedValueOnce(null);
+
+    const answer = await publicFrontDoorAnswer('today gold rate');
+
+    expect(answer?.resolved_intent).toBe('gold_rate');
+    expect(answer?.answer).toContain('verified Sunaar 22kt gold rate');
+    expect(answer?.answer).toContain('official website source');
+    expect(answer?.answer).toContain('will not guess or share an old rate');
+    expect(answer?.answer).not.toContain('product photo/code');
+    expect(answer?.answer).not.toContain('live stock');
+    expect(answer?.answer).not.toMatch(/Rs\.?\s*[0-9]/i);
+  });
+
   it('estimates gold jewellery value when weight is provided', async () => {
     const answer = await publicFrontDoorAnswer('10 gram ki chain ka kya price mega');
 
@@ -322,7 +337,7 @@ describe('public front-door intent guard', () => {
       const answer = await publicFrontDoorAnswer(query);
 
       expectManual24ktCta(answer);
-      expect(getSunaarLiveGoldRateMock).not.toHaveBeenCalled();
+      if (query.includes('10 gram')) expect(getSunaarLiveGoldRateMock).not.toHaveBeenCalled();
     }
   );
 

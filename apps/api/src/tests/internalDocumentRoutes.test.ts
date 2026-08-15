@@ -17,6 +17,8 @@ const auditLogMock = vi.hoisted(() => vi.fn());
 const learningRegistryStatusMock = vi.hoisted(() => vi.fn());
 const learningQueueStatusMock = vi.hoisted(() => vi.fn());
 const learningReviewDashboardMock = vi.hoisted(() => vi.fn());
+const getOwnerVerifiedGoldRatesMock = vi.hoisted(() => vi.fn());
+const saveOwnerVerifiedGoldRatesMock = vi.hoisted(() => vi.fn());
 const authUserMock = vi.hoisted(() => ({
   current: {
     id: 'manager-1',
@@ -48,6 +50,10 @@ vi.mock('../services/ingestionService.js', () => ({
 }));
 vi.mock('../services/businessDataService.js', () => ({ importBusinessDataset: vi.fn(), requiredColumns: vi.fn(() => []) }));
 vi.mock('../services/healthService.js', () => ({ getSystemHealth: vi.fn() }));
+vi.mock('../services/liveGoldRateService.js', () => ({
+  getOwnerVerifiedGoldRates: getOwnerVerifiedGoldRatesMock,
+  saveOwnerVerifiedGoldRates: saveOwnerVerifiedGoldRatesMock
+}));
 vi.mock('../services/learningModelRegistryService.js', () => ({
   getShadowLearningRegistryStatus: learningRegistryStatusMock
 }));
@@ -110,6 +116,91 @@ describe('internal document metadata routes', () => {
       routeOptions: [],
       items: []
     });
+    getOwnerVerifiedGoldRatesMock.mockResolvedValue(null);
+    saveOwnerVerifiedGoldRatesMock.mockResolvedValue({
+      configured: true,
+      stale: false,
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
+      verifiedAt: '2026-08-12T06:00:00.000Z',
+      expiresAt: '2026-08-13T06:00:00.000Z',
+      updatedBy: { id: 'owner-1', email: 'owner@example.com', fullName: 'Store Owner' },
+      source: 'internal_admin'
+    });
+  });
+
+  it('lets authenticated staff view rate status but keeps the editor read-only below owner rank', async () => {
+    getOwnerVerifiedGoldRatesMock.mockResolvedValueOnce({
+      configured: true,
+      stale: false,
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
+      verifiedAt: '2026-08-12T06:00:00.000Z',
+      expiresAt: '2026-08-13T06:00:00.000Z',
+      updatedBy: { id: 'owner-1', email: 'owner@example.com', fullName: 'Store Owner' },
+      source: 'internal_admin'
+    });
+    const app = await testApp();
+
+    const response = await request(app).get('/api/internal/gold-rates');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      canEdit: false,
+      configured: true,
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 }
+    });
+  });
+
+  it('blocks a manager from publishing public gold rates', async () => {
+    const app = await testApp();
+
+    const response = await request(app).put('/api/internal/gold-rates').send({
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 }
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.body).toMatchObject({ code: 'FORBIDDEN' });
+    expect(saveOwnerVerifiedGoldRatesMock).not.toHaveBeenCalled();
+  });
+
+  it('allows an owner to publish exactly three purity rates through the audited service', async () => {
+    authUserMock.current = {
+      id: 'owner-1',
+      email: 'owner@example.com',
+      fullName: 'Store Owner',
+      role: 'owner',
+      accessRank: 3
+    };
+    const app = await testApp();
+
+    const response = await request(app).put('/api/internal/gold-rates').send({
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 }
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ canEdit: true, stale: false });
+    expect(saveOwnerVerifiedGoldRatesMock).toHaveBeenCalledWith(
+      { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
+      { id: 'owner-1', email: 'owner@example.com', fullName: 'Store Owner' }
+    );
+  });
+
+  it('rejects spoofed or extra fields in the owner rate payload', async () => {
+    authUserMock.current = {
+      id: 'owner-1',
+      email: 'owner@example.com',
+      fullName: 'Store Owner',
+      role: 'owner',
+      accessRank: 3
+    };
+    const app = await testApp();
+
+    const response = await request(app).put('/api/internal/gold-rates').send({
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500, updatedBy: 'attacker' },
+      source: 'public_user'
+    });
+
+    expect(response.status).toBe(400);
+    expect(saveOwnerVerifiedGoldRatesMock).not.toHaveBeenCalled();
   });
 
   it('updates parent, chunk, and vector access metadata together', async () => {

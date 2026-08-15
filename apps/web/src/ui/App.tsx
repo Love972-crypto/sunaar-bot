@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { ArrowLeft, Gem } from 'lucide-react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { PublicSiteShell } from '../site/PublicSiteShell';
+import { SunaarBrand } from '../site/SunaarBrand';
 import { SunaarIntro } from '../site/SunaarIntro';
 import { AdminApp } from './InternalApp';
 
@@ -52,7 +53,33 @@ function delay(milliseconds: number) {
 }
 
 function PageLoading() {
-  return <SunaarIntro />;
+  return (
+    <div className="route-loading" role="status" aria-label="Preparing the next Sunaar page">
+      <span className="sr-only">Preparing the next Sunaar page</span>
+    </div>
+  );
+}
+
+function getRouteTransitionLabel(pathname: string) {
+  if (pathname === '/') return 'The Sunaar experience';
+  if (pathname === '/collections') return 'The collections';
+  if (pathname.startsWith('/collections/')) return 'A signature collection';
+
+  const labels: Record<string, string> = {
+    '/about': 'Our story',
+    '/promises': 'The Sunaar promise',
+    '/services': 'Jewellery care',
+    '/gold-scheme': 'A considered saving plan',
+    '/trust-lab': 'The trust lab',
+    '/loyalty': 'Sunaar loyalty',
+    '/stores': 'Our showrooms',
+    '/contact': 'A personal conversation',
+    '/blog': 'The Sunaar journal',
+    '/privacy': 'Privacy',
+    '/terms': 'Terms'
+  };
+
+  return labels[pathname] ?? 'Sunaar The Jeweller';
 }
 
 function InternalRoute() {
@@ -97,9 +124,10 @@ function RouteTransition() {
 
   return (
     <div key={cycle} className="site-route-transition" aria-hidden="true">
-      <span />
-      <strong>SUNAAR</strong>
-      <small>THE JEWELLER</small>
+      <div className="site-route-transition-mark">
+        <SunaarBrand className="is-transition" />
+        <p>{getRouteTransitionLabel(location.pathname)}</p>
+      </div>
     </div>
   );
 }
@@ -118,8 +146,10 @@ export function App() {
 
     const fontsReady = document.fonts?.ready ?? Promise.resolve();
     const pageReady = Promise.allSettled([fontsReady, preloadImage('/site/images/editorial-hero.webp')]);
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const introDuration = prefersReducedMotion ? 700 : 2350;
 
-    Promise.all([delay(700), Promise.race([pageReady, delay(1800)])]).then(() => {
+    Promise.all([delay(introDuration), Promise.race([pageReady, delay(2200)])]).then(() => {
       if (!active) return;
 
       try {
@@ -142,7 +172,7 @@ export function App() {
   useEffect(() => {
     if (introPhase !== 'leaving') return;
 
-    const removeTimer = window.setTimeout(() => setIntroPhase('hidden'), 360);
+    const removeTimer = window.setTimeout(() => setIntroPhase('hidden'), 480);
     return () => window.clearTimeout(removeTimer);
   }, [introPhase]);
 

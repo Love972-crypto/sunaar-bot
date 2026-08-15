@@ -49,6 +49,7 @@ const envSchema = z.object({
   SHUTDOWN_GRACE_MS: z.coerce.number().int().min(1000).max(180_000).default(35_000),
   MAX_UPLOAD_MB: z.coerce.number().default(25),
   UPLOAD_DIR: z.string().default('uploads'),
+  SITE_MEDIA_DIR: z.string().default('data/site-media'),
   AI_PROVIDER: z.enum(['local', 'openai', 'ollama', 'gemini']).default('local'),
   AI_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),

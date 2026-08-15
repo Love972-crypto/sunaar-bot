@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useSiteContext } from './SiteContext';
+import { resolvePublishedImage, usePublishedCollections, useSiteContext } from './SiteContext';
 import { collectionBySlug } from './siteData';
+import { collections } from './siteData';
 
 export const SITE_ORIGIN = 'https://sunaarbystj.com';
 
@@ -160,11 +161,40 @@ function upsertCanonical(href: string) {
 
 export function SiteSeo() {
   const location = useLocation();
-  const { data } = useSiteContext();
+  const { data, content } = useSiteContext();
+  const activeCollections = usePublishedCollections(collections);
 
   useEffect(() => {
     const path = normalizePath(location.pathname);
-    const metadata = resolveSiteMetadata(path);
+    const collection = path.startsWith('/collections/')
+      ? activeCollections.find((item) => item.slug === path.split('/').pop())
+      : undefined;
+    const pageSlugByPath: Record<string, string> = {
+      '/': 'home', '/collections': 'collections', '/about': 'about', '/promises': 'promises',
+      '/services': 'services', '/gold-scheme': 'gold-scheme', '/loyalty': 'loyalty',
+      '/stores': 'stores', '/contact': 'contact', '/blog': 'blog'
+    };
+    const publishedPage = content?.pages[pageSlugByPath[path]];
+    const fallbackMetadata = resolveSiteMetadata(path);
+    const shareImage = publishedPage?.seo.shareImage && content
+      ? resolvePublishedImage(publishedPage.seo.shareImage, content).src
+      : fallbackMetadata.image;
+    const metadata: SiteMetadata = collection
+      ? {
+          title: `${collection.title} Jewellery | Sunaar The Jeweller`,
+          description: `${collection.shortDescription} Explore authentic Sunaar imagery and confirm availability, fit and the final quote at a showroom.`,
+          image: collection.hero.src,
+          type: 'website'
+        }
+      : publishedPage
+        ? {
+            title: publishedPage.seo.title,
+            description: publishedPage.seo.description,
+            image: shareImage,
+            type: 'website',
+            noIndex: publishedPage.isVisible === false
+          }
+        : fallbackMetadata;
     const canonical = `${SITE_ORIGIN}${path === '/' ? '/' : path}`;
     const image = new URL(metadata.image, SITE_ORIGIN).toString();
 
@@ -183,7 +213,6 @@ export function SiteSeo() {
     upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image' }, image);
     upsertCanonical(canonical);
 
-    const collection = path.startsWith('/collections/') ? collectionBySlug(path.split('/').pop()) : undefined;
     const organizationId = `${SITE_ORIGIN}/#organization`;
     const graph: Record<string, unknown>[] = [
       {
@@ -254,7 +283,7 @@ export function SiteSeo() {
       document.head.appendChild(script);
     }
     script.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
-  }, [data, location.pathname]);
+  }, [activeCollections, content, data, location.pathname]);
 
   return null;
 }

@@ -1,10 +1,14 @@
-import { query } from '../db.js';
+import { query, withTransaction } from '../db.js';
+import { AppError } from '../utils/errors.js';
 
 const sourceUrl = 'https://sunaarbystj.com/';
+const ownerVerifiedSourceUrl = 'sunaar://owner-verified-gold-rates';
 const cacheKey = 'live_gold_rate_cache';
+const ownerVerifiedKey = 'owner_verified_gold_rates';
 const suspiciousKey = 'live_gold_rate_suspicious_candidate';
 const sanityKey = 'live_gold_rate_sanity';
 const cacheTtlMs = 10 * 60 * 1000;
+const ownerVerifiedTtlMs = 24 * 60 * 60 * 1000;
 const maxStaleCacheMs = 24 * 60 * 60 * 1000;
 const maxFutureClockSkewMs = 5 * 60 * 1000;
 const fetchTimeoutMs = 4500;
@@ -30,9 +34,34 @@ export interface LiveGoldRate {
   fromCache: boolean;
   stale: boolean;
   rate22ktPerGram?: number;
+  ratesPer10g?: VerifiedGoldRatesPer10g;
+  sourceType?: 'owner_verified' | 'official_website';
   sanityStatus?: GoldRateSanityStatus;
   valueSanityFail?: boolean;
 }
+
+export type VerifiedGoldRatesPer10g = {
+  '24kt': number;
+  '22kt': number;
+  '18kt': number;
+};
+
+export type OwnerVerifiedGoldRateRecord = {
+  ratesPer10g: VerifiedGoldRatesPer10g;
+  verifiedAt: string;
+  expiresAt: string;
+  updatedBy: {
+    id: string;
+    email: string;
+    fullName: string;
+  };
+  source: 'internal_admin';
+};
+
+export type OwnerVerifiedGoldRateStatus = OwnerVerifiedGoldRateRecord & {
+  configured: true;
+  stale: boolean;
+};
 
 export type GoldRateHealth = {
   status: 'active' | 'failed';
@@ -53,9 +82,14 @@ export type GoldRateHealth = {
 };
 
 export async function getSunaarLiveGoldRate(): Promise<LiveGoldRate | null> {
-  const cached = await readCachedRate();
+  const ownerVerified = await getOwnerVerifiedGoldRates();
+  if (ownerVerified?.configured && !ownerVerified.stale) {
+    return ownerRecordToLiveRate(ownerVerified);
+  }
+  const storedCache = await readCachedRate();
+  const cached = isOwnerVerifiedRate(storedCache) ? null : storedCache;
   const cachedAgeMs = cached ? timestampAgeMs(cached.fetchedAt) : null;
-  if (cached && isFreshAge(cachedAgeMs)) {
+  if (cached && isFreshRate(cached, cachedAgeMs)) {
     return { ...cached, fromCache: true, stale: false, sanityStatus: 'cached_fresh' };
   }
   const usableCached = cached && isUsableCachedAge(cachedAgeMs) ? cached : null;
@@ -65,6 +99,107 @@ export async function getSunaarLiveGoldRate(): Promise<LiveGoldRate | null> {
     pendingFetch = null;
   });
   return pendingFetch;
+}
+
+export async function getOwnerVerifiedGoldRates(now = Date.now()): Promise<OwnerVerifiedGoldRateStatus | null> {
+  const record = await readJsonSetting<Partial<OwnerVerifiedGoldRateRecord>>(ownerVerifiedKey);
+  if (!record || !isCompleteOwnerRateRecord(record)) return null;
+  const expiresAt = Date.parse(record.expiresAt);
+  const verifiedAt = Date.parse(record.verifiedAt);
+  const stale =
+    !Number.isFinite(expiresAt) ||
+    !Number.isFinite(verifiedAt) ||
+    verifiedAt > now + maxFutureClockSkewMs ||
+    expiresAt <= now;
+  return { ...record, configured: true, stale };
+}
+
+export async function saveOwnerVerifiedGoldRates(
+  rates: VerifiedGoldRatesPer10g,
+  actor: { id: string; email: string; fullName: string },
+  now = new Date()
+): Promise<OwnerVerifiedGoldRateStatus> {
+  const normalizedRates = validateOwnerVerifiedGoldRates(rates);
+  const verifiedAt = now.toISOString();
+  const record: OwnerVerifiedGoldRateRecord = {
+    ratesPer10g: normalizedRates,
+    verifiedAt,
+    expiresAt: new Date(now.getTime() + ownerVerifiedTtlMs).toISOString(),
+    updatedBy: actor,
+    source: 'internal_admin'
+  };
+  const liveRate = ownerRecordToLiveRate({ ...record, configured: true, stale: false });
+
+  await withTransaction(async (client) => {
+    const previousResult = await client.query<{ value: string }>('SELECT value FROM bot_settings WHERE key = $1', [ownerVerifiedKey]);
+    const previousRates = parseOwnerRatesForAudit(previousResult.rows[0]?.value);
+    const upsert = `INSERT INTO bot_settings(key, value, updated_at)
+      VALUES ($1, $2, datetime('now'))
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`;
+    await client.query(upsert, [ownerVerifiedKey, JSON.stringify(record)]);
+    await client.query(upsert, [
+      cacheKey,
+      JSON.stringify({
+        text: liveRate.text,
+        sourceUrl: liveRate.sourceUrl,
+        sourceType: liveRate.sourceType,
+        fetchedAt: liveRate.fetchedAt,
+        rate22ktPerGram: liveRate.rate22ktPerGram,
+        ratesPer10g: liveRate.ratesPer10g
+      })
+    ]);
+    await client.query(upsert, [
+      sanityKey,
+      JSON.stringify({
+        status: 'accepted',
+        valueSanityFail: false,
+        rate22ktPerGram: liveRate.rate22ktPerGram,
+        updatedAt: verifiedAt
+      })
+    ]);
+    await client.query('DELETE FROM bot_settings WHERE key = $1', [suspiciousKey]);
+    await client.query(
+      `INSERT INTO audit_logs(actor_user_id, action, resource_type, resource_id, metadata)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        actor.id,
+        'gold_rates.updated',
+        'gold_rates',
+        'current',
+        JSON.stringify({
+          previousRatesPer10g: previousRates,
+          ratesPer10g: record.ratesPer10g,
+          verifiedAt: record.verifiedAt,
+          expiresAt: record.expiresAt
+        })
+      ]
+    );
+  });
+
+  return { ...record, configured: true, stale: false };
+}
+
+export function validateOwnerVerifiedGoldRates(rates: VerifiedGoldRatesPer10g): VerifiedGoldRatesPer10g {
+  const normalized = {
+    '24kt': Number(rates['24kt']),
+    '22kt': Number(rates['22kt']),
+    '18kt': Number(rates['18kt'])
+  };
+  if (Object.values(normalized).some((rate) => !Number.isInteger(rate) || rate < 50_000 || rate > 250_000)) {
+    throw new AppError(400, 'Each 10g gold rate must be a whole rupee amount between Rs.50,000 and Rs.2,50,000.', 'INVALID_GOLD_RATES');
+  }
+  if (normalized['22kt'] < 80_000 || normalized['22kt'] > 200_000) {
+    throw new AppError(400, 'The 22kt 10g rate must stay inside the verified safety band.', 'INVALID_GOLD_RATE_BAND');
+  }
+  if (!(normalized['24kt'] > normalized['22kt'] && normalized['22kt'] > normalized['18kt'])) {
+    throw new AppError(400, 'Gold rates must follow 24kt > 22kt > 18kt.', 'INVALID_GOLD_RATE_ORDER');
+  }
+  const ratio22To24 = normalized['22kt'] / normalized['24kt'];
+  const ratio18To24 = normalized['18kt'] / normalized['24kt'];
+  if (ratio22To24 < 0.85 || ratio22To24 > 0.98 || ratio18To24 < 0.65 || ratio18To24 > 0.85) {
+    throw new AppError(400, 'The purity-rate difference looks unsafe. Recheck all three 10g values.', 'INVALID_GOLD_RATE_RATIO');
+  }
+  return normalized;
 }
 
 async function fetchFreshRate(cached: LiveGoldRate | null): Promise<LiveGoldRate | null> {
@@ -96,7 +231,13 @@ async function fetchFreshRate(cached: LiveGoldRate | null): Promise<LiveGoldRate
       return usableCachedAfterRejection(cached, 'deviation_rejected');
     }
 
-    const fresh: LiveGoldRate = { ...candidate, fromCache: false, stale: false, sanityStatus: 'accepted' };
+    const fresh: LiveGoldRate = {
+      ...candidate,
+      fromCache: false,
+      stale: false,
+      sourceType: 'official_website',
+      sanityStatus: 'accepted'
+    };
     await writeCachedRate(fresh);
     await clearSuspiciousCandidate();
     await writeSanityState('accepted', false, fresh.rate22ktPerGram);
@@ -179,6 +320,13 @@ function isFreshAge(ageMs: number | null): ageMs is number {
   return ageMs !== null && ageMs >= -maxFutureClockSkewMs && ageMs < cacheTtlMs;
 }
 
+function isFreshRate(rate: LiveGoldRate, ageMs: number | null) {
+  if (rate.sourceUrl === ownerVerifiedSourceUrl || rate.sourceType === 'owner_verified') {
+    return ageMs !== null && ageMs >= -maxFutureClockSkewMs && ageMs < ownerVerifiedTtlMs;
+  }
+  return isFreshAge(ageMs);
+}
+
 function isUsableCachedAge(ageMs: number | null): ageMs is number {
   return ageMs !== null && ageMs >= -maxFutureClockSkewMs && ageMs <= maxStaleCacheMs;
 }
@@ -200,7 +348,7 @@ export async function getGoldRateHealth(
   const refresh = options.refresh !== false;
   const now = options.now ?? Date.now();
   try {
-    const rate = refresh ? await getSunaarLiveGoldRate() : await readCachedRate();
+    const rate = refresh ? await getSunaarLiveGoldRate() : await readRateWithoutRefresh(now);
     const sanity = await readJsonSetting<{
       status: GoldRateSanityStatus;
       valueSanityFail: boolean;
@@ -245,9 +393,10 @@ function buildGoldRateHealth(
   const timestampWithinClockSkew = rawAgeMs !== null && rawAgeMs >= -maxFutureClockSkewMs;
   const ageMs = timestampWithinClockSkew ? Math.max(0, rawAgeMs) : rawAgeMs;
   const numericRate = rate?.rate22ktPerGram;
+  const isAcceptedSource = rate?.sourceUrl === sourceUrl || rate?.sourceUrl === ownerVerifiedSourceUrl;
   const available = Boolean(
     rate?.text &&
-      rate.sourceUrl === sourceUrl &&
+      isAcceptedSource &&
       Number.isFinite(numericRate) &&
       typeof numericRate === 'number'
   );
@@ -259,7 +408,8 @@ function buildGoldRateHealth(
       numericRate <= maxSaneRatePerGram &&
       !valueSanityFail
   );
-  const fresh = Boolean(available && timestampWithinClockSkew && ageMs !== null && ageMs < cacheTtlMs);
+  const freshnessLimitMs = rate?.sourceUrl === ownerVerifiedSourceUrl ? ownerVerifiedTtlMs : cacheTtlMs;
+  const fresh = Boolean(available && timestampWithinClockSkew && ageMs !== null && ageMs < freshnessLimitMs);
   const sanityStatus = sanity?.status ?? rate?.sanityStatus ?? (available ? (fresh ? 'cached_fresh' : 'cached_stale') : 'not_available');
 
   return {
@@ -269,13 +419,13 @@ function buildGoldRateHealth(
     fresh,
     stale: !fresh,
     refresh_attempted: refreshAttempted,
-    source_url: sourceUrl,
+    source_url: rate?.sourceUrl ?? sourceUrl,
     sanity_status: sanityStatus,
     value_sanity_fail: valueSanityFail,
     rate_22kt_per_g: available && typeof numericRate === 'number' ? numericRate : null,
     fetched_at: rate?.fetchedAt ?? null,
     age_ms: ageMs,
-    freshness_limit_ms: cacheTtlMs,
+    freshness_limit_ms: freshnessLimitMs,
     updated_at: sanity?.updatedAt ?? null
   };
 }
@@ -296,6 +446,65 @@ async function readCachedRate(): Promise<LiveGoldRate | null> {
     return { ...parsed, rate22ktPerGram, fromCache: true, stale: true } as LiveGoldRate;
   }
   return null;
+}
+
+async function readRateWithoutRefresh(now: number): Promise<LiveGoldRate | null> {
+  const ownerVerified = await getOwnerVerifiedGoldRates(now);
+  if (ownerVerified?.configured && !ownerVerified.stale) {
+    return ownerRecordToLiveRate(ownerVerified);
+  }
+  const cached = await readCachedRate();
+  return isOwnerVerifiedRate(cached) ? null : cached;
+}
+
+function isOwnerVerifiedRate(rate: LiveGoldRate | null) {
+  return rate?.sourceUrl === ownerVerifiedSourceUrl || rate?.sourceType === 'owner_verified';
+}
+
+function ownerRecordToLiveRate(record: OwnerVerifiedGoldRateStatus): LiveGoldRate {
+  const rate22kt = record.ratesPer10g['22kt'];
+  return {
+    text: `Today's Gold Rate: Rs.${formatIndianInteger(rate22kt)}/- (10g) 22kt`,
+    sourceUrl: ownerVerifiedSourceUrl,
+    sourceType: 'owner_verified',
+    fetchedAt: record.verifiedAt,
+    fromCache: true,
+    stale: record.stale,
+    rate22ktPerGram: rate22kt / 10,
+    ratesPer10g: record.ratesPer10g,
+    sanityStatus: record.stale ? 'cached_stale' : 'accepted',
+    valueSanityFail: false
+  };
+}
+
+function isCompleteOwnerRateRecord(record: Partial<OwnerVerifiedGoldRateRecord>): record is OwnerVerifiedGoldRateRecord {
+  if (
+    record.source !== 'internal_admin' ||
+    !record.verifiedAt ||
+    !record.expiresAt ||
+    !record.updatedBy?.id ||
+    !record.updatedBy.email ||
+    !record.updatedBy.fullName ||
+    !record.ratesPer10g
+  ) {
+    return false;
+  }
+  try {
+    validateOwnerVerifiedGoldRates(record.ratesPer10g);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function parseOwnerRatesForAudit(raw: string | undefined): VerifiedGoldRatesPer10g | null {
+  if (!raw) return null;
+  try {
+    const parsed = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Partial<OwnerVerifiedGoldRateRecord>;
+    return parsed.ratesPer10g && isCompleteOwnerRateRecord(parsed) ? parsed.ratesPer10g : null;
+  } catch {
+    return null;
+  }
 }
 
 async function writeCachedRate(rate: LiveGoldRate) {
@@ -359,6 +568,10 @@ function parseRatePerGram(text: string | undefined) {
   if (!match) return undefined;
   const value = Number(match[1].replace(/,/g, ''));
   return Number.isFinite(value) ? value / 10 : undefined;
+}
+
+function formatIndianInteger(value: number) {
+  return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(value);
 }
 
 function singleLine(error: unknown) {

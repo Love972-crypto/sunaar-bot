@@ -17,7 +17,8 @@ import { usePublicMotion } from '../ui/publicMotion';
 import { ChatDockProvider, useChatDock } from './ChatDockContext';
 import { PremiumPointerEffects } from './PremiumPointerEffects';
 import { SiteSeo } from './SiteSeo';
-import { SiteContextProvider, useSiteContext } from './SiteContext';
+import { SiteContextProvider, usePublishedCollections, useSiteContext } from './SiteContext';
+import { SunaarBrand } from './SunaarBrand';
 import { collections } from './siteData';
 
 const primaryLinks = [
@@ -29,7 +30,14 @@ const primaryLinks = [
 ];
 
 function SiteHeader() {
-  const { data, loading } = useSiteContext();
+  const { data, content, loading } = useSiteContext();
+  const activeCollections = usePublishedCollections(collections);
+  const visiblePrimaryLinks = primaryLinks.filter((link) => {
+    if (link.to === '/trust-lab') return true;
+    return content?.pages[link.to.slice(1)]?.isVisible !== false;
+  });
+  const collectionsVisible = content?.pages.collections?.isVisible !== false;
+  const contactVisible = content?.pages.contact?.isVisible !== false;
   const { openChat } = useChatDock();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -117,12 +125,11 @@ function SiteHeader() {
       </div>
       <div className="site-nav">
         <Link to="/" className="site-wordmark" aria-label="Sunaar The Jeweller home">
-          <strong>SUNAAR</strong>
-          <span>THE JEWELLER</span>
+          <SunaarBrand />
         </Link>
 
         <nav className="desktop-nav" aria-label="Primary navigation">
-          <div className={`collections-menu ${collectionsOpen ? 'is-open' : ''}`}>
+          {collectionsVisible ? <div className={`collections-menu ${collectionsOpen ? 'is-open' : ''}`}>
             <button
               type="button"
               onClick={() => setCollectionsOpen((value) => !value)}
@@ -140,7 +147,7 @@ function SiteHeader() {
                 </Link>
               </div>
               <ul>
-                {collections.map((collection, index) => (
+                {activeCollections.map((collection, index) => (
                   <li key={collection.slug}>
                     <Link to={`/collections/${collection.slug}`}>
                       <span>{String(index + 1).padStart(2, '0')}</span>
@@ -150,8 +157,8 @@ function SiteHeader() {
                 ))}
               </ul>
             </div>
-          </div>
-          {primaryLinks.map((link) => (
+          </div> : null}
+          {visiblePrimaryLinks.map((link) => (
             <NavLink key={link.to} to={link.to} className={({ isActive }) => (isActive ? 'active' : undefined)}>
               {link.label}
             </NavLink>
@@ -184,20 +191,22 @@ function SiteHeader() {
         aria-label="Mobile navigation"
         aria-hidden={!mobileOpen}
       >
-        <Link to="/collections" tabIndex={mobileOpen ? 0 : -1}>All Collections</Link>
-        <div className="mobile-collection-links">
-          {collections.map((collection) => (
-            <Link key={collection.slug} to={`/collections/${collection.slug}`} tabIndex={mobileOpen ? 0 : -1}>
-              {collection.title}
-            </Link>
-          ))}
-        </div>
-        {primaryLinks.map((link) => (
+        {collectionsVisible ? <>
+          <Link to="/collections" tabIndex={mobileOpen ? 0 : -1}>All Collections</Link>
+          <div className="mobile-collection-links">
+            {activeCollections.map((collection) => (
+              <Link key={collection.slug} to={`/collections/${collection.slug}`} tabIndex={mobileOpen ? 0 : -1}>
+                {collection.title}
+              </Link>
+            ))}
+          </div>
+        </> : null}
+        {visiblePrimaryLinks.map((link) => (
           <Link key={link.to} to={link.to} tabIndex={mobileOpen ? 0 : -1}>
             {link.label}
           </Link>
         ))}
-        <Link to="/contact" tabIndex={mobileOpen ? 0 : -1}>Contact</Link>
+        {contactVisible ? <Link to="/contact" tabIndex={mobileOpen ? 0 : -1}>Contact</Link> : null}
       </nav>
     </header>
   );
@@ -213,6 +222,7 @@ function SiteFooter() {
       <section className="footer-cta" data-reveal>
         <div>
           <p className="section-kicker">A considered choice begins with a conversation</p>
+          <span className="text-motion-line" aria-hidden="true" />
           <h2>Let us help you find the right piece.</h2>
         </div>
         <div className="footer-cta-actions">
@@ -228,8 +238,7 @@ function SiteFooter() {
       <section className="footer-main">
         <div className="footer-brand">
           <Link to="/" className="site-wordmark is-footer" aria-label="Sunaar home">
-            <strong>SUNAAR</strong>
-            <span>THE JEWELLER</span>
+            <SunaarBrand />
           </Link>
           <p>Gold, diamond and bridal jewellery, with verified showroom guidance across Chandigarh, Delhi and Jaipur.</p>
           <div className="social-links" aria-label="Sunaar social links">
@@ -297,6 +306,7 @@ function SiteFooter() {
 
 function SiteFrame() {
   const location = useLocation();
+  const { previewMode } = useSiteContext();
   const motionRootRef = usePublicMotion<HTMLDivElement>([location.pathname]);
 
   useEffect(() => {
@@ -308,6 +318,7 @@ function SiteFrame() {
       <a className="skip-link" href="#site-content">
         Skip to content
       </a>
+      {previewMode ? <div className="private-draft-preview-indicator">Private draft preview</div> : null}
       <SiteSeo />
       <SiteHeader />
       <main id="site-content" className="site-content">

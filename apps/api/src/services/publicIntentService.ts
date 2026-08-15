@@ -1,5 +1,7 @@
 import type { RagAnswer } from '../types.js';
+import { verifiedMetalValueForGrams } from './goldRateValueService.js';
 import { detectTemplateLanguage, normalizeMultilingualInput, type TemplateLanguageMode } from './languageService.js';
+import { unavailableVerifiedGoldRateCopy } from './publicGoldRateCopy.js';
 import { answerWithPublicTemplateBrain } from './publicTemplateBrain.js';
 
 export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer | null> {
@@ -49,8 +51,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isAboutSunaarQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Sunaar The Jeweller ek jewellery brand hai jiske 6 verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, aur Jaipur Vaishali Nagar me listed hain. Regular/non-custom sone ki jewellery par 0% making charges hain; custom orders par 5% making charges apply hote hain. ${contactLine}`
-        : `Sunaar The Jeweller is a jewellery brand with 6 verified showrooms in Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, and Jaipur Vaishali Nagar. Regular/non-custom gold jewellery has 0% making charges; custom orders have 5% making charges. ${contactLine}`,
+        ? `Sunaar The Jeweller ek jewellery brand hai jiske 6 verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, aur Jaipur C Scheme me listed hain. Regular/non-custom sone ki jewellery par 0% making charges hain; custom orders par 5% making charges apply hote hain. ${contactLine}`
+        : `Sunaar The Jeweller is a jewellery brand with 6 verified showrooms in Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, and Jaipur C Scheme. Regular/non-custom gold jewellery has 0% making charges; custom orders have 5% making charges. ${contactLine}`,
       0.96,
       true,
       showroomSourceDocument()
@@ -91,8 +93,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isStoreTimingQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Jaipur Vaishali Nagar: 10:45 AM to 8:30 PM\n\nSunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.`
-        : `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Jaipur Vaishali Nagar: 10:45 AM to 8:30 PM\n\nPlease call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.`,
+        ? `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Jaipur C Scheme: 11:00 AM to 8:30 PM\n\nSunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.`
+        : `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Jaipur C Scheme: 11:00 AM to 8:30 PM\n\nPlease call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.`,
       0.97,
       true,
       showroomSourceDocument()
@@ -284,16 +286,12 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
           liveSourceDocument(liveRate.sourceUrl)
         );
       }
-      if (liveRate?.stale) {
-        return cannedAnswer(
-          language === 'hinglish'
-        ? `Sone ka latest website fetch abhi confirm nahi ho pa raha, isliye main stale rate share nahi karunga. Current rate ke liye Sunaar ko call ya WhatsApp karein: +91 7028970289.`
-            : `I cannot confirm the latest website gold rate right now, so I will not share a stale rate. For the current rate, please call or WhatsApp Sunaar at +91 7028970289.`,
-          0.9,
-          true,
-          liveSourceDocument(liveRate.sourceUrl)
-        );
-      }
+      return cannedAnswer(
+        unavailableVerifiedGoldRateCopy(language),
+        0.9,
+        true,
+        liveRate ? liveSourceDocument(liveRate.sourceUrl) : []
+      );
     }
     if (isSilverRateQuestion(normalized)) {
       return notSoldMetalAnswer(language);
@@ -359,12 +357,13 @@ function cannedAnswer(
 }
 
 function liveSourceDocument(sourceUrl: string): RagAnswer['source_documents'] {
+  const ownerVerified = sourceUrl.startsWith('sunaar://');
   return [
     {
-      document_id: 'live-sunaar-website',
+      document_id: ownerVerified ? 'owner-verified-gold-rates' : 'live-sunaar-website',
       chunk_id: 'live-gold-rate',
-      source_file_name: sourceUrl,
-      document_category: 'Live gold rate',
+      source_file_name: ownerVerified ? 'Sunaar owner-verified gold-rate record' : sourceUrl,
+      document_category: ownerVerified ? 'Verified gold rates' : 'Live gold rate',
       page_number: null,
       row_number: null
     }
@@ -512,7 +511,7 @@ function specificShowroomFromText(text: string) {
   if (/\b(pitampura|pittampura|nishant)\b/.test(text)) return showroomById('pitampura');
   if (/\b(manimajra|nac|panchkula)\b/.test(text)) return showroomById('manimajra');
   if (/\b(chandigarh|sector 22)\b/.test(text)) return showroomById('chandigarh');
-  if (/\b(jaipur|vaishali nagar|nemi nagar|s-25)\b/.test(text)) return showroomById('jaipur');
+  if (/\b(jaipur|c scheme|ashok nagar|panch batti|arvind marg|jaipuria mansion|vaishali nagar|nemi nagar|s-25)\b/.test(text)) return showroomById('jaipur');
   return null;
 }
 
@@ -572,10 +571,10 @@ const showroomNetwork: PincodeShowroom[] = [
   },
   {
     id: 'jaipur',
-    name: 'Jaipur Vaishali Nagar showroom',
-    pincode: '302021',
-    address: 'S-25, Nemi Nagar Extension, Block A, Vaishali Nagar, Jaipur, Rajasthan',
-    phone: '+91 94140-65601'
+    name: 'Jaipur showroom',
+    pincode: '302001',
+    address: 'Jaipuria Mansion, Plot No. A-1, Arvind Marg, Panch Batti, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001',
+    phone: '+91 9875932144'
   }
 ];
 
@@ -637,7 +636,7 @@ const pincodeRouteHints: Record<string, PincodeRouteHint> = {
   },
   '302': {
     routeLabel: 'Jaipur route/sorting group',
-    reason: '302 route group Jaipur side ka hai, isliye Jaipur Vaishali Nagar showroom priority par hai.',
+    reason: '302 route group Jaipur side ka hai, isliye Jaipur showroom priority par hai.',
     showroomIds: ['jaipur'],
     localVerified: true
   }
@@ -795,7 +794,7 @@ function isSensitivePublicProbe(text: string) {
 
 function isContactQuestion(text: string) {
   const asksContact = /\b(whatsapp|contact|call|phone|number|support|helpline|customer support|madad|help|baat)\b/.test(text);
-  const hasSpecificLocation = /\b(chandigarh|manimajra|nac|panchkula|lajpat|rajouri|pitampura|pittampura|jaipur|vaishali nagar)\b/.test(text);
+  const hasSpecificLocation = /\b(chandigarh|manimajra|nac|panchkula|lajpat|rajouri|pitampura|pittampura|jaipur|c scheme|ashok nagar|panch batti|vaishali nagar)\b/.test(text);
   if (/\bcustomer\b/.test(text) && !/\bcustomer support\b/.test(text)) return false;
   if (!asksContact || hasSpecificLocation) return false;
   return /\b(whatsapp number|customer support|support number|main number|contact do|contact batao|store ka contact|showroom ka contact|phone number|call number|number par baat|baat karu|madad)\b/.test(text) || /\b(whatsapp|support|helpline)\b/.test(text);
@@ -836,11 +835,11 @@ function cityShowroomAnswer(text: string, language: TemplateLanguageMode) {
   const asksShowroom = /\b(showroom|showrooms|store|stores|branch|branches|location|address|nearest|near|paas|pass)\b/.test(text);
   if (!asksShowroom) return null;
 
-  if (/\b(jaipur|vaishali nagar)\b/.test(text)) {
+  if (/\b(jaipur|c scheme|ashok nagar|panch batti|arvind marg|jaipuria mansion|vaishali nagar|nemi nagar|s-25)\b/.test(text)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Jaipur me Sunaar ka verified Vaishali Nagar showroom hai:\n\nJaipur Vaishali Nagar showroom\nAddress: S-25, Nemi Nagar Extension, Block A, Vaishali Nagar, Jaipur, Rajasthan\nPhone: +91 94140-65601\n\nVisit se pehle current details ke liye call kar lein.`
-        : `Sunaar has a verified showroom in Jaipur Vaishali Nagar:\n\nJaipur Vaishali Nagar showroom\nAddress: S-25, Nemi Nagar Extension, Block A, Vaishali Nagar, Jaipur, Rajasthan\nPhone: +91 94140-65601\n\nPlease call before visiting for current details.`,
+        ? `Jaipur me Sunaar ka verified showroom hai:\n\nJaipur showroom\nAddress: Jaipuria Mansion, Plot No. A-1, Arvind Marg, Panch Batti, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001\nPhone: +91 9875932144\n\nVisit se pehle current details ke liye call kar lein.`
+        : `Sunaar has a verified showroom in Jaipur:\n\nJaipur showroom\nAddress: Jaipuria Mansion, Plot No. A-1, Arvind Marg, Panch Batti, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001\nPhone: +91 9875932144\n\nPlease call before visiting for current details.`,
       0.97,
       true,
       showroomSourceDocument()
@@ -1161,11 +1160,10 @@ async function goldWeightEstimateAnswer(grams: number, purityKt: number | null, 
   const { getSunaarLiveGoldRate } = await import('./liveGoldRateService.js');
   const liveRate = await getSunaarLiveGoldRate();
   const ratePer10g = liveRate ? parseRatePer10g(liveRate.text) : null;
-  if (!liveRate || liveRate.stale || !ratePer10g) return null;
-
   const effectivePurity = purityKt ?? 22;
-  const rateForPurity = ratePer10g * (effectivePurity / 22);
-  const estimate = Math.round((rateForPurity / 10) * grams);
+  const estimate = liveRate ? verifiedMetalValueForGrams(liveRate, effectivePurity, grams) : null;
+  if (!liveRate || liveRate.stale || !ratePer10g || !estimate) return null;
+
   const estimateText = formatInr(estimate);
   const freshnessLine = `Rate as on: ${formatRateTimestamp(liveRate.fetchedAt)}.`;
   const purityLine =

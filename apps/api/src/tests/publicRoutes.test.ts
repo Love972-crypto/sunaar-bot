@@ -6,6 +6,8 @@ const queryMock = vi.hoisted(() => vi.fn());
 const auditLogMock = vi.hoisted(() => vi.fn());
 const handleChatMock = vi.hoisted(() => vi.fn());
 const getSunaarLiveGoldRateMock = vi.hoisted(() => vi.fn());
+const getPublishedSiteSnapshotMock = vi.hoisted(() => vi.fn());
+const getSiteMediaFileMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../db.js', () => ({
   query: queryMock
@@ -24,12 +26,81 @@ vi.mock('../services/liveGoldRateService.js', () => ({
   getSunaarLiveGoldRate: getSunaarLiveGoldRateMock
 }));
 
+vi.mock('../services/siteContentService.js', () => ({
+  getPublishedSiteSnapshot: getPublishedSiteSnapshotMock
+}));
+
+vi.mock('../services/siteMediaService.js', () => ({
+  getSiteMediaFile: getSiteMediaFileMock
+}));
+
 describe('public lead routes', () => {
   beforeEach(() => {
     queryMock.mockReset();
     auditLogMock.mockReset();
     handleChatMock.mockReset();
     getSunaarLiveGoldRateMock.mockReset();
+    getPublishedSiteSnapshotMock.mockReset();
+    getPublishedSiteSnapshotMock.mockResolvedValue(null);
+    getSiteMediaFileMock.mockReset();
+  });
+
+  it('serves only the active published stores and public business facts from Website Admin', async () => {
+    getSunaarLiveGoldRateMock.mockResolvedValue(null);
+    getPublishedSiteSnapshotMock.mockResolvedValue({
+      schemaVersion: 1,
+      version: 7,
+      publishedAt: '2026-08-14T12:00:00.000Z',
+      pages: {},
+      collections: [],
+      businessFacts: {
+        'brand.name': { text: 'Sunaar The Jeweller' },
+        'contact.whatsapp': { phone: '+91 7028970289', url: 'https://wa.me/917028970289' }
+      },
+      stores: [
+        {
+          key: 'jaipur',
+          name: 'Jaipur showroom',
+          city: 'Jaipur',
+          address: 'Jaipuria Mansion, Plot No. A-1, Arvind Marg, Panch Batti, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001',
+          phone: '+91 9875932144',
+          timing: '11:00 AM to 8:30 PM',
+          displayOrder: 0,
+          isVisible: true
+        },
+        {
+          key: 'pitampura',
+          name: 'Hidden test showroom',
+          city: 'Delhi',
+          address: 'Hidden',
+          phone: '+91 0000000000',
+          timing: 'Hidden',
+          displayOrder: 1,
+          isVisible: false
+        }
+      ],
+      media: {}
+    });
+    const server = await testServer();
+    try {
+      const [contextResponse, contentResponse] = await Promise.all([
+        fetch(`${server.url}/api/public/site-context`),
+        fetch(`${server.url}/api/public/site-content`)
+      ]);
+      const context = await contextResponse.json();
+      const content = await contentResponse.json();
+
+      expect(contextResponse.status).toBe(200);
+      expect(context.showrooms).toEqual([
+        expect.objectContaining({ id: 'jaipur', name: 'Jaipur showroom', phone: '+91 9875932144' })
+      ]);
+      expect(JSON.stringify(context)).not.toContain('Hidden test showroom');
+      expect(context.whatsappUrl).toBe('https://wa.me/917028970289');
+      expect(contentResponse.headers.get('cache-control')).toContain('must-revalidate');
+      expect(content.snapshot).toMatchObject({ version: 7 });
+    } finally {
+      await server.close();
+    }
   });
 
   it('returns verified site context with a fresh rate and all canonical showrooms', async () => {
@@ -52,18 +123,50 @@ describe('public lead routes', () => {
       expect(body.goldRate).toEqual({
         rate22ktPerGram: 9100,
         rate22ktPer10g: 91000,
+        ratesPer10g: { '22kt': 91000 },
         displayText: 'Rs. 91,000 (10g) 22kt',
-        fetchedAt: '2026-07-26T09:00:00.000Z'
+        fetchedAt: '2026-07-26T09:00:00.000Z',
+        sourceType: 'official_website'
       });
       expect(body.showrooms).toHaveLength(6);
       expect(body.showrooms).toContainEqual(
         expect.objectContaining({
           id: 'jaipur',
-          name: 'Jaipur Vaishali Nagar showroom',
-          address: 'S-25, Nemi Nagar Extension, Block A, Vaishali Nagar, Jaipur, Rajasthan',
-          phone: '+91 94140-65601'
+          name: 'Jaipur showroom',
+          address:
+            'Jaipuria Mansion, Plot No. A-1, Arvind Marg, Panch Batti, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001',
+          phone: '+91 9875932144'
         })
       );
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('publishes all three fresh owner-verified purity rates without exposing admin identity', async () => {
+    getSunaarLiveGoldRateMock.mockResolvedValue({
+      text: "Today's Gold Rate: Rs.1,37,500/- (10g) 22kt",
+      sourceUrl: 'sunaar://owner-verified-gold-rates',
+      sourceType: 'owner_verified',
+      fetchedAt: '2026-08-12T06:00:00.000Z',
+      fromCache: true,
+      stale: false,
+      rate22ktPerGram: 13750,
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
+      valueSanityFail: false
+    });
+    const server = await testServer();
+    try {
+      const response = await fetch(`${server.url}/api/public/site-context`);
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(body.goldRate).toMatchObject({
+        ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
+        sourceType: 'owner_verified'
+      });
+      expect(JSON.stringify(body)).not.toMatch(/updatedBy|admin@example|owner@example/i);
     } finally {
       await server.close();
     }

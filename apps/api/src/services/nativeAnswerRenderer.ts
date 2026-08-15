@@ -21,7 +21,7 @@ const SHOWROOM_NAMES = [
   "New Delhi Lajpat Nagar showroom",
   "New Delhi Rajouri Garden showroom",
   "New Delhi Pitampura showroom",
-  "Jaipur Vaishali Nagar showroom",
+  "Jaipur showroom",
 ];
 const PUBLIC_PHONE_DIGITS = new Set([
   "917028970289",
@@ -30,7 +30,7 @@ const PUBLIC_PHONE_DIGITS = new Set([
   "919056555022",
   "919056904615",
   "919056905222",
-  "919414065601",
+  "919875932144",
   "919875929296",
 ]);
 const VERIFIED_PUBLIC_POLICY_INTENTS = new Set(["bhandhan", "loyalty", "offer"]);

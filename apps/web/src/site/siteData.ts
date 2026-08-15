@@ -8,12 +8,17 @@ import {
   Sparkles,
   Wrench
 } from 'lucide-react';
+import { collectionGalleryPieces } from './collectionGalleryData';
 
 export type SiteImage = {
   src: string;
   width: number;
   height: number;
   alt: string;
+  focalX?: number;
+  focalY?: number;
+  focalMobileX?: number;
+  focalMobileY?: number;
 };
 
 export type JewelleryPiece = SiteImage & {
@@ -48,35 +53,7 @@ export const collections: Collection[] = [
       alt: 'Turkish Treasure enamel gold necklace and earrings'
     },
     heroMode: 'portrait',
-    pieces: [
-      {
-        src: '/site/images/turkish-01.webp',
-        width: 591,
-        height: 739,
-        alt: 'Turkish enamel gold necklace and earrings',
-        name: 'Enamel necklace set',
-        category: 'Gold jewellery',
-        enquiry: 'Turkish Treasure enamel necklace set ki details chahiye'
-      },
-      {
-        src: '/site/images/turkish-02.webp',
-        width: 340,
-        height: 366,
-        alt: 'Turkish inspired gold jewellery detail',
-        name: 'Turkish motif edit',
-        category: 'Gold jewellery',
-        enquiry: 'Turkish Treasure motif gold jewellery dekhni hai'
-      },
-      {
-        src: '/site/images/turkish-03.webp',
-        width: 340,
-        height: 366,
-        alt: 'Sunaar Turkish Treasure gold jewellery',
-        name: 'Artisan enamel piece',
-        category: 'Gold jewellery',
-        enquiry: 'Turkish Treasure artisan enamel piece ke baare me batao'
-      }
-    ]
+    pieces: collectionGalleryPieces['turkish-treasure']
   },
   {
     slug: 'swarna-mohini',
@@ -92,35 +69,7 @@ export const collections: Collection[] = [
       alt: 'Swarna Mohini gold necklace editorial by Sunaar'
     },
     heroMode: 'portrait',
-    pieces: [
-      {
-        src: '/site/images/mohini-01.webp',
-        width: 724,
-        height: 822,
-        alt: 'Swarna Mohini gold necklace',
-        name: 'Sculpted gold necklace',
-        category: 'Gold jewellery',
-        enquiry: 'Swarna Mohini sculpted gold necklace dekhni hai'
-      },
-      {
-        src: '/site/images/mohini-02.webp',
-        width: 724,
-        height: 822,
-        alt: 'Swarna Mohini statement jewellery',
-        name: 'Mohini statement set',
-        category: 'Gold jewellery',
-        enquiry: 'Swarna Mohini statement set ki showroom availability batao'
-      },
-      {
-        src: '/site/images/mohini-03.webp',
-        width: 724,
-        height: 821,
-        alt: 'Swarna Mohini artisan gold design',
-        name: 'Artisan gold edit',
-        category: 'Gold jewellery',
-        enquiry: 'Swarna Mohini artisan gold edit ke details chahiye'
-      }
-    ]
+    pieces: collectionGalleryPieces['swarna-mohini']
   },
   {
     slug: 'luxe-gents',
@@ -135,35 +84,7 @@ export const collections: Collection[] = [
       height: 784,
       alt: 'Luxe Gents gold jewellery collection by Sunaar'
     },
-    pieces: [
-      {
-        src: '/site/images/luxe-01.webp',
-        width: 394,
-        height: 396,
-        alt: 'Gold ring and bracelet for men',
-        name: 'Signature ring and bracelet',
-        category: 'Men’s jewellery',
-        enquiry: 'Luxe Gents signature ring aur bracelet dekhna hai'
-      },
-      {
-        src: '/site/images/luxe-02.webp',
-        width: 394,
-        height: 396,
-        alt: 'Sunaar men gold jewellery',
-        name: 'Modern gold accents',
-        category: 'Men’s jewellery',
-        enquiry: 'Luxe Gents modern gold designs ki details chahiye'
-      },
-      {
-        src: '/site/images/luxe-03.webp',
-        width: 529,
-        height: 675,
-        alt: 'Luxe Gents statement gold ring',
-        name: 'Statement gold ring',
-        category: 'Men’s jewellery',
-        enquiry: 'Luxe Gents statement gold ring available hai?'
-      }
-    ]
+    pieces: collectionGalleryPieces['luxe-gents']
   },
   {
     slug: 'mangalam',
@@ -178,35 +99,7 @@ export const collections: Collection[] = [
       height: 801,
       alt: 'Mangalam wedding jewellery collection by Sunaar'
     },
-    pieces: [
-      {
-        src: '/site/images/mangalam-01.webp',
-        width: 731,
-        height: 908,
-        alt: 'Mangalam bridal gold necklace',
-        name: 'Ceremonial gold necklace',
-        category: 'Wedding jewellery',
-        enquiry: 'Mangalam ceremonial gold necklace ke options chahiye'
-      },
-      {
-        src: '/site/images/mangalam-02.webp',
-        width: 731,
-        height: 909,
-        alt: 'Mangalam wedding gold jewellery',
-        name: 'Wedding statement set',
-        category: 'Wedding jewellery',
-        enquiry: 'Mangalam wedding statement set showroom me dekhna hai'
-      },
-      {
-        src: '/site/images/mangalam-03.webp',
-        width: 567,
-        height: 717,
-        alt: 'Mangalam traditional gold set',
-        name: 'Traditional gold edit',
-        category: 'Wedding jewellery',
-        enquiry: 'Mangalam traditional gold edit ki details batao'
-      }
-    ]
+    pieces: collectionGalleryPieces.mangalam
   },
   {
     slug: 'bridal-edit',
@@ -221,35 +114,7 @@ export const collections: Collection[] = [
       height: 832,
       alt: 'Sunaar bridal jewellery editorial'
     },
-    pieces: [
-      {
-        src: '/site/images/bridal-01.webp',
-        width: 900,
-        height: 439,
-        alt: 'Sunaar bridal jewellery editorial',
-        name: 'Bridal statement curation',
-        category: 'Bridal jewellery',
-        enquiry: 'Bridal Edit statement jewellery consultation book karni hai'
-      },
-      {
-        src: '/site/images/bridal-02.webp',
-        width: 354,
-        height: 518,
-        alt: 'Bridal gold jewellery set',
-        name: 'Bridal gold ensemble',
-        category: 'Bridal jewellery',
-        enquiry: 'Bridal Edit gold ensemble ki details chahiye'
-      },
-      {
-        src: '/site/images/bridal-03.webp',
-        width: 385,
-        height: 475,
-        alt: 'Sunaar bridal necklace design',
-        name: 'Wedding necklace edit',
-        category: 'Bridal jewellery',
-        enquiry: 'Bridal Edit wedding necklace showroom me dekhni hai'
-      }
-    ]
+    pieces: collectionGalleryPieces['bridal-edit']
   },
   {
     slug: 'diamond-love',
@@ -265,35 +130,7 @@ export const collections: Collection[] = [
       alt: 'Diamond Love jewellery editorial by Sunaar'
     },
     heroMode: 'portrait',
-    pieces: [
-      {
-        src: '/site/images/diamond-01.webp',
-        width: 661,
-        height: 889,
-        alt: 'Sunaar diamond jewellery design',
-        name: 'Diamond statement piece',
-        category: 'Diamond jewellery',
-        enquiry: 'Diamond Love statement piece ki quality aur quote chahiye'
-      },
-      {
-        src: '/site/images/diamond-02.webp',
-        width: 313,
-        height: 313,
-        alt: 'Diamond jewellery detail',
-        name: 'Diamond design detail',
-        category: 'Diamond jewellery',
-        enquiry: 'Diamond Love design details aur certification batao'
-      },
-      {
-        src: '/site/images/diamond-03.webp',
-        width: 697,
-        height: 840,
-        alt: 'Diamond Love necklace by Sunaar',
-        name: 'Diamond necklace edit',
-        category: 'Diamond jewellery',
-        enquiry: 'Diamond Love necklace options dekhni hain'
-      }
-    ]
+    pieces: collectionGalleryPieces['diamond-love']
   },
   {
     slug: 'kundan-glory',
@@ -309,35 +146,7 @@ export const collections: Collection[] = [
       alt: 'Kundan Glory heritage necklace and earrings'
     },
     heroMode: 'portrait',
-    pieces: [
-      {
-        src: '/site/images/kundan-01.webp',
-        width: 744,
-        height: 879,
-        alt: 'Kundan necklace and earrings',
-        name: 'Heritage kundan set',
-        category: 'Kundan jewellery',
-        enquiry: 'Kundan Glory heritage set ke details chahiye'
-      },
-      {
-        src: '/site/images/kundan-02.webp',
-        width: 900,
-        height: 927,
-        alt: 'Kundan Glory statement jewellery',
-        name: 'Kundan statement edit',
-        category: 'Kundan jewellery',
-        enquiry: 'Kundan Glory statement edit showroom me dekhna hai'
-      },
-      {
-        src: '/site/images/kundan-03.webp',
-        width: 697,
-        height: 789,
-        alt: 'Sunaar kundan jewellery design',
-        name: 'Ceremonial kundan piece',
-        category: 'Kundan jewellery',
-        enquiry: 'Kundan Glory ceremonial piece ki availability batao'
-      }
-    ]
+    pieces: collectionGalleryPieces['kundan-glory']
   },
   {
     slug: 'daily-bling',
@@ -352,35 +161,7 @@ export const collections: Collection[] = [
       height: 800,
       alt: 'Daily Bling fine jewellery editorial by Sunaar'
     },
-    pieces: [
-      {
-        src: '/site/images/daily-01.webp',
-        width: 661,
-        height: 1194,
-        alt: 'Everyday diamond bracelet',
-        name: 'Everyday diamond accent',
-        category: 'Daily wear',
-        enquiry: 'Daily Bling everyday diamond design dekhna hai'
-      },
-      {
-        src: '/site/images/daily-02.webp',
-        width: 579,
-        height: 771,
-        alt: 'Daily wear fine jewellery',
-        name: 'Quiet luxury edit',
-        category: 'Daily wear',
-        enquiry: 'Daily Bling quiet luxury edit available hai?'
-      },
-      {
-        src: '/site/images/daily-03.webp',
-        width: 621,
-        height: 827,
-        alt: 'Sunaar daily wear jewellery',
-        name: 'Daily signature piece',
-        category: 'Daily wear',
-        enquiry: 'Daily Bling signature jewellery ke current options batao'
-      }
-    ]
+    pieces: collectionGalleryPieces['daily-bling']
   }
 ];
 

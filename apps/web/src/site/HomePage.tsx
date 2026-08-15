@@ -1,14 +1,180 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Gem, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useChatDock } from './ChatDockContext';
 import { DeferredImage } from './DeferredImage';
+import { GoldAssemblyFeature } from './GoldAssemblyFeature';
 import { FlowJewelleryFeature } from './FlowJewelleryFeature';
 import { EnquiryForm, JewelleryGallery, SectionHeading, StoreFinder } from './SiteComponents';
+import {
+  focalPointStyle,
+  resolvePublishedImage,
+  usePublishedBusinessFact,
+  usePublishedCollections,
+  useSiteContext,
+  type PublishedMediaReference,
+  type PublishedSiteSnapshot
+} from './SiteContext';
 import { blogStories, collections, featuredPieces, publicPromises, services } from './siteData';
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function text(value: unknown, fallback: string) {
+  return typeof value === 'string' && value.trim() ? value : fallback;
+}
+
+function amount(value: unknown, fallback: number) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function publishedImage(
+  value: unknown,
+  content: PublishedSiteSnapshot | null,
+  fallback: { src: string; width: number; height: number; alt: string; focalX?: number; focalY?: number }
+) {
+  const candidate = record(value);
+  if (!content || (!candidate.assetId && !candidate.src)) return fallback;
+  return resolvePublishedImage({
+    assetId: typeof candidate.assetId === 'string' ? candidate.assetId : null,
+    src: typeof candidate.src === 'string' ? candidate.src : null,
+    alt: text(candidate.alt, fallback.alt),
+    width: typeof candidate.width === 'number' ? candidate.width : null,
+    height: typeof candidate.height === 'number' ? candidate.height : null,
+    focalX: amount(candidate.focalX, fallback.focalX ?? 0.5),
+    focalY: amount(candidate.focalY, fallback.focalY ?? 0.5),
+    focalMobileX: typeof candidate.focalMobileX === 'number' ? candidate.focalMobileX : undefined,
+    focalMobileY: typeof candidate.focalMobileY === 'number' ? candidate.focalMobileY : undefined
+  } satisfies PublishedMediaReference, content);
+}
+
+function publishedAssetSource(value: unknown, content: PublishedSiteSnapshot | null, fallbackSrc: string) {
+  const candidate = record(value);
+  const asset = content && typeof candidate.assetId === 'string' ? content.media[candidate.assetId] : null;
+  return {
+    src: asset?.url ?? (typeof candidate.src === 'string' ? candidate.src : fallbackSrc),
+    mimeType: asset?.mimeType ?? null,
+    label: text(candidate.alt, '')
+  };
+}
 
 export default function HomePage() {
   const { openChat } = useChatDock();
+  const { content } = useSiteContext();
+  const activeCollections = usePublishedCollections(collections);
+  const zeroMakingFact = usePublishedBusinessFact('offer.zero_making');
+  const diamondOfferFact = usePublishedBusinessFact('offer.diamond_value');
+  const homeSections = content?.pages.home?.sections ?? {};
+  const heroSection = record(homeSections.hero);
+  const zeroMakingSection = record(homeSections.zeroMaking);
+  const diamondOfferSection = record(homeSections.diamondOffer);
+  const collectionIntro = record(homeSections.collectionIntro);
+  const diamondStory = record(homeSections.diamondStory);
+  const flagshipStory = record(homeSections.flagshipStory);
+  const featuredIntro = record(homeSections.featuredIntro);
+  const antiqueStory = record(homeSections.antiqueStory);
+  const servicesStory = record(homeSections.servicesStory);
+  const showroomStory = record(homeSections.showroomStory);
+  const schemeStory = record(homeSections.schemeStory);
+  const loyaltyStory = record(homeSections.loyaltyStory);
+  const brandStory = record(homeSections.brandStory);
+  const journalIntro = record(homeSections.journalIntro);
+  const sharedPromiseContent = record(content?.pages.promises?.sections.promises);
+  const sharedServiceContent = record(content?.pages.services?.sections.serviceIndex);
+  const sharedArticleContent = record(content?.pages.blog?.sections.articles);
+  const heroCtaPrimary = record(heroSection.primaryCta);
+  const heroCtaSecondary = record(heroSection.secondaryCta);
+  const heroHeading = text(heroSection.heading, 'Sunaar The Jeweller');
+  const [heroLead, ...heroTailParts] = heroHeading.split(/\s+/);
+  const heroTail = heroTailParts.join(' ') || 'The Jeweller';
+  const savingAmount = amount(zeroMakingSection.comparisonAmount, 12_000);
+  const zeroMakingPercentage = amount(zeroMakingFact?.amount, 0);
+  const diamondPercentage = amount(diamondOfferFact?.amount, amount(diamondOfferSection.percentage, 50));
+  const heroImage = publishedImage(heroSection.media, content, {
+    src: '/site/images/editorial-hero.webp', width: 1672, height: 941,
+    alt: 'Luxury Indian jewellery editorial created for the Sunaar website', focalX: 0.68, focalY: 0.36
+  });
+  const diamondImage = publishedImage(diamondOfferSection.media, content, {
+    src: '/site/images/diamond-editorial-official.webp', width: 1400, height: 1751,
+    alt: 'Sunaar models wearing diamond jewellery', focalX: 0.5, focalY: 0.28
+  });
+  const diamondStoryImage = publishedImage(diamondStory.media, content, {
+    src: '/site/images/diamond-03.webp', width: 697, height: 840,
+    alt: 'Diamond rings and bracelet from the authentic Sunaar Diamond Love collection', focalX: 0.5, focalY: 0.5
+  });
+  const flagshipImage = publishedImage(flagshipStory.media, content, {
+    src: '/site/images/editorial-flagship.webp', width: 1536, height: 1024,
+    alt: 'Editorial jewellery moment created for the Sunaar brand story', focalX: 0.5, focalY: 0.5
+  });
+  const antiquePoster = publishedImage(antiqueStory.poster, content, {
+    src: '/site/images/antique-dressing-start-v2.webp', width: 1536, height: 1024,
+    alt: 'Editorial antique jewellery dressing sequence', focalX: 0.5, focalY: 0.5
+  });
+  const antiqueVideo = publishedAssetSource(antiqueStory.video, content, '/site/media/antique-necklace-scroll.mp4');
+  const servicesStoryImage = publishedImage(servicesStory.media, content, {
+    src: '/site/images/editorial-craft.webp', width: 1536, height: 1024,
+    alt: 'Editorial image of fine jewellery craftsmanship created for the Sunaar story', focalX: 0.5, focalY: 0.5
+  });
+  const showroomStoryImage = publishedImage(showroomStory.media, content, {
+    src: '/site/images/showrooms-official.webp', width: 1800, height: 862,
+    alt: 'Sunaar showroom network and team', focalX: 0.5, focalY: 0.5
+  });
+  const schemeStoryImage = publishedImage(schemeStory.media, content, {
+    src: '/site/images/scheme-editorial-v2.webp', width: 1672, height: 941,
+    alt: 'Text-free editorial gold planning visual created for Sunaar', focalX: 0.5, focalY: 0.5
+  });
+  const brandStoryImage = publishedImage(brandStory.media, content, {
+    src: '/site/images/about-official.webp', width: 1600, height: 832,
+    alt: 'Sunaar The Jeweller brand story', focalX: 0.5, focalY: 0.5
+  });
+  const activePromises = publicPromises.map((promise, index) => {
+    const copy = record([
+      sharedPromiseContent.first,
+      sharedPromiseContent.second,
+      sharedPromiseContent.third,
+      sharedPromiseContent.fourth
+    ][index]);
+    return {
+      ...promise,
+      title: text(copy.title, promise.title),
+      body: text(copy.description, promise.body)
+    };
+  });
+  const activeServices = services.map((service, index) => {
+    const copy = record([
+      sharedServiceContent.first,
+      sharedServiceContent.second,
+      sharedServiceContent.third,
+      sharedServiceContent.fourth
+    ][index]);
+    return {
+      ...service,
+      title: text(copy.title, service.title),
+      body: text(copy.description, service.body),
+      prompt: text(copy.prompt, service.prompt)
+    };
+  });
+  const activeBlogStories = blogStories.map((story, index) => {
+    const article = record([
+      sharedArticleContent.first,
+      sharedArticleContent.second,
+      sharedArticleContent.third
+    ][index]);
+    return {
+      ...story,
+      title: text(article.title, story.title),
+      excerpt: text(article.excerpt, story.excerpt),
+      href: text(article.href, story.href),
+      image: publishedImage(article.media, content, story.image)
+    };
+  });
+  const activeFeaturedPieces = useMemo(
+    () => content
+      ? activeCollections.flatMap((collection) => collection.pieces.slice(0, 1)).slice(0, 6)
+      : featuredPieces,
+    [activeCollections, content]
+  );
   const pageRef = useRef<HTMLDivElement>(null);
   const offerRef = useRef<HTMLElement>(null);
   const diamondOfferRef = useRef<HTMLElement>(null);
@@ -48,7 +214,7 @@ export default function HomePage() {
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) {
-      if (savingValue) savingValue.textContent = 'Rs.12,000+';
+      if (savingValue) savingValue.textContent = `Rs.${savingAmount.toLocaleString('en-IN')}+`;
       return;
     }
     const directMobileScrub = window.matchMedia('(max-width: 560px)').matches;
@@ -129,8 +295,8 @@ export default function HomePage() {
             ? 'transition'
             : 'offer';
 
-        const amount = Math.round((12_000 * saving) / 50) * 50;
-        if (savingValue) savingValue.textContent = formatAmount(amount);
+        const animatedAmount = Math.round((savingAmount * saving) / 50) * 50;
+        if (savingValue) savingValue.textContent = formatAmount(animatedAmount);
       }
 
       if (diamondOfferSection) {
@@ -192,7 +358,7 @@ export default function HomePage() {
       window.removeEventListener('scroll', requestUpdate);
       window.removeEventListener('resize', requestUpdate);
     };
-  }, []);
+  }, [savingAmount]);
 
   useEffect(() => {
     const flagshipSection = storyRef.current;
@@ -353,10 +519,11 @@ export default function HomePage() {
         <div className="home-hero home-opening-sticky">
           <img
             className="home-hero-image"
-            src="/site/images/editorial-hero.webp"
-            width={1672}
-            height={941}
-            alt="Luxury Indian jewellery editorial created for the Sunaar website"
+            src={heroImage.src}
+            width={heroImage.width}
+            height={heroImage.height}
+            alt={heroImage.alt}
+            style={focalPointStyle(heroImage)}
             loading="eager"
             decoding="async"
             {...{ fetchpriority: 'high' }}
@@ -367,27 +534,28 @@ export default function HomePage() {
 
           <div className="home-hero-copy">
             <p className="hero-overline">
-              <ShieldCheck size={15} /> Hallmark and HUID guidance
+              <ShieldCheck size={15} /> {text(heroSection.eyebrow, 'Hallmark and HUID guidance')}
             </p>
+            <span className="text-motion-line" aria-hidden="true" />
             <h1>
-              <span>Sunaar</span>
-              <em>The Jeweller</em>
+              <span>{heroLead}</span>
+              <em>{heroTail}</em>
             </h1>
             <div className="home-hero-details">
-              <p>Fine gold, diamond and bridal jewellery, guided by verified value and a distinctly personal showroom experience.</p>
+              <p>{text(heroSection.description, 'Fine gold, diamond and bridal jewellery, guided by verified value and a distinctly personal showroom experience.')}</p>
               <div className="hero-actions">
-                <Link className="button-light" to="/collections">
-                  Explore collections <ArrowRight size={17} />
+                <Link className="button-light" to={text(heroCtaPrimary.href, '/collections')}>
+                  {text(heroCtaPrimary.label, 'Explore collections')} <ArrowRight size={17} />
                 </Link>
-                <Link className="button-outline-light" to="/stores">
-                  Find a showroom <MapPin size={17} />
+                <Link className="button-outline-light" to={text(heroCtaSecondary.href, '/stores')}>
+                  {text(heroCtaSecondary.label, 'Find a showroom')} <MapPin size={17} />
                 </Link>
               </div>
             </div>
           </div>
 
           <div className="hero-offer-note">
-            <strong>0% making</strong>
+            <strong>{zeroMakingPercentage}% making</strong>
             <span>Scroll once to reveal the Sunaar value difference.</span>
           </div>
 
@@ -403,7 +571,7 @@ export default function HomePage() {
                 <svg className="zero-making-ring" viewBox="0 0 320 320" aria-hidden="true">
                   <circle cx="160" cy="160" r="148" />
                 </svg>
-                <span className="zero-making-zero">0</span>
+                <span className="zero-making-zero">{zeroMakingPercentage}</span>
                 <span className="zero-making-percent">%</span>
                 <h2 id="zero-making-heading">Making</h2>
               </div>
@@ -413,7 +581,7 @@ export default function HomePage() {
                 <div className="zero-making-comparison-values">
                   <div className="zero-making-other">
                     <span>Another jeweller</span>
-                    <strong>Rs.12,000+</strong>
+                    <strong>Rs.{savingAmount.toLocaleString('en-IN')}+</strong>
                   </div>
                   <div className="zero-making-sunaar">
                     <span>At Sunaar</span>
@@ -425,7 +593,7 @@ export default function HomePage() {
 
               <div
                 className="zero-making-saving"
-                aria-label="Save at least Rs.12,000 on 10 gram gold jewellery compared with another jeweller"
+                aria-label={`Save at least Rs.${savingAmount.toLocaleString('en-IN')} on 10 gram gold jewellery compared with another jeweller`}
               >
                 <span>Save at least</span>
                 <strong ref={savingValueRef} aria-hidden="true">Rs.0+</strong>
@@ -433,7 +601,7 @@ export default function HomePage() {
               </div>
 
               <p className="zero-making-terms">
-                Regular, non-custom gold jewellery under current offer terms. Other jewellers' making charges may vary.
+                {text(zeroMakingSection.terms, "Regular, non-custom gold jewellery under current offer terms. Other jewellers' making charges may vary.")}
               </p>
             </div>
 
@@ -459,9 +627,9 @@ export default function HomePage() {
         </div>
         <span id="zero-making-offer" className="home-opening-offer-anchor" aria-hidden="true" />
         <div className="zero-making-reduced-summary">
-          <p>0% making</p>
-          <h2>Save at least Rs.12,000 on 10g gold jewellery.</h2>
-          <span>Regular, non-custom gold jewellery under current offer terms. Other jewellers' making charges may vary.</span>
+          <p>{zeroMakingPercentage}% making</p>
+          <h2>Save at least Rs.{savingAmount.toLocaleString('en-IN')} on 10g gold jewellery.</h2>
+          <span>{text(zeroMakingSection.terms, "Regular, non-custom gold jewellery under current offer terms. Other jewellers' making charges may vary.")}</span>
         </div>
       </section>
 
@@ -476,33 +644,36 @@ export default function HomePage() {
           <div className="diamond-offer-surface" aria-hidden="true" />
           <DeferredImage
             className="diamond-offer-image"
-            src="/site/images/diamond-editorial-official.webp"
-            width={1400}
-            height={1751}
-            alt="Sunaar models wearing diamond jewellery"
+            src={diamondImage.src}
+            width={diamondImage.width}
+            height={diamondImage.height}
+            alt={diamondImage.alt}
+            style={focalPointStyle(diamondImage)}
             rootMargin="600px 0px"
           />
           <div className="diamond-offer-copy">
             <p className="diamond-offer-kicker"><Gem size={17} /> Sunaar diamond privilege</p>
-            <div className="diamond-offer-value" aria-label="Flat 50 percent off">
-              <strong>50</strong>
+            <div className="diamond-offer-value" aria-label={`Flat ${diamondPercentage} percent off`}>
+              <strong>{diamondPercentage}</strong>
               <span><b>%</b> off</span>
             </div>
-            <h2 id="diamond-offer-heading">On Diamond Jewellery</h2>
-            <p className="diamond-offer-line">A brighter reason to choose your next signature piece.</p>
+            <h2 id="diamond-offer-heading">{text(diamondOfferSection.heading, 'On Diamond Jewellery')}</h2>
+            <p className="diamond-offer-line">{text(diamondOfferSection.description, 'A brighter reason to choose your next signature piece.')}</p>
             <Link className="diamond-offer-action" to="/collections/diamond-love">
               Explore Diamond Love <ArrowRight size={17} />
             </Link>
-            <small>Flat 50% off under the current offer. Eligible item, diamond value and final terms are confirmed at the showroom.</small>
+            <small>{text(diamondOfferSection.terms, `Flat ${diamondPercentage}% off under the current offer. Eligible item, diamond value and final terms are confirmed at the showroom.`)}</small>
           </div>
           <span className="diamond-offer-index" aria-hidden="true">02 / 02</span>
         </div>
       </section>
 
+      <GoldAssemblyFeature />
+
       <FlowJewelleryFeature />
 
       <section id="promises" className="promise-band">
-        {publicPromises.map((promise) => {
+        {activePromises.map((promise) => {
           const Icon = promise.icon;
           return (
             <article key={promise.title} data-reveal>
@@ -518,18 +689,23 @@ export default function HomePage() {
 
       <section className="site-section collections-section">
         <SectionHeading
-          kicker="The collection house"
-          title="Eight worlds. One unmistakable point of view."
-          body="From enamel-rich gold and bridal statements to diamonds designed for every day, explore authentic Sunaar collection imagery."
-          action={{ label: 'View all collections', to: '/collections' }}
+          kicker={text(collectionIntro.eyebrow, 'The collection house')}
+          title={text(collectionIntro.heading, 'Eight worlds. One unmistakable point of view.')}
+          body={text(collectionIntro.description, 'From enamel-rich gold and bridal statements to diamonds designed for every day, explore authentic Sunaar collection imagery.')}
+          action={{
+            label: text(record(collectionIntro.cta).label, 'View all collections'),
+            to: text(record(collectionIntro.cta).href, '/collections')
+          }}
         />
         <div className="collection-mosaic">
-          {collections.map((collection, index) => (
+          {activeCollections.map((collection, index) => (
             <Link
               key={collection.slug}
               className={`collection-tile collection-tile--${collection.heroMode ?? 'wide'} collection-tile--${collection.slug} tile-${index + 1}`}
               to={`/collections/${collection.slug}`}
               data-reveal
+              data-collection-reveal-side={index % 2 === 0 ? 'left' : 'right'}
+              data-collection-reveal-step={index % 3}
               data-interactive-tile
             >
               <DeferredImage
@@ -537,6 +713,7 @@ export default function HomePage() {
                 width={collection.hero.width}
                 height={collection.hero.height}
                 alt={collection.hero.alt}
+                style={focalPointStyle(collection.hero)}
                 rootMargin="800px 0px"
               />
               <span className="collection-tile-shade" aria-hidden="true" />
@@ -555,26 +732,24 @@ export default function HomePage() {
       <section ref={diamondRef} className="diamond-motion-story" data-motion-phase="detail" aria-label="Diamond jewellery detail story">
         <div className="diamond-motion-sticky">
           <div className="diamond-motion-copy">
-            <p className="section-kicker">Diamond Love / A closer look</p>
-            <h2>First, the fire. Then, the whole piece.</h2>
-            <p>
-              Scroll from the setting and stonework to the complete composition. Final design availability and price
-              remain showroom-confirmed.
-            </p>
-            <Link to="/collections/diamond-love">
-              Explore Diamond Love <ArrowRight size={16} />
+            <p className="section-kicker">{text(diamondStory.eyebrow, 'Diamond Love / A closer look')}</p>
+            <h2>{text(diamondStory.heading, 'First, the fire. Then, the whole piece.')}</h2>
+            <p>{text(diamondStory.description, 'Scroll from the setting and stonework to the complete composition. Final design availability and price remain showroom-confirmed.')}</p>
+            <Link to={text(record(diamondStory.cta).href, '/collections/diamond-love')}>
+              {text(record(diamondStory.cta).label, 'Explore Diamond Love')} <ArrowRight size={16} />
             </Link>
           </div>
           <div className="diamond-motion-media">
             <span className="diamond-motion-index" aria-hidden="true" />
             <DeferredImage
-              src="/site/images/diamond-03.webp"
-              width={697}
-              height={840}
-              alt="Diamond rings and bracelet from the authentic Sunaar Diamond Love collection"
+              src={diamondStoryImage.src}
+              width={diamondStoryImage.width}
+              height={diamondStoryImage.height}
+              alt={diamondStoryImage.alt}
+              style={focalPointStyle(diamondStoryImage)}
               rootMargin="800px 0px"
             />
-            <p>Authentic Sunaar collection imagery</p>
+            <p>{text(diamondStory.caption, 'Authentic Sunaar collection imagery')}</p>
           </div>
           <div className="diamond-motion-progress" aria-hidden="true">
             <i />
@@ -586,31 +761,32 @@ export default function HomePage() {
         <div className="flagship-sticky">
           <div className="flagship-media">
             <DeferredImage
-              src="/site/images/editorial-flagship.webp"
-              width={1536}
-              height={1024}
-              alt="Editorial jewellery moment created for the Sunaar brand story"
+              src={flagshipImage.src}
+              width={flagshipImage.width}
+              height={flagshipImage.height}
+              alt={flagshipImage.alt}
+              style={focalPointStyle(flagshipImage)}
               rootMargin="800px 0px"
             />
           </div>
           <div className="flagship-copy">
             <div data-story-copy="one">
               <span>01</span>
-              <p className="section-kicker">The first look</p>
-              <h2>Jewellery should feel like recognition.</h2>
-              <p>A silhouette, a finish, a detail that already feels personal before it is yours.</p>
+              <p className="section-kicker">{text(record(flagshipStory.stepOne).eyebrow, 'The first look')}</p>
+              <h2>{text(record(flagshipStory.stepOne).heading, 'Jewellery should feel like recognition.')}</h2>
+              <p>{text(record(flagshipStory.stepOne).description, 'A silhouette, a finish, a detail that already feels personal before it is yours.')}</p>
             </div>
             <div data-story-copy="two">
               <span>02</span>
-              <p className="section-kicker">The considered choice</p>
-              <h2>Ask more. Compare closely.</h2>
-              <p>Purity, weight, setting, making and service all belong in one honest conversation.</p>
+              <p className="section-kicker">{text(record(flagshipStory.stepTwo).eyebrow, 'The considered choice')}</p>
+              <h2>{text(record(flagshipStory.stepTwo).heading, 'Ask more. Compare closely.')}</h2>
+              <p>{text(record(flagshipStory.stepTwo).description, 'Purity, weight, setting, making and service all belong in one honest conversation.')}</p>
             </div>
             <div data-story-copy="three">
               <span>03</span>
-              <p className="section-kicker">The lasting relationship</p>
-              <h2>Chosen in a showroom. Cared for beyond it.</h2>
-              <p>Visit support, jewellery care and a real team remain part of the Sunaar experience.</p>
+              <p className="section-kicker">{text(record(flagshipStory.stepThree).eyebrow, 'The lasting relationship')}</p>
+              <h2>{text(record(flagshipStory.stepThree).heading, 'Chosen in a showroom. Cared for beyond it.')}</h2>
+              <p>{text(record(flagshipStory.stepThree).description, 'Visit support, jewellery care and a real team remain part of the Sunaar experience.')}</p>
             </div>
           </div>
           <div className="story-progress" aria-hidden="true">
@@ -621,11 +797,11 @@ export default function HomePage() {
 
       <section className="site-section featured-section">
         <SectionHeading
-          kicker="Featured jewellery"
-          title="A closer look at the house."
-          body="Authentic Sunaar collection imagery. Current design availability and the final quote are confirmed at the showroom."
+          kicker={text(featuredIntro.eyebrow, 'Featured jewellery')}
+          title={text(featuredIntro.heading, 'A closer look at the house.')}
+          body={text(featuredIntro.description, 'Authentic Sunaar collection imagery. Current design availability and the final quote are confirmed at the showroom.')}
         />
-        <JewelleryGallery pieces={featuredPieces} heading="Featured Sunaar jewellery" />
+        <JewelleryGallery pieces={activeFeaturedPieces} heading="Featured Sunaar jewellery" />
       </section>
 
       <section
@@ -638,10 +814,11 @@ export default function HomePage() {
           <div className="antique-motion-media">
             <DeferredImage
               className="antique-motion-poster"
-              src="/site/images/antique-dressing-start-v2.webp"
-              width={1536}
-              height={1024}
+              src={antiquePoster.src}
+              width={antiquePoster.width}
+              height={antiquePoster.height}
               alt=""
+              style={focalPointStyle(antiquePoster)}
               rootMargin="900px 0px"
               aria-hidden="true"
             />
@@ -650,37 +827,36 @@ export default function HomePage() {
               muted
               playsInline
               preload="none"
-              aria-label="Editorial scroll animation of a woman putting on an antique gold and kundan necklace"
+              aria-label={antiqueVideo.label || 'Editorial scroll animation of a woman putting on an antique gold and kundan necklace'}
             >
-              <source src="/site/media/antique-necklace-scroll.mp4" type="video/mp4" />
-              <source src="/site/media/antique-necklace-scroll.webm" type="video/webm" />
+              <source src={antiqueVideo.src} type={antiqueVideo.mimeType ?? 'video/mp4'} />
             </video>
             <span className="antique-motion-shade" aria-hidden="true" />
           </div>
           <div className="antique-motion-copy">
             <div data-antique-copy="lift">
               <span>01</span>
-              <p className="section-kicker">Antique / The first lift</p>
-              <h2>Presence begins before the clasp closes.</h2>
-              <p>Scroll into the moment where weight, craft and silhouette meet.</p>
+              <p className="section-kicker">{text(record(antiqueStory.stepOne).eyebrow, 'Antique / The first lift')}</p>
+              <h2>{text(record(antiqueStory.stepOne).heading, 'Presence begins before the clasp closes.')}</h2>
+              <p>{text(record(antiqueStory.stepOne).description, 'Scroll into the moment where weight, craft and silhouette meet.')}</p>
             </div>
             <div data-antique-copy="settle">
               <span>02</span>
-              <p className="section-kicker">Antique / Finding balance</p>
-              <h2>The necklace settles. The look takes shape.</h2>
-              <p>Every layer changes how the piece sits, moves and frames the wearer.</p>
+              <p className="section-kicker">{text(record(antiqueStory.stepTwo).eyebrow, 'Antique / Finding balance')}</p>
+              <h2>{text(record(antiqueStory.stepTwo).heading, 'The necklace settles. The look takes shape.')}</h2>
+              <p>{text(record(antiqueStory.stepTwo).description, 'Every layer changes how the piece sits, moves and frames the wearer.')}</p>
             </div>
             <div data-antique-copy="complete">
               <span>03</span>
-              <p className="section-kicker">Antique / The complete look</p>
-              <h2>Then the jewellery becomes part of the person.</h2>
-              <p>Explore Sunaar’s traditional collections and confirm the exact piece in a showroom.</p>
-              <Link to="/collections/kundan-glory">
-                Explore Kundan Glory <ArrowRight size={16} />
+              <p className="section-kicker">{text(record(antiqueStory.stepThree).eyebrow, 'Antique / The complete look')}</p>
+              <h2>{text(record(antiqueStory.stepThree).heading, 'Then the jewellery becomes part of the person.')}</h2>
+              <p>{text(record(antiqueStory.stepThree).description, "Explore Sunaar's traditional collections and confirm the exact piece in a showroom.")}</p>
+              <Link to={text(record(antiqueStory.cta).href, '/collections/kundan-glory')}>
+                {text(record(antiqueStory.cta).label, 'Explore Kundan Glory')} <ArrowRight size={16} />
               </Link>
             </div>
           </div>
-          <p className="antique-editorial-note">Editorial visual. Product availability is showroom-confirmed.</p>
+          <p className="antique-editorial-note">{text(antiqueStory.note, 'Editorial visual. Product availability is showroom-confirmed.')}</p>
           <div className="antique-motion-progress" aria-hidden="true">
             <i />
           </div>
@@ -690,23 +866,24 @@ export default function HomePage() {
       <section className="services-story">
         <div className="services-story-media" data-reveal>
           <DeferredImage
-            src="/site/images/editorial-craft.webp"
-            width={1536}
-            height={1024}
-            alt="Editorial image of fine jewellery craftsmanship created for the Sunaar story"
+            src={servicesStoryImage.src}
+            width={servicesStoryImage.width}
+            height={servicesStoryImage.height}
+            alt={servicesStoryImage.alt}
+            style={focalPointStyle(servicesStoryImage)}
             rootMargin="700px 0px"
           />
           <span>Editorial craftsmanship visual</span>
         </div>
         <div className="services-story-copy">
           <SectionHeading
-            kicker="Services & care"
-            title="The relationship continues after the selection."
-            body="Bring your jewellery to a Sunaar showroom for an assessment before any care or alteration work begins."
-            action={{ label: 'Explore services', to: '/services' }}
+            kicker={text(servicesStory.eyebrow, 'Services & care')}
+            title={text(servicesStory.heading, 'The relationship continues after the selection.')}
+            body={text(servicesStory.description, 'Bring your jewellery to a Sunaar showroom for an assessment before any care or alteration work begins.')}
+            action={{ label: text(record(servicesStory.cta).label, 'Explore services'), to: text(record(servicesStory.cta).href, '/services') }}
           />
           <div className="service-list">
-            {services.map((service) => {
+            {activeServices.map((service) => {
               const Icon = service.icon;
               return (
                 <button key={service.title} type="button" onClick={() => openChat(service.prompt)} data-reveal>
@@ -726,19 +903,20 @@ export default function HomePage() {
       <section className="showroom-story-section">
         <div className="showroom-story-image" data-reveal>
           <DeferredImage
-            src="/site/images/showrooms-official.webp"
-            width={1800}
-            height={862}
-            alt="Sunaar showroom network and team"
+            src={showroomStoryImage.src}
+            width={showroomStoryImage.width}
+            height={showroomStoryImage.height}
+            alt={showroomStoryImage.alt}
+            style={focalPointStyle(showroomStoryImage)}
             rootMargin="700px 0px"
           />
         </div>
         <div className="site-section showroom-finder-wrap">
           <SectionHeading
-            kicker="Visit Sunaar"
-            title="Six verified showrooms. One warm welcome."
-            body="Choose Chandigarh, Manimajra, Delhi or Jaipur for a verified address, phone number and current timing."
-            action={{ label: 'All showroom details', to: '/stores' }}
+            kicker={text(showroomStory.eyebrow, 'Visit Sunaar')}
+            title={text(showroomStory.heading, 'Six verified showrooms. One warm welcome.')}
+            body={text(showroomStory.description, 'Choose Chandigarh, Manimajra, Delhi or Jaipur for a verified address, phone number and current timing.')}
+            action={{ label: text(record(showroomStory.cta).label, 'All showroom details'), to: text(record(showroomStory.cta).href, '/stores') }}
           />
           <StoreFinder compact />
         </div>
@@ -747,50 +925,49 @@ export default function HomePage() {
       <section className="program-band">
         <article className="scheme-story" data-reveal>
           <DeferredImage
-            src="/site/images/scheme-editorial-v2.webp"
-            width={1672}
-            height={941}
-            alt="Text-free editorial gold planning visual created for Sunaar Bandhan"
+            src={schemeStoryImage.src}
+            width={schemeStoryImage.width}
+            height={schemeStoryImage.height}
+            alt={schemeStoryImage.alt}
+            style={focalPointStyle(schemeStoryImage)}
             rootMargin="700px 0px"
           />
           <div>
-            <p className="section-kicker">Sunaar Bandhan</p>
-            <h2>A disciplined way to plan for gold.</h2>
-            <p>Explore the current scheme and confirm enrolment details directly with the Sunaar team.</p>
-            <Link to="/gold-scheme">
-              Explore gold scheme <ArrowRight size={16} />
+            <p className="section-kicker">{text(schemeStory.eyebrow, 'Sunaar Savings Scheme')}</p>
+            <h2>{text(schemeStory.heading, 'A disciplined way to plan for gold.')}</h2>
+            <p>{text(schemeStory.description, 'Explore the current scheme and confirm enrolment details directly with the Sunaar team.')}</p>
+            <Link to={text(record(schemeStory.cta).href, '/gold-scheme')}>
+              {text(record(schemeStory.cta).label, 'Explore savings scheme')} <ArrowRight size={16} />
             </Link>
           </div>
         </article>
         <article className="loyalty-story" data-reveal>
           <Gem size={30} />
-          <p className="section-kicker">Sunaar loyalty</p>
-          <h2>Recognition that grows with the relationship.</h2>
-          <p>Bronze to Platinum membership levels, with current earning and validity terms presented transparently.</p>
-          <Link to="/loyalty">
-            View loyalty program <ArrowRight size={16} />
+          <p className="section-kicker">{text(loyaltyStory.eyebrow, 'Sunaar loyalty')}</p>
+          <h2>{text(loyaltyStory.heading, 'Recognition that grows with the relationship.')}</h2>
+          <p>{text(loyaltyStory.description, 'Bronze to Platinum membership levels, with current earning and validity terms presented transparently.')}</p>
+          <Link to={text(record(loyaltyStory.cta).href, '/loyalty')}>
+            {text(record(loyaltyStory.cta).label, 'View loyalty program')} <ArrowRight size={16} />
           </Link>
         </article>
       </section>
 
       <section className="brand-story">
         <div className="brand-story-copy" data-reveal>
-          <p className="section-kicker">The Sunaar point of view</p>
-          <h2>Purity, pricing integrity and partnership.</h2>
-          <p>
-            Sunaar emerged in 2022 with a clear purpose: to rethink the jewellery experience through transparent value,
-            considered craft and relationships built to last.
-          </p>
-          <Link to="/about">
-            Read our story <ArrowRight size={16} />
+          <p className="section-kicker">{text(brandStory.eyebrow, 'The Sunaar point of view')}</p>
+          <h2>{text(brandStory.heading, 'Purity, pricing integrity and partnership.')}</h2>
+          <p>{text(brandStory.description, 'Sunaar emerged in 2022 with a clear purpose: to rethink the jewellery experience through transparent value, considered craft and relationships built to last.')}</p>
+          <Link to={text(record(brandStory.cta).href, '/about')}>
+            {text(record(brandStory.cta).label, 'Read our story')} <ArrowRight size={16} />
           </Link>
         </div>
         <div className="brand-story-media" data-reveal>
           <DeferredImage
-            src="/site/images/about-official.webp"
-            width={1600}
-            height={832}
-            alt="Sunaar The Jeweller brand story"
+            src={brandStoryImage.src}
+            width={brandStoryImage.width}
+            height={brandStoryImage.height}
+            alt={brandStoryImage.alt}
+            style={focalPointStyle(brandStoryImage)}
             rootMargin="700px 0px"
           />
         </div>
@@ -798,12 +975,12 @@ export default function HomePage() {
 
       <section className="site-section journal-section">
         <SectionHeading
-          kicker="The Sunaar journal"
-          title="Guidance before the showroom visit."
-          action={{ label: 'Visit the journal', to: '/blog' }}
+          kicker={text(journalIntro.eyebrow, 'The Sunaar journal')}
+          title={text(journalIntro.heading, 'Guidance before the showroom visit.')}
+          action={{ label: text(record(journalIntro.cta).label, 'Visit the journal'), to: text(record(journalIntro.cta).href, '/blog') }}
         />
         <div className="journal-grid">
-          {blogStories.map((story) => (
+          {activeBlogStories.map((story) => (
             <a key={story.href} href={story.href} target="_blank" rel="noreferrer" data-reveal>
               <div>
                 <DeferredImage

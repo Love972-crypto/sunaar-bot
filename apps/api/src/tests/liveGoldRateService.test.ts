@@ -1,16 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { query } from '../db.js';
+import { query, withTransaction } from '../db.js';
+
+const transactionQueryMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../db.js', () => ({
-  query: vi.fn()
+  query: vi.fn(),
+  withTransaction: vi.fn()
 }));
 
 const cacheKey = 'live_gold_rate_cache';
 const sanityKey = 'live_gold_rate_sanity';
 const suspiciousKey = 'live_gold_rate_suspicious_candidate';
+const ownerVerifiedKey = 'owner_verified_gold_rates';
 
 beforeEach(() => {
   vi.mocked(query).mockReset();
+  vi.mocked(withTransaction).mockReset();
+  transactionQueryMock.mockReset();
+  vi.mocked(withTransaction).mockImplementation(async (work) => work({ query: transactionQueryMock }) as never);
   vi.unstubAllGlobals();
 });
 
@@ -204,17 +211,22 @@ describe('live gold rate parser', () => {
   });
 
   it('marks a fresh cached website rate as non-stale', async () => {
-    vi.mocked(query).mockResolvedValueOnce({
-      rows: [
-        {
-          value: JSON.stringify({
-            text: "Today's Gold Rate: Rs.93,500/- (10g) 22kt",
-            sourceUrl: 'https://sunaarbystj.com/',
-            fetchedAt: new Date().toISOString()
-          })
-        }
-      ]
-    } as never);
+    vi.mocked(query).mockImplementation(async (_text, params = []) => {
+      if (params[0] === cacheKey) {
+        return {
+          rows: [
+            {
+              value: JSON.stringify({
+                text: "Today's Gold Rate: Rs.93,500/- (10g) 22kt",
+                sourceUrl: 'https://sunaarbystj.com/',
+                fetchedAt: new Date().toISOString()
+              })
+            }
+          ]
+        } as never;
+      }
+      return { rows: [] } as never;
+    });
 
     const { getSunaarLiveGoldRate } = await import('../services/liveGoldRateService.js');
     const rate = await getSunaarLiveGoldRate();
@@ -223,6 +235,130 @@ describe('live gold rate parser', () => {
     expect(rate?.stale).toBe(false);
     expect(rate?.rate22ktPerGram).toBe(9350);
     expect(rate?.sanityStatus).toBe('cached_fresh');
+  });
+
+  it('validates owner-entered purity order, rate band, and relative purity ratios', async () => {
+    const { validateOwnerVerifiedGoldRates } = await import('../services/liveGoldRateService.js');
+
+    expect(validateOwnerVerifiedGoldRates({ '24kt': 150000, '22kt': 137500, '18kt': 112500 })).toEqual({
+      '24kt': 150000,
+      '22kt': 137500,
+      '18kt': 112500
+    });
+    expect(() => validateOwnerVerifiedGoldRates({ '24kt': 140000, '22kt': 145000, '18kt': 110000 })).toThrow(
+      '24kt > 22kt > 18kt'
+    );
+    expect(() => validateOwnerVerifiedGoldRates({ '24kt': 150000, '22kt': 79000, '18kt': 60000 })).toThrow(
+      'verified safety band'
+    );
+    expect(() => validateOwnerVerifiedGoldRates({ '24kt': 150000, '22kt': 130000, '18kt': 60000 })).toThrow(
+      'purity-rate difference'
+    );
+  });
+
+  it('atomically saves all three owner rates, public cache, sanity state, and audit evidence', async () => {
+    transactionQueryMock.mockResolvedValue({ rows: [], rowCount: 0 });
+    const { saveOwnerVerifiedGoldRates } = await import('../services/liveGoldRateService.js');
+    const now = new Date('2026-08-12T06:00:00.000Z');
+
+    const result = await saveOwnerVerifiedGoldRates(
+      { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
+      { id: 'owner-1', email: 'owner@sunaar.test', fullName: 'Sunaar Owner' },
+      now
+    );
+
+    expect(result).toMatchObject({
+      configured: true,
+      stale: false,
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
+      verifiedAt: '2026-08-12T06:00:00.000Z',
+      expiresAt: '2026-08-13T06:00:00.000Z'
+    });
+    expect(transactionQueryMock).toHaveBeenCalledWith(expect.stringContaining('SELECT value FROM bot_settings'), [ownerVerifiedKey]);
+    const ownerWrite = transactionQueryMock.mock.calls.find(
+      ([sql, params]) => String(sql).includes('INSERT INTO bot_settings') && params?.[0] === ownerVerifiedKey
+    );
+    expect(JSON.parse(String(ownerWrite?.[1]?.[1]))).toMatchObject({
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
+      updatedBy: { id: 'owner-1', email: 'owner@sunaar.test' }
+    });
+    const auditWrite = transactionQueryMock.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO audit_logs'));
+    expect(auditWrite?.[1]?.slice(0, 4)).toEqual(['owner-1', 'gold_rates.updated', 'gold_rates', 'current']);
+    expect(JSON.parse(String(auditWrite?.[1]?.[4]))).toMatchObject({
+      previousRatesPer10g: null,
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 }
+    });
+  });
+
+  it('serves a fresh owner record before a conflicting fresh website cache', async () => {
+    const ownerRecord = {
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
+      verifiedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      updatedBy: { id: 'owner-1', email: 'owner@sunaar.test', fullName: 'Sunaar Owner' },
+      source: 'internal_admin'
+    };
+    vi.mocked(query).mockImplementation(async (_text, params = []) => {
+      if (params[0] === ownerVerifiedKey) return { rows: [{ value: JSON.stringify(ownerRecord) }] } as never;
+      if (params[0] === cacheKey) {
+        return {
+          rows: [{
+            value: JSON.stringify({
+              text: "Today's Gold Rate: Rs.99,999/- (10g) 22kt",
+              sourceUrl: 'https://sunaarbystj.com/',
+              fetchedAt: new Date().toISOString(),
+              rate22ktPerGram: 9999
+            })
+          }]
+        } as never;
+      }
+      return { rows: [] } as never;
+    });
+
+    const { getSunaarLiveGoldRate } = await import('../services/liveGoldRateService.js');
+    const rate = await getSunaarLiveGoldRate();
+
+    expect(rate).toMatchObject({
+      sourceType: 'owner_verified',
+      rate22ktPerGram: 13750,
+      ratesPer10g: ownerRecord.ratesPer10g
+    });
+    expect(vi.mocked(query).mock.calls.some(([, params]) => params?.[0] === cacheKey)).toBe(false);
+  });
+
+  it('fails closed when the owner record is expired even if its cached copy looks recent', async () => {
+    const now = Date.now();
+    const expiredOwnerRecord = {
+      ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
+      verifiedAt: new Date(now - 60 * 60 * 1000).toISOString(),
+      expiresAt: new Date(now - 1000).toISOString(),
+      updatedBy: { id: 'owner-1', email: 'owner@sunaar.test', fullName: 'Sunaar Owner' },
+      source: 'internal_admin'
+    };
+    const cachedOwnerRate = {
+      text: "Today's Gold Rate: Rs.1,37,500/- (10g) 22kt",
+      sourceUrl: 'sunaar://owner-verified-gold-rates',
+      sourceType: 'owner_verified',
+      fetchedAt: new Date(now - 60 * 1000).toISOString(),
+      rate22ktPerGram: 13750,
+      ratesPer10g: expiredOwnerRecord.ratesPer10g
+    };
+    vi.mocked(query).mockImplementation(async (_text, params = []) => {
+      if (params[0] === ownerVerifiedKey) return { rows: [{ value: JSON.stringify(expiredOwnerRecord) }] } as never;
+      if (params[0] === cacheKey) return { rows: [{ value: JSON.stringify(cachedOwnerRate) }] } as never;
+      return { rows: [], rowCount: 0 } as never;
+    });
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+
+    const { getGoldRateHealth, getSunaarLiveGoldRate } = await import('../services/liveGoldRateService.js');
+
+    await expect(getSunaarLiveGoldRate()).resolves.toBeNull();
+    await expect(getGoldRateHealth({ refresh: false, now })).resolves.toMatchObject({
+      status: 'failed',
+      available: false,
+      fresh: false,
+      stale: true
+    });
   });
 
   it('does not serve a far-future cached rate when refresh fails', async () => {

@@ -968,6 +968,179 @@
   }
 }
 
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 720px) {
+  .cinematic-stores-outro {
+    top: 45%;
+  }
+}
+
+/* Preserve the cinematic journey on short landscape screens without clipping the UI. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .cinematic-stores-viewport {
+    height: calc(100svh - var(--stores-header-height));
+    min-height: 0;
+  }
+
+  .cinematic-stores-intro,
+  .cinematic-stores-outro {
+    position: fixed;
+    top: calc(var(--stores-header-height) + ((100svh - var(--stores-header-height)) / 2));
+    right: auto;
+    left: clamp(20px, 4vw, 52px);
+    width: min(470px, 64vw);
+    transform: translate3d(0, calc(-50% + 12px), 0);
+  }
+
+  .cinematic-stores-intro.is-active,
+  .cinematic-stores-outro.is-active {
+    transform: translate3d(0, -50%, 0);
+  }
+
+  .cinematic-stores-intro p,
+  .cinematic-stores-outro p {
+    margin-bottom: 7px;
+    font-size: 8px;
+  }
+
+  .cinematic-stores-intro h1 {
+    max-width: 430px;
+    margin-bottom: 12px;
+    font-size: clamp(34px, 6vw, 54px);
+    line-height: 0.92;
+  }
+
+  .cinematic-stores-outro h2 {
+    max-width: 470px;
+    margin-bottom: 11px;
+    font-size: clamp(30px, 5vw, 48px);
+  }
+
+  .cinematic-stores-intro > span,
+  .cinematic-stores-outro > span {
+    font-size: 8px;
+  }
+
+  .cinematic-pin-stem {
+    height: 34px;
+  }
+
+  .cinematic-store-pin,
+  .cinematic-store-pin.is-active,
+  .cinematic-store-pin:focus-within {
+    transform: none;
+  }
+
+  .cinematic-pin-leader {
+    display: none;
+  }
+
+  .cinematic-store-card,
+  .cinematic-store-pin--left .cinematic-store-card,
+  .cinematic-store-pin--right .cinematic-store-card {
+    --compact-card-x: 0;
+    position: fixed;
+    top: auto;
+    right: auto;
+    bottom: 22px;
+    left: 12px;
+    width: min(220px, calc(33.333vw - 16px));
+    min-height: 0;
+    max-height: calc(100svh - var(--stores-header-height) - 38px);
+    padding: 8px 9px;
+    overflow: hidden;
+    border: 1px solid rgba(201, 162, 75, 0.42);
+    background: rgba(6, 10, 20, 0.84);
+    backdrop-filter: blur(6px);
+    transform: translate3d(var(--compact-card-x), 0, 0);
+  }
+
+  .cinematic-store-pin[data-store="chandigarh"] .cinematic-store-card,
+  .cinematic-store-pin[data-store="manimajra"] .cinematic-store-card {
+    width: min(270px, calc(50vw - 18px));
+  }
+
+  .cinematic-store-pin[data-store="manimajra"] .cinematic-store-card,
+  .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-card {
+    right: 12px;
+    left: auto;
+  }
+
+  .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-store-card {
+    --compact-card-x: -50%;
+    left: 50%;
+  }
+
+  .cinematic-store-pin[data-store="jaipur"] .cinematic-store-card {
+    --compact-card-x: -50%;
+    right: auto;
+    left: 50%;
+    width: min(300px, calc(100vw - 40px));
+  }
+
+  .cinematic-store-city {
+    margin-bottom: 2px;
+    font-size: 7px;
+  }
+
+  .cinematic-store-card h3 {
+    margin-bottom: 4px;
+    font-size: clamp(17px, 2.5vw, 23px);
+  }
+
+  .cinematic-store-address,
+  .cinematic-store-hours {
+    margin-bottom: 3px;
+    font-size: 7px;
+    line-height: 1.22;
+  }
+
+  .cinematic-store-actions {
+    margin-top: 5px;
+    padding-top: 5px;
+    gap: 4px 8px;
+  }
+
+  .cinematic-store-actions a {
+    gap: 3px;
+    font-size: 7px;
+  }
+
+  .cinematic-store-actions svg {
+    width: 9px;
+    height: 9px;
+  }
+
+  .cinematic-store-pin.is-active .cinematic-store-card,
+  .cinematic-store-pin--left.is-active .cinematic-store-card,
+  .cinematic-store-pin--right.is-active .cinematic-store-card,
+  .cinematic-store-pin--card-up.is-active .cinematic-store-card,
+  .cinematic-store-pin--card-down.is-active .cinematic-store-card {
+    animation: cinematic-store-card-in-compact 300ms ease-out calc(var(--pin-delay) + 180ms) both;
+  }
+
+  .cinematic-store-pin:focus-within .cinematic-store-card {
+    transform: translate3d(var(--compact-card-x), 0, 0);
+  }
+
+  .cinematic-stores-progress {
+    right: 12px;
+    bottom: 8px;
+    left: 12px;
+  }
+
+  .cinematic-calibration-note {
+    position: fixed;
+    top: calc(var(--stores-header-height) + 8px);
+    max-width: calc(100vw - 28px);
+    font-size: 8px;
+  }
+}
+
+@keyframes cinematic-store-card-in-compact {
+  from { opacity: 0; transform: translate3d(var(--compact-card-x), 8px, 0); }
+  to { opacity: 1; transform: translate3d(var(--compact-card-x), 0, 0); }
+}
+
 @media (max-width: 420px) {
   .cinematic-stores {
     --stores-header-height: 111px;

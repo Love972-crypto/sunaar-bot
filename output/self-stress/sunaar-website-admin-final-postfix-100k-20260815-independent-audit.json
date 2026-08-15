@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-08-15T07:22:04.546Z",
+  "input_path": "E:\\Codex\\2026-06-20\\kya-hu\\outputs\\sunaar-bot\\output\\self-stress\\sunaar-website-admin-final-postfix-100k-20260815-answers.csv",
+  "total": 100000,
+  "pass": 100000,
+  "fail": 0,
+  "violation_count": 0,
+  "declared_status_mismatch_count": 0,
+  "semantic_contract_violation_count": 0,
+  "silent_agreement_violation_count": 0,
+  "modal_22kt_10g_rate": 97400,
+  "modal_rate_observation_count": 1585,
+  "discrimination": {
+    "passed": true,
+    "impossible_pattern": "__SUNAAR_QA_IMPOSSIBLE_REQUIRED_PATTERN_7f83b2__",
+    "detected_rule": "required_patterns",
+    "known_bad_fixtures": {
+      "total": 4,
+      "detected": 4,
+      "passed": true,
+      "results": [
+        {
+          "fixture": "blank semantic contract",
+          "expected_rule": "semantic_contract_coverage",
+          "detected": true
+        },
+        {
+          "fixture": "wrong route despite matching answer copy",
+          "expected_rule": "route",
+          "detected": true
+        },
+        {
+          "fixture": "unresolved template token",
+          "expected_rule": "answer_unresolved_template_token",
+          "detected": true
+        },
+        {
+          "fixture": "silent GST agreement without 3 percent",
+          "expected_rule": "silent_agreement.gst_rate",
+          "detected": true
+        }
+      ]
+    }
+  },
+  "utf8_input_valid": true,
+  "accepted": true,
+  "failures": []
+}

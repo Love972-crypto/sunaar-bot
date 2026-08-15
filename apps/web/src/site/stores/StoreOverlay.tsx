@@ -34,12 +34,6 @@ export function StoreOverlay({ stores, activeBeat, calibrationBeat, mobileMode }
 
   return (
     <div className="cinematic-store-overlay" data-beat={visibleBeat ?? 'travel'}>
-      <div className={`cinematic-stores-intro${visibleBeat === 'intro' ? ' is-active' : ''}`}>
-        <p>Our stores</p>
-        <h1>Six showrooms. One standard.</h1>
-        <span>Scroll to follow the journey</span>
-      </div>
-
       <ol className="cinematic-store-pin-layer" aria-label="Sunaar showroom locations">
         {stores.map((store) => (
           <StorePin
@@ -53,12 +47,6 @@ export function StoreOverlay({ stores, activeBeat, calibrationBeat, mobileMode }
           />
         ))}
       </ol>
-
-      <div className={`cinematic-stores-outro${visibleBeat === 'outro' ? ' is-active' : ''}`}>
-        <p>Sunaar The Jeweller</p>
-        <h2>Wherever you find us, you find the same promise.</h2>
-        <span>Chandigarh / Manimajra / New Delhi / Jaipur</span>
-      </div>
 
       {calibrationBeat ? (
         <div className="cinematic-calibration-note">Calibration: drag a diamond and read the console</div>

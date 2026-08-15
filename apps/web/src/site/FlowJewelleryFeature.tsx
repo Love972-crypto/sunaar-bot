@@ -1,40 +1,107 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { DeferredImage } from './DeferredImage';
 
-export const FLOW_JEWELLERY_VIDEO = '/site/media/sunaar-gold-assembly-flow.mp4';
-export const FLOW_JEWELLERY_MOBILE_VIDEO = '/site/media/sunaar-gold-assembly-flow-mobile.mp4';
-export const FLOW_JEWELLERY_POSTER = '/site/images/sunaar-gold-assembly-start.webp';
-export const FLOW_JEWELLERY_REDUCED_POSTER = '/site/images/sunaar-gold-assembly-complete.webp';
+type JewelleryChapter = {
+  id: string;
+  eyebrow: string;
+  shortTitle: string;
+  title: string;
+  description: string;
+  imageAvif: string;
+  imageWebp: string;
+  imageAlt: string;
+};
 
-type FlowPhase = 'introduction' | 'assembly' | 'complete';
-type FlowMediaState = 'waiting' | 'loading' | 'ready' | 'error';
+export const FLOW_JEWELLERY_CHAPTERS: JewelleryChapter[] = [
+  {
+    id: 'sculpted-collar',
+    eyebrow: '01 / Architecture',
+    shortTitle: 'Sculpted collar',
+    title: 'A crescent built line by line.',
+    description:
+      'Leaf relief, pearl drops and precise symmetry turn a broad antique collar into a composition that still feels balanced.',
+    imageAvif: '/assets/cinematic/stills/set-01-collar-828.avif',
+    imageWebp: '/assets/cinematic/stills/set-01-collar-828.webp',
+    imageAlt: 'Antique gold collar necklace with pearl drops and matching ornaments',
+  },
+  {
+    id: 'temple-centrepiece',
+    eyebrow: '02 / Devotion',
+    shortTitle: 'Temple centrepiece',
+    title: 'The story begins at the centre.',
+    description:
+      'A sculpted temple motif anchors layers of gold, ruby colour and pearl detailing in a ceremonial statement set.',
+    imageAvif: '/assets/cinematic/stills/set-02-lakshmi-828.avif',
+    imageWebp: '/assets/cinematic/stills/set-02-lakshmi-828.webp',
+    imageAlt: 'Elaborate temple gold necklace set with ruby colour beads and matching earrings',
+  },
+  {
+    id: 'peacock-long-set',
+    eyebrow: '03 / Symmetry',
+    shortTitle: 'Peacock long set',
+    title: 'Movement held in symmetry.',
+    description:
+      'Peacock forms travel down a long silhouette before meeting a richly carved pendant and measured pearl accents.',
+    imageAvif: '/assets/cinematic/stills/set-03-peacock-828.avif',
+    imageWebp: '/assets/cinematic/stills/set-03-peacock-828.webp',
+    imageAlt: 'Long antique gold peacock necklace with carved pendant and matching earrings',
+  },
+  {
+    id: 'iconic-pendant',
+    eyebrow: '04 / Iconography',
+    shortTitle: 'Iconic pendant',
+    title: 'An heirloom, framed like art.',
+    description:
+      'Deep ruby texture, green drops and sculpted gold create a pendant composition designed to hold attention from every distance.',
+    imageAvif: '/assets/cinematic/stills/set-04-pendant-828.avif',
+    imageWebp: '/assets/cinematic/stills/set-04-pendant-828.webp',
+    imageAlt: 'Temple-inspired gold pendant set with deep ruby and green bead details',
+  },
+  {
+    id: 'statement-ensemble',
+    eyebrow: '05 / Finale',
+    shortTitle: 'Statement ensemble',
+    title: 'The final detail changes the look.',
+    description:
+      'Bold floral geometry and saturated beadwork bring antique craft into a confident, occasion-ready finishing piece.',
+    imageAvif: '/assets/cinematic/stills/set-05-kalash-828.avif',
+    imageWebp: '/assets/cinematic/stills/set-05-kalash-828.webp',
+    imageAlt: 'Statement antique gold ornament set with ruby colour and green bead details',
+  },
+];
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
-const range = (value: number, start: number, end: number) => clamp((value - start) / (end - start));
+
+export const jewelleryChapterIndexForProgress = (
+  progress: number,
+  chapterCount = FLOW_JEWELLERY_CHAPTERS.length
+) => {
+  if (chapterCount <= 1) return 0;
+  const chapterPosition = Math.min(chapterCount - 0.0001, clamp(progress) * chapterCount);
+  return Math.floor(chapterPosition);
+};
 
 export function FlowJewelleryFeature() {
   const sectionRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [phase, setPhase] = useState<FlowPhase>('introduction');
-  const [mediaState, setMediaState] = useState<FlowMediaState>('waiting');
+  const [activeChapter, setActiveChapter] = useState(0);
 
   useEffect(() => {
     const section = sectionRef.current;
     const sticky = stickyRef.current;
-    const video = videoRef.current;
-    if (!section || !sticky || !video) return;
+    if (!section || !sticky) return;
 
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let frameRequest = 0;
+    let frameQueued = false;
     let visibilityObserver: IntersectionObserver | undefined;
+    let currentChapter = 0;
 
     if ('IntersectionObserver' in window) {
       visibilityObserver = new IntersectionObserver(
         ([entry]) => {
           document.body.classList.toggle(
-            'flow-jewellery-visible',
+            'heritage-editorial-visible',
             Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.08)
           );
         },
@@ -43,193 +110,160 @@ export function FlowJewelleryFeature() {
       visibilityObserver.observe(section);
     }
 
-    if (reducedMotion) {
-      section.dataset.flowPhase = 'complete';
-      setPhase('complete');
-      return () => {
-        visibilityObserver?.disconnect();
-        document.body.classList.remove('flow-jewellery-visible');
-      };
-    }
-
-    const directMobileScrub = window.matchMedia('(max-width: 560px)').matches;
-    let frameRequest = 0;
-    let queued = false;
-    let lastFrameTime = 0;
-    let targetProgress = 0;
-    let renderedProgress = 0;
-    let activePhase: FlowPhase = 'introduction';
-    let mediaRequested = false;
-    let mediaObserver: IntersectionObserver | undefined;
-
-    const requestMedia = () => {
-      if (mediaRequested) return;
-      mediaRequested = true;
-      setMediaState('loading');
-      video.preload = 'auto';
-      video.load();
-    };
-
-    const markMediaReady = () => setMediaState('ready');
-    const markMediaError = () => setMediaState('error');
-
-    if ('IntersectionObserver' in window) {
-      mediaObserver = new IntersectionObserver(
-        (entries) => {
-          if (!entries.some((entry) => entry.isIntersecting)) return;
-          requestMedia();
-          mediaObserver?.disconnect();
-        },
-        { rootMargin: '900px 0px', threshold: 0 }
-      );
-      mediaObserver.observe(section);
-    } else {
-      requestMedia();
-    }
-
-    const sectionProgress = () => {
+    const update = () => {
+      frameQueued = false;
       const stickyTop = Number.parseFloat(window.getComputedStyle(sticky).top) || 0;
       const travel = Math.max(1, section.offsetHeight - sticky.offsetHeight);
-      return clamp((stickyTop - section.getBoundingClientRect().top) / travel);
-    };
+      const progress = clamp((stickyTop - section.getBoundingClientRect().top) / travel);
+      const chapterPosition = Math.min(
+        FLOW_JEWELLERY_CHAPTERS.length - 0.0001,
+        progress * FLOW_JEWELLERY_CHAPTERS.length
+      );
+      const nextChapter = jewelleryChapterIndexForProgress(progress);
+      const localProgress = chapterPosition - nextChapter;
 
-    const update = (timestamp: number) => {
-      queued = false;
-      const elapsed = lastFrameTime ? Math.min(64, timestamp - lastFrameTime) : 16;
-      lastFrameTime = timestamp;
-      targetProgress = sectionProgress();
+      section.style.setProperty('--heritage-progress', progress.toFixed(4));
+      section.style.setProperty('--heritage-local-progress', localProgress.toFixed(4));
+      section.style.setProperty('--heritage-image-drift', `${((0.5 - localProgress) * 14).toFixed(2)}px`);
+      section.style.setProperty('--heritage-guide-primary', (0.25 + localProgress * 0.75).toFixed(4));
+      section.style.setProperty('--heritage-guide-secondary', (0.48 + localProgress * 0.35).toFixed(4));
+      section.style.setProperty('--heritage-guide-tertiary', (0.68 + localProgress * 0.22).toFixed(4));
+      section.dataset.activeChapter = FLOW_JEWELLERY_CHAPTERS[nextChapter]?.id ?? FLOW_JEWELLERY_CHAPTERS[0].id;
 
-      const smoothing = 1 - Math.exp(-elapsed / 105);
-      renderedProgress = directMobileScrub
-        ? targetProgress
-        : renderedProgress + (targetProgress - renderedProgress) * smoothing;
-      if (Math.abs(targetProgress - renderedProgress) < 0.0003) renderedProgress = targetProgress;
-
-      const progress = renderedProgress;
-      const videoProgress = range(progress, 0.05, 0.93);
-      const introExit = range(progress, 0.1, 0.28);
-      const finalEntry = range(progress, 0.72, 0.91);
-      const nextPhase: FlowPhase = progress < 0.24
-        ? 'introduction'
-        : progress < 0.82
-          ? 'assembly'
-          : 'complete';
-
-      section.style.setProperty('--flow-progress', progress.toFixed(4));
-      section.style.setProperty('--flow-video-scale', (1.035 - videoProgress * 0.035).toFixed(4));
-      section.style.setProperty('--flow-shade-opacity', (0.44 - videoProgress * 0.38 + finalEntry * 0.12).toFixed(4));
-      section.style.setProperty('--flow-intro-opacity', (1 - introExit).toFixed(4));
-      section.style.setProperty('--flow-intro-y', `${(-24 * introExit).toFixed(2)}px`);
-      section.style.setProperty('--flow-final-opacity', finalEntry.toFixed(4));
-      section.style.setProperty('--flow-final-y', `${(28 * (1 - finalEntry)).toFixed(2)}px`);
-      section.dataset.flowPhase = nextPhase;
-
-      if (nextPhase !== activePhase) {
-        activePhase = nextPhase;
-        setPhase(nextPhase);
-      }
-
-      if (Number.isFinite(video.duration) && video.duration > 0) {
-        const targetTime = Math.min(video.duration - 0.04, videoProgress * video.duration);
-        if (Math.abs(video.currentTime - targetTime) > 0.04) video.currentTime = targetTime;
-      }
-
-      if (Math.abs(targetProgress - renderedProgress) >= 0.0003 && !queued) {
-        queued = true;
-        frameRequest = window.requestAnimationFrame(update);
+      if (nextChapter !== currentChapter) {
+        currentChapter = nextChapter;
+        setActiveChapter(nextChapter);
       }
     };
 
     const requestUpdate = () => {
-      if (queued) return;
-      queued = true;
+      if (frameQueued) return;
+      frameQueued = true;
       frameRequest = window.requestAnimationFrame(update);
     };
 
-    requestUpdate();
-    video.addEventListener('loadedmetadata', requestUpdate);
-    video.addEventListener('durationchange', requestUpdate);
-    video.addEventListener('canplay', markMediaReady);
-    video.addEventListener('error', markMediaError);
+    update();
     window.addEventListener('scroll', requestUpdate, { passive: true });
     window.addEventListener('resize', requestUpdate);
 
     return () => {
       window.cancelAnimationFrame(frameRequest);
-      mediaObserver?.disconnect();
       visibilityObserver?.disconnect();
-      document.body.classList.remove('flow-jewellery-visible');
-      video.removeEventListener('loadedmetadata', requestUpdate);
-      video.removeEventListener('durationchange', requestUpdate);
-      video.removeEventListener('canplay', markMediaReady);
-      video.removeEventListener('error', markMediaError);
+      document.body.classList.remove('heritage-editorial-visible');
       window.removeEventListener('scroll', requestUpdate);
       window.removeEventListener('resize', requestUpdate);
     };
   }, []);
 
+  const jumpToChapter = (index: number) => {
+    const section = sectionRef.current;
+    const sticky = stickyRef.current;
+    if (!section || !sticky) return;
+
+    const stickyTop = Number.parseFloat(window.getComputedStyle(sticky).top) || 0;
+    const travel = Math.max(1, section.offsetHeight - sticky.offsetHeight);
+    const sectionTop = window.scrollY + section.getBoundingClientRect().top - stickyTop;
+    const targetProgress = (index + 0.18) / FLOW_JEWELLERY_CHAPTERS.length;
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({
+      top: sectionTop + travel * targetProgress,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+  };
+
   return (
     <section
       ref={sectionRef}
       id="antique-motion-feature"
-      className="flow-jewellery-story"
-      data-flow-phase="introduction"
-      data-flow-media={mediaState}
-      aria-labelledby="flow-jewellery-heading"
+      className="heritage-editorial-story"
+      data-active-chapter={FLOW_JEWELLERY_CHAPTERS[0].id}
+      aria-labelledby="heritage-editorial-heading"
     >
-      <div ref={stickyRef} className="flow-jewellery-sticky">
-        <div className="flow-jewellery-media" aria-hidden="true">
-          <DeferredImage
-            className="flow-jewellery-start-poster"
-            src={FLOW_JEWELLERY_POSTER}
-            width={1280}
-            height={720}
-            alt=""
-            rootMargin="900px 0px"
-          />
-          <DeferredImage
-            className="flow-jewellery-complete-poster"
-            src={FLOW_JEWELLERY_REDUCED_POSTER}
-            width={1280}
-            height={720}
-            alt=""
-            rootMargin="900px 0px"
-          />
-          <video
-            ref={videoRef}
-            muted
-            playsInline
-            preload="none"
-            poster={FLOW_JEWELLERY_POSTER}
-            aria-label="Gold jewellery components assembling into a finished antique necklace"
-          >
-            <source media="(max-width: 720px)" src={FLOW_JEWELLERY_MOBILE_VIDEO} type="video/mp4" />
-            <source src={FLOW_JEWELLERY_VIDEO} type="video/mp4" />
-          </video>
-          <span className="flow-jewellery-shade" aria-hidden="true" />
+      <div ref={stickyRef} className="heritage-editorial-sticky">
+        <h2 id="heritage-editorial-heading" className="visually-hidden">Antique jewellery, studied in five forms</h2>
+        <div className="heritage-product-stage">
+          <div className="heritage-stage-heading">
+            <span>Sunaar / Antique forms</span>
+            <strong>{String(activeChapter + 1).padStart(2, '0')}</strong>
+          </div>
+
+          <div className="heritage-product-stack">
+            {FLOW_JEWELLERY_CHAPTERS.map((chapter, index) => {
+              const position = index === activeChapter ? 'is-active' : index < activeChapter ? 'is-before' : 'is-after';
+              return (
+                <figure
+                  key={chapter.id}
+                  className={`heritage-product-frame ${position}`}
+                  aria-hidden={index !== activeChapter}
+                >
+                  <picture>
+                    <source srcSet={chapter.imageAvif} type="image/avif" />
+                    <img
+                      src={chapter.imageWebp}
+                      width={828}
+                      height={1034}
+                      loading="lazy"
+                      decoding="async"
+                      alt={index === activeChapter ? chapter.imageAlt : ''}
+                    />
+                  </picture>
+                  <figcaption>{chapter.shortTitle}</figcaption>
+                </figure>
+              );
+            })}
+          </div>
+
+          <div className="heritage-guide-lines" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
         </div>
 
-        <div className="flow-jewellery-copy flow-jewellery-copy--intro" aria-hidden={phase === 'complete'}>
-          <p className="section-kicker">Antique artistry / Scroll to assemble</p>
-          <h2 id="flow-jewellery-heading">Every detail finds its place.</h2>
-          <p>Individual gold motifs move into one considered composition, revealing the balance behind the ornament.</p>
+        <div className="heritage-copy-stage">
+          <div className="heritage-copy-stack">
+            {FLOW_JEWELLERY_CHAPTERS.map((chapter, index) => {
+              const position = index === activeChapter ? 'is-active' : index < activeChapter ? 'is-before' : 'is-after';
+              return (
+                <article
+                  key={chapter.id}
+                  className={`heritage-copy-chapter ${position}`}
+                  aria-hidden={index !== activeChapter}
+                >
+                  <p>{chapter.eyebrow}</p>
+                  <h2>{chapter.title}</h2>
+                  <div className="heritage-copy-rule" aria-hidden="true"><span /></div>
+                  <p className="heritage-copy-description">{chapter.description}</p>
+                  <Link to="/collections/kundan-glory" tabIndex={index === activeChapter ? 0 : -1}>
+                    Explore antique artistry <ArrowRight size={17} />
+                  </Link>
+                </article>
+              );
+            })}
+          </div>
+
+          <nav className="heritage-chapter-rail" aria-label="Antique jewellery chapters">
+            {FLOW_JEWELLERY_CHAPTERS.map((chapter, index) => (
+              <button
+                key={chapter.id}
+                type="button"
+                className={index === activeChapter ? 'is-active' : ''}
+                onClick={() => jumpToChapter(index)}
+                aria-current={index === activeChapter ? 'step' : undefined}
+              >
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <i aria-hidden="true" />
+                <strong>{chapter.shortTitle}</strong>
+              </button>
+            ))}
+          </nav>
+
+          <p className="heritage-availability-note">
+            Editorial design reference. Exact Sunaar design availability and final quote are showroom-confirmed.
+          </p>
         </div>
 
-        <div className="flow-jewellery-copy flow-jewellery-copy--final" aria-hidden={phase !== 'complete'}>
-          <p className="section-kicker">The final composition</p>
-          <h2>Many details. One signature.</h2>
-          <p>Explore statement jewellery and confirm the exact design at your preferred Sunaar showroom.</p>
-          <Link to="/collections/kundan-glory" tabIndex={phase === 'complete' ? 0 : -1}>
-            Explore Kundan Glory <ArrowRight size={16} />
-          </Link>
-          <small>AI-generated editorial motion. Exact design availability and the final quote are showroom-confirmed.</small>
-        </div>
-
-        <span className="flow-jewellery-index" aria-hidden="true">03 / CRAFT IN MOTION</span>
-        <div className="flow-jewellery-progress" aria-hidden="true">
-          <span>Scroll to assemble</span>
-          <b><i /></b>
-        </div>
+        <div className="heritage-overall-progress" aria-hidden="true"><span /></div>
       </div>
     </section>
   );

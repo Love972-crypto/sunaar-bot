@@ -216,6 +216,9 @@ async function loadGoldService(settings: Map<string, string>) {
     }
     return { rows: [], rowCount: 0 };
   });
-  vi.doMock('../db.js', () => ({ query }));
+  vi.doMock('../db.js', () => ({
+    query,
+    withTransaction: async (work: (client: { query: typeof query }) => Promise<unknown>) => work({ query })
+  }));
   return import('../services/liveGoldRateService.js');
 }

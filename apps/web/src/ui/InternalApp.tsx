@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { api, AUTH_EXPIRED_EVENT } from '../api';
 import { invalidateSiteContextCache } from '../site/SiteContext';
+import { WebsiteAdmin } from './WebsiteAdmin';
 
 type BackgroundActivityStep = {
   id: string;
@@ -504,9 +505,10 @@ export function AdminApp() {
 
   return (
     <section className="internal-grid">
+      <WebsiteAdmin />
       <div className="panel chat-panel">
         <div className="activity-head">
-          <h2>Internal Intelligence</h2>
+          <h2 id="internal-intelligence-title">Internal Intelligence</h2>
           <button type="button" onClick={logout}>Logout</button>
         </div>
         <form className="composer wide" onSubmit={ask}>

@@ -51,7 +51,16 @@ const projectRoot = findProjectRoot();
 const outDir = path.join(projectRoot, 'output', 'real-world-testing');
 const dbPath = path.join(projectRoot, 'output', 'real-world-testing', 'real-world-test.sqlite');
 
-const publicPhones = new Set(['7028970289', '8968827022', '8699777022', '9056555022', '9056904615', '9875929296', '9056905222']);
+const publicPhones = new Set([
+  '7028970289',
+  '8968827022',
+  '8699777022',
+  '9056555022',
+  '9056904615',
+  '9875929296',
+  '9056905222',
+  '9875932144'
+]);
 const phoneDisplayMap: Record<string, string> = {
   '7028970289': '+91 70289 70289',
   '8968827022': '+91 89688 27022',
@@ -59,7 +68,8 @@ const phoneDisplayMap: Record<string, string> = {
   '9056555022': '+91 90565 55022',
   '9056904615': '+91 90569 04615',
   '9875929296': '+91 98759 29296',
-  '9056905222': '+91 90569 05222'
+  '9056905222': '+91 90569 05222',
+  '9875932144': '+91 9875932144'
 };
 const globalForbidden = [
   'as per the manual',
@@ -168,7 +178,7 @@ const categories: Record<string, Omit<QaCase, 'id'>[]> = {
     c('showroom_location', 'P0', ['Vishal Enclave store number'], ['Rajouri Garden showroom', 'Vishal Enclave', '+91 98759 29296'], ['Chandigarh showroom', 'NAC Manimajra', 'Lajpat', 'Pitampura'], 'public_template_brain'),
     c('showroom_location', 'P1', ['Panchkula showroom details'], ['NAC Manimajra', 'SCO 821', '+91 90565 55022'], ['Lajpat']),
     c('showroom_location', 'P1', ['Delhi showrooms batao'], ['Lajpat', 'Rajouri', 'Pitampura'], ['Chandigarh showroom\nAddress'], 'public_template_brain'),
-    c('showroom_location', 'P1', ['nearest showroom from Jaipur'], ['Jaipur Vaishali Nagar showroom', 'S-25, Nemi Nagar Extension', '94140-65601'], ['showroom nahi', 'does not have a showroom'], 'public_template_brain', {}, undefined, 'english'),
+    c('showroom_location', 'P1', ['nearest showroom from Jaipur'], ['Jaipur showroom', 'C Scheme', 'Jaipuria Mansion', '9875932144'], ['showroom nahi', 'does not have a showroom', 'Vaishali Nagar'], 'public_template_brain', {}, undefined, 'english'),
     c('showroom_location', 'P1', ['140603 nearest showroom'], ['Chandigarh', 'NAC Manimajra'], ['New Delhi Pitampura'], 'public_template_brain')
   ],
   pricing_gold: [

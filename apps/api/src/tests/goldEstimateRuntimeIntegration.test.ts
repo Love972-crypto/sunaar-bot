@@ -3,7 +3,10 @@ import { evaluateGoldEstimateContract } from '../services/customerAnswerContract
 
 const queryMock = vi.hoisted(() => vi.fn());
 
-vi.mock('../db.js', () => ({ query: queryMock }));
+vi.mock('../db.js', () => ({
+  query: queryMock,
+  withTransaction: vi.fn(async (work) => work({ query: queryMock }))
+}));
 
 const sourceUrl = 'https://sunaarbystj.com/';
 const cacheKey = 'live_gold_rate_cache';

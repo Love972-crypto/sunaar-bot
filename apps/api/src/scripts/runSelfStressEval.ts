@@ -58,7 +58,7 @@ export function buildCases(round = 'round1') {
     ['Lajpat Nagar', 'New Delhi Lajpat Nagar showroom'],
     ['Rajouri Garden', 'New Delhi Rajouri Garden showroom'],
     ['Pitampura', 'New Delhi Pitampura showroom'],
-    ['Jaipur', 'Jaipur Vaishali Nagar showroom']
+    ['Jaipur', 'Jaipur showroom']
   ] as const;
   const outCities = [
     'Faridabad',
@@ -472,7 +472,7 @@ export function grade(test: StressCase, answerRaw: string, confidence: number) {
       break;
     case 'contact_support':
       if (
-        !['7028970289', '8968827022', '8699777022', '9056555022', '9056904615', '9875929296', '9056905222'].some(
+        !['7028970289', '8968827022', '8699777022', '9056555022', '9056904615', '9875929296', '9056905222', '9875932144'].some(
           (phone) => answerRaw.replace(/\D/g, '').includes(phone)
         )
       ) {

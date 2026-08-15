@@ -11,6 +11,8 @@ import { AppError } from '../utils/errors.js';
 import { createPublicSessionToken, verifyPublicSessionToken } from '../security/publicSession.js';
 import { getSunaarLiveGoldRate } from '../services/liveGoldRateService.js';
 import { SHOWROOM_TIMINGS, showroomData } from '../services/publicTemplateBrain.js';
+import { getPublishedSiteSnapshot } from '../services/siteContentService.js';
+import { getSiteMediaFile } from '../services/siteMediaService.js';
 
 const router = Router();
 
@@ -157,9 +159,31 @@ router.post(
 );
 
 router.get(
+  '/site-media/:id/:variant',
+  asyncHandler(async (req, res) => {
+    const media = await getSiteMediaFile(req.params.id, req.params.variant, true);
+    res.setHeader('Content-Type', media.mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.sendFile(media.absolutePath);
+  })
+);
+
+router.get(
+  '/site-content',
+  asyncHandler(async (_req, res) => {
+    const snapshot = await getPublishedSiteSnapshot().catch(() => null);
+    res.setHeader('Cache-Control', 'no-cache, max-age=0, must-revalidate');
+    res.json({ snapshot });
+  })
+);
+
+router.get(
   '/site-context',
   asyncHandler(async (_req, res) => {
-    const liveRate = await getSunaarLiveGoldRate().catch(() => null);
+    const [liveRate, publishedSite] = await Promise.all([
+      getSunaarLiveGoldRate().catch(() => null),
+      getPublishedSiteSnapshot().catch(() => null)
+    ]);
     const rateIsPubliclyUsable = Boolean(
       liveRate &&
         !liveRate.stale &&
@@ -168,27 +192,48 @@ router.get(
         Number.isFinite(liveRate.rate22ktPerGram)
     );
 
-    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.setHeader('Cache-Control', 'no-store');
+    const publishedStores = publishedSite?.stores
+      .filter((store) => store.isVisible !== false)
+      .sort((left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0))
+      .map((store) => ({
+        id: store.key,
+        name: store.name,
+        city: store.city,
+        address: store.address,
+        phone: store.phone,
+        timing: store.timing
+      }));
+    const publishedBrand = publishedSite?.businessFacts['brand.name']?.text;
+    const publishedWhatsapp = publishedSite?.businessFacts['contact.whatsapp']?.url;
     res.json({
-      brandName: 'Sunaar The Jeweller',
-      whatsappUrl: config.WHATSAPP_HANDOFF_URL,
+      brandName: typeof publishedBrand === 'string' && publishedBrand.trim() ? publishedBrand : 'Sunaar The Jeweller',
+      whatsappUrl: typeof publishedWhatsapp === 'string' && publishedWhatsapp.trim()
+        ? publishedWhatsapp
+        : config.WHATSAPP_HANDOFF_URL,
       goldRate:
         rateIsPubliclyUsable && liveRate?.rate22ktPerGram
           ? {
               rate22ktPerGram: liveRate.rate22ktPerGram,
               rate22ktPer10g: Math.round(liveRate.rate22ktPerGram * 10),
+              ratesPer10g: liveRate.ratesPer10g ?? {
+                '22kt': Math.round(liveRate.rate22ktPerGram * 10)
+              },
               displayText: liveRate.text,
-              fetchedAt: liveRate.fetchedAt
+              fetchedAt: liveRate.fetchedAt,
+              sourceType: liveRate.sourceType ?? 'official_website'
             }
           : null,
-      showrooms: Object.entries(showroomData).map(([id, showroom]) => ({
-        id,
-        name: showroom.name,
-        city: showroom.cityLabel,
-        address: showroom.address,
-        phone: showroom.phone,
-        timing: SHOWROOM_TIMINGS[id as keyof typeof SHOWROOM_TIMINGS]
-      }))
+      showrooms: publishedStores?.length
+        ? publishedStores
+        : Object.entries(showroomData).map(([id, showroom]) => ({
+            id,
+            name: showroom.name,
+            city: showroom.cityLabel,
+            address: showroom.address,
+            phone: showroom.phone,
+            timing: SHOWROOM_TIMINGS[id as keyof typeof SHOWROOM_TIMINGS]
+          }))
     });
   })
 );

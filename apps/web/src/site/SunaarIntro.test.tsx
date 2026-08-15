@@ -5,24 +5,26 @@ import { describe, expect, it } from 'vitest';
 import { SunaarIntro } from './SunaarIntro';
 
 describe('Sunaar cold-start intro', () => {
-  it('renders only the brand and accessible status', () => {
+  it('renders the shared brand animation with an accessible official-logo fallback', () => {
     const markup = renderToStaticMarkup(<SunaarIntro overlay />);
 
-    expect(markup).toContain('SUNAAR');
-    expect(markup).toContain('THE JEWELLER');
+    expect(markup).toContain('Sunaar The Jeweller, A STJ Venture');
     expect(markup).toContain('role="status"');
-    expect(markup).not.toContain('<img');
-    expect(markup).not.toContain('<video');
+    expect(markup).toContain('src="/site/images/sunaar-brand-lockup.png"');
+    expect(markup).toContain('<video');
+    expect(markup).toContain('src="/site/video/brand/sunaar-opening.mp4"');
+    expect(markup).toContain('muted=""');
     expect(markup).not.toContain('Loading');
+    expect(markup).not.toContain('sunaar-intro-rule');
   });
 
-  it('keeps the pre-React cold-start screen branded instead of showing loading copy', () => {
+  it('preloads the intro film and keeps the pre-React screen free of duplicate branding', () => {
     const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
 
-    expect(html).toContain('SUNAAR');
-    expect(html).toContain('THE JEWELLER');
-    expect(html).not.toContain('<img');
+    expect(html).toContain('href="/site/video/brand/sunaar-opening.mp4"');
+    expect(html).not.toContain('class="sunaar-boot-lockup"');
     expect(html).not.toContain('intro-jewellery-poster');
     expect(html).not.toContain('Loading Sunaar Bot');
+    expect(html).not.toContain('sunaar-boot-rule');
   });
 });

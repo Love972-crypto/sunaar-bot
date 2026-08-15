@@ -32,7 +32,7 @@ describe('premium public website data', () => {
       ...blogStories.map((story) => story.image)
     ];
 
-    expect(images.length).toBe(35);
+    expect(images.length).toBe(73);
     images.forEach((image) => {
       expect(image.src).toMatch(/^\/site\/images\/.+\.webp$/);
       expect(image.width).toBeGreaterThan(0);
@@ -56,11 +56,17 @@ describe('premium public website data', () => {
 
   it('keeps collection browsing enquiry-first without ecommerce claims', () => {
     const collectionCopy = JSON.stringify(collections);
+    const galleryPieces = collections.flatMap((collection) => collection.pieces);
 
     expect(collectionCopy).not.toMatch(/\b(add to cart|checkout|buy now|online order)\b/i);
+    expect(galleryPieces).toHaveLength(62);
+    expect(new Set(galleryPieces.map((piece) => piece.src)).size).toBe(62);
     collections.forEach((collection) => {
-      expect(collection.pieces).toHaveLength(3);
-      collection.pieces.forEach((piece) => expect(piece.enquiry.trim().length).toBeGreaterThan(10));
+      expect(collection.pieces.length).toBeGreaterThanOrEqual(6);
+      collection.pieces.forEach((piece) => {
+        expect(piece.src).toMatch(new RegExp(`^/site/images/collections/${collection.slug}/\\d{2}\\.webp$`));
+        expect(piece.enquiry.trim().length).toBeGreaterThan(10);
+      });
     });
     expect(featuredPieces).toHaveLength(6);
   });
