@@ -55,7 +55,7 @@ function managedImage(
 ) {
   const candidate = record(value);
   if (!content || (!candidate.assetId && !candidate.src)) return fallback;
-  return resolvePublishedImage({
+  const resolved = resolvePublishedImage({
     assetId: typeof candidate.assetId === 'string' ? candidate.assetId : null,
     src: typeof candidate.src === 'string' ? candidate.src : null,
     alt: managedText(candidate.alt, fallback.alt),
@@ -66,6 +66,7 @@ function managedImage(
     focalMobileX: typeof candidate.focalMobileX === 'number' ? candidate.focalMobileX : undefined,
     focalMobileY: typeof candidate.focalMobileY === 'number' ? candidate.focalMobileY : undefined
   } satisfies PublishedMediaReference, content);
+  return resolved.src ? resolved : fallback;
 }
 
 function managedVideo(value: unknown, content: PublishedSiteSnapshot | null, fallbackSrc: string) {

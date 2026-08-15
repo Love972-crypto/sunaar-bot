@@ -160,7 +160,7 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
       window.removeEventListener('resize', measure);
       if (frameId !== null) window.cancelAnimationFrame(frameId);
     };
-  }, [calibrationBeat, mediaMounted, mobileMode, sectionRef, staticMode, videoRef]);
+  }, [calibrationBeat, mediaMounted, mobileMode, sectionRef, staticMode, videoFailed, videoRef]);
 
   useEffect(() => {
     if (staticMode || !mediaMounted || !isIosLikeDevice()) return;
@@ -173,7 +173,7 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
     };
     document.addEventListener('pointerdown', unlock, true);
     return () => document.removeEventListener('pointerdown', unlock, true);
-  }, [mediaMounted, staticMode, videoRef]);
+  }, [mediaMounted, mobileMode, staticMode, videoRef]);
 
   return {
     activeBeat,

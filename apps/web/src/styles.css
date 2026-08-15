@@ -6,6 +6,7 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  scrollbar-gutter: stable;
   --ink: #1c1915;
   --muted: #6f655a;
   --line: #ded6ca;

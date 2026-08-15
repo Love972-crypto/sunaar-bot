@@ -14,12 +14,14 @@
 .cinematic-stores {
   --stores-header-height: 113px;
   position: relative;
+  height: 720vh;
   height: 720svh;
 }
 
 .cinematic-stores-viewport {
   position: sticky;
   top: var(--stores-header-height);
+  height: calc(100vh - var(--stores-header-height));
   height: calc(100svh - var(--stores-header-height));
   min-height: 560px;
   overflow: hidden;

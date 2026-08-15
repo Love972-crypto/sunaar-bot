@@ -32,7 +32,8 @@ export function GoldAssemblyFeature() {
 
     if ('IntersectionObserver' in window) {
       visibilityObserver = new IntersectionObserver(
-        ([entry]) => {
+        (entries) => {
+          const entry = entries[entries.length - 1];
           document.body.classList.toggle(
             'flow-jewellery-visible',
             Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.08)

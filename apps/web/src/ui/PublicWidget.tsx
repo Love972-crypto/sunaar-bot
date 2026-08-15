@@ -14,7 +14,7 @@ import {
 import { api } from '../api';
 import { useChatDock } from '../site/ChatDockContext';
 
-type Message = { role: 'user' | 'assistant'; content: string; responseLanguage?: string };
+type Message = { role: 'user' | 'assistant'; content: string; responseLanguage?: string; pending?: boolean };
 type BotSettings = {
   brandName?: string;
   quickQuestions?: string[];
@@ -162,7 +162,7 @@ export function PublicWidget() {
     setMessages((items) => [
       ...items,
       { role: 'user', content: userMessage },
-      { role: 'assistant', content: 'Typing...' }
+      { role: 'assistant', content: '', pending: true }
     ]);
     try {
       const response = await api<any>('/api/public/chat', {
@@ -173,12 +173,12 @@ export function PublicWidget() {
       setSessionToken(typeof response.sessionToken === 'string' ? response.sessionToken : undefined);
       if (response.suggested_questions?.length) setQuickQuestions(response.suggested_questions);
       setMessages((items) => [
-        ...items.slice(0, -1),
+        ...items.filter((item) => !item.pending),
         { role: 'assistant', content: response.answer, responseLanguage: response.response_language }
       ]);
     } catch {
       setMessages((items) => [
-        ...items.slice(0, -1),
+        ...items.filter((item) => !item.pending),
         {
           role: 'assistant',
           content: publicConnectionError
@@ -196,7 +196,7 @@ export function PublicWidget() {
 
   async function submitLead(event: FormEvent) {
     event.preventDefault();
-    if (!canSubmitCallbackLead(lead) || leadSubmitting) return;
+    if (!canSubmitCallbackLead(lead) || leadSubmitting || sending) return;
     setLeadSubmitting(true);
     setLeadError('');
     try {
@@ -228,7 +228,7 @@ export function PublicWidget() {
   }
 
   function startNewConversation() {
-    if (sending) return;
+    if (sending || leadSubmitting) return;
     setSessionId(undefined);
     setSessionToken(undefined);
     setMessage('');
@@ -347,13 +347,13 @@ export function PublicWidget() {
                       </span>
                     )}
                     <div
-                      className={`bubble ${item.role} ${item.content === 'Typing...' ? 'is-typing' : ''} ${
+                      className={`bubble ${item.role} ${item.pending && item.role === 'assistant' ? 'is-typing' : ''} ${
                         direction === 'rtl' ? 'is-rtl' : ''
                       }`}
                       dir={direction}
                       lang={item.responseLanguage}
                     >
-                      {item.content === 'Typing...' ? (
+                      {item.pending && item.role === 'assistant' ? (
                         <span className="typing-indicator" aria-label="Sunaar is typing">
                           <i />
                           <i />

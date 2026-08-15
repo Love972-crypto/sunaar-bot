@@ -2953,6 +2953,7 @@ body.site-mobile-menu-open {
 @media (min-width: 1101px) and (min-height: 760px) {
   .service-action-feature,
   .scheme-action-feature {
+    min-height: 340vh;
     min-height: 340svh;
     align-items: start;
   }
@@ -2963,6 +2964,7 @@ body.site-mobile-menu-open {
   .scheme-action-media {
     position: sticky;
     top: 110px;
+    height: calc(100vh - 110px);
     height: calc(100svh - 110px);
     min-height: 0;
   }
@@ -7284,6 +7286,7 @@ body.sunaar-intro-active {
   .service-action-feature,
   .scheme-action-feature {
     position: relative;
+    min-height: 300vh;
     min-height: 300svh;
     padding-bottom: 0;
     display: flex;
@@ -7305,6 +7308,7 @@ body.sunaar-intro-active {
     top: 104px;
     z-index: 1;
     order: 1;
+    height: calc(100vh - 104px);
     height: calc(100svh - 104px);
     min-height: 0;
     overflow: hidden;

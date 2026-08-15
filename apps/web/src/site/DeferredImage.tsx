@@ -19,7 +19,11 @@ export function DeferredImage({ src, rootMargin = '700px 0px', ...props }: Defer
     const requestImage = () => setRequested(true);
     const bounds = image.getBoundingClientRect();
     const margin = Number.parseFloat(rootMargin) || 0;
-    if (bounds.top < window.innerHeight + margin && bounds.bottom > -margin) {
+    if (
+      !(bounds.width === 0 && bounds.height === 0) &&
+      bounds.top < window.innerHeight + margin &&
+      bounds.bottom > -margin
+    ) {
       requestImage();
       return;
     }

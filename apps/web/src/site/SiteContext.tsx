@@ -128,6 +128,7 @@ const SITE_CONTENT_CACHE_KEY = 'sunaar-public-site-content-v1';
 const SITE_CONTEXT_UPDATE_CHANNEL = 'sunaar-site-content-updates-v1';
 const SITE_CONTEXT_UPDATE_STORAGE_KEY = 'sunaar-site-content-update-signal-v1';
 const SITE_CONTEXT_CACHE_TTL_MS = 5 * 60 * 1000;
+const BOT_SETTINGS_CACHE_KEY = 'sunaar-public-bot-settings-v1';
 
 type CachedSiteContext = {
   value: PublicSiteContext;
@@ -139,11 +140,57 @@ type CachedSiteContent = {
   storedAt: number;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isPublicSiteContext(value: unknown): value is PublicSiteContext {
+  if (!isRecord(value) || !Array.isArray(value.showrooms)) return false;
+  const validGoldRate = value.goldRate === null || (
+    isRecord(value.goldRate) &&
+    typeof value.goldRate.rate22ktPerGram === 'number' &&
+    typeof value.goldRate.rate22ktPer10g === 'number'
+  );
+  return (
+    typeof value.brandName === 'string' &&
+    typeof value.whatsappUrl === 'string' &&
+    validGoldRate &&
+    value.showrooms.every((showroom) => (
+      isRecord(showroom) &&
+      typeof showroom.id === 'string' &&
+      typeof showroom.name === 'string' &&
+      typeof showroom.city === 'string' &&
+      typeof showroom.address === 'string' &&
+      typeof showroom.phone === 'string' &&
+      typeof showroom.timing === 'string'
+    ))
+  );
+}
+
+function isPublishedSiteSnapshot(value: unknown): value is PublishedSiteSnapshot {
+  return (
+    isRecord(value) &&
+    value.schemaVersion === 1 &&
+    typeof value.version === 'number' &&
+    typeof value.publishedAt === 'string' &&
+    isRecord(value.pages) &&
+    Array.isArray(value.collections) &&
+    isRecord(value.businessFacts) &&
+    Array.isArray(value.stores) &&
+    isRecord(value.media)
+  );
+}
+
 function readCachedSiteContext(): PublicSiteContext | null {
   if (typeof window === 'undefined') return null;
   try {
     const cached = JSON.parse(window.sessionStorage.getItem(SITE_CONTEXT_CACHE_KEY) ?? 'null') as CachedSiteContext | null;
-    if (!cached?.value || Date.now() - cached.storedAt > SITE_CONTEXT_CACHE_TTL_MS) return null;
+    if (
+      !cached ||
+      typeof cached.storedAt !== 'number' ||
+      !isPublicSiteContext(cached.value) ||
+      Date.now() - cached.storedAt > SITE_CONTEXT_CACHE_TTL_MS
+    ) return null;
     return cached.value;
   } catch {
     return null;
@@ -165,7 +212,12 @@ function readCachedSiteContent(): PublishedSiteSnapshot | null {
   if (typeof window === 'undefined') return null;
   try {
     const cached = JSON.parse(window.sessionStorage.getItem(SITE_CONTENT_CACHE_KEY) ?? 'null') as CachedSiteContent | null;
-    if (!cached?.value || Date.now() - cached.storedAt > SITE_CONTEXT_CACHE_TTL_MS) return null;
+    if (
+      !cached ||
+      typeof cached.storedAt !== 'number' ||
+      !isPublishedSiteSnapshot(cached.value) ||
+      Date.now() - cached.storedAt > SITE_CONTEXT_CACHE_TTL_MS
+    ) return null;
     return cached.value;
   } catch {
     return null;
@@ -188,6 +240,7 @@ function clearSiteContextCache() {
   try {
     window.sessionStorage.removeItem(SITE_CONTEXT_CACHE_KEY);
     window.sessionStorage.removeItem(SITE_CONTENT_CACHE_KEY);
+    window.sessionStorage.removeItem(BOT_SETTINGS_CACHE_KEY);
   } catch {
     // A fresh API request still happens when storage is unavailable.
   }
@@ -231,17 +284,26 @@ export function SiteContextProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    let refreshing = false;
+    let requestSequence = 0;
+    let activeRequestId: number | null = null;
+    let pendingInvalidation = false;
+    let activeController: AbortController | null = null;
+    let activeTimeout: number | null = null;
     const refresh = () => {
-      if (refreshing) return;
-      refreshing = true;
+      if (activeRequestId !== null) return;
+      const requestId = ++requestSequence;
+      const controller = new AbortController();
+      activeRequestId = requestId;
+      activeController = controller;
+      activeTimeout = window.setTimeout(() => controller.abort(), 15_000);
       Promise.allSettled([
-        api<PublicSiteContext>('/api/public/site-context'),
+        api<PublicSiteContext>('/api/public/site-context', { signal: controller.signal }),
         api<{ snapshot: PublishedSiteSnapshot | null }>(
-          previewMode ? '/api/internal/website-admin/preview' : '/api/public/site-content'
+          previewMode ? '/api/internal/website-admin/preview' : '/api/public/site-content',
+          { signal: controller.signal }
         )
       ]).then(([contextResult, contentResult]) => {
-        if (!active) return;
+        if (!active || requestId !== requestSequence) return;
         const nextContent = contentResult.status === 'fulfilled' ? contentResult.value.snapshot : null;
         if (contentResult.status === 'fulfilled' && contentResult.value.snapshot) {
           if (!previewMode) cacheSiteContent(contentResult.value.snapshot);
@@ -264,15 +326,30 @@ export function SiteContextProvider({ children }: { children: ReactNode }) {
           setUnavailable(true);
         }
       }).finally(() => {
-          refreshing = false;
-          if (active) setLoading(false);
-        });
+        if (activeTimeout !== null) {
+          window.clearTimeout(activeTimeout);
+          activeTimeout = null;
+        }
+        if (activeController === controller) activeController = null;
+        if (activeRequestId === requestId) activeRequestId = null;
+        if (!active) return;
+        setLoading(false);
+        if (pendingInvalidation) {
+          pendingInvalidation = false;
+          refresh();
+        }
+      });
     };
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') refresh();
     };
     const refreshAfterPublish = () => {
       clearSiteContextCache();
+      if (activeRequestId !== null) {
+        pendingInvalidation = true;
+        requestSequence += 1;
+        return;
+      }
       refresh();
     };
     const refreshFromStorage = (event: StorageEvent) => {
@@ -288,11 +365,17 @@ export function SiteContextProvider({ children }: { children: ReactNode }) {
       updateChannel = null;
     }
     refresh();
-    const timer = window.setInterval(refresh, 60_000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refresh();
+    }, 60_000);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     window.addEventListener('storage', refreshFromStorage);
     return () => {
       active = false;
+      requestSequence += 1;
+      pendingInvalidation = false;
+      activeController?.abort();
+      if (activeTimeout !== null) window.clearTimeout(activeTimeout);
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
       window.removeEventListener('storage', refreshFromStorage);

@@ -99,7 +99,8 @@ export function FlowJewelleryFeature() {
 
     if ('IntersectionObserver' in window) {
       visibilityObserver = new IntersectionObserver(
-        ([entry]) => {
+        (entries) => {
+          const entry = entries[entries.length - 1];
           document.body.classList.toggle(
             'heritage-editorial-visible',
             Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.08)
