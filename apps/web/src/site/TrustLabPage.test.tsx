@@ -1,10 +1,38 @@
-import { describe, expect, it } from 'vitest';
-import {
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import TrustLabPage, {
   calculateTrustLabEstimate,
   getTrustLabJewelleryVisual,
   TRUST_LAB_JEWELLERY_VISUALS,
   TRUST_LAB_WEIGHT_RANGE
 } from './TrustLabPage';
+
+vi.mock('./SiteContext', () => ({
+  useSiteContext: () => ({
+    data: null,
+    content: null,
+    loading: false,
+    unavailable: true,
+    contentUnavailable: false,
+    previewMode: false
+  })
+}));
+
+vi.mock('./ChatDockContext', () => ({
+  useChatDock: () => ({ openChat: vi.fn() })
+}));
+
+beforeEach(() => {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: vi.fn(() => ({ matches: true }))
+  });
+  Object.defineProperty(window, 'requestAnimationFrame', { configurable: true, value: vi.fn(() => 1) });
+  Object.defineProperty(window, 'cancelAnimationFrame', { configurable: true, value: vi.fn() });
+});
+
+afterEach(cleanup);
 
 describe('Sunaar Trust Lab estimate', () => {
   it('calculates a regular 10g 22kt estimate with 0% making and 3% GST', () => {
@@ -69,5 +97,16 @@ describe('Sunaar Trust Lab estimate', () => {
       expect(visual.alt).toContain('gold');
       expect(visual.alt).not.toMatch(/diamond/i);
     }
+  });
+
+  it('allows the weight field to be cleared and typed as 0.5 grams', async () => {
+    const user = userEvent.setup();
+    render(<TrustLabPage />);
+    const weightInput = screen.getByLabelText('Gold weight in grams') as HTMLInputElement;
+
+    await user.clear(weightInput);
+    expect(weightInput.value).toBe('');
+    await user.type(weightInput, '0.5');
+    expect(weightInput.value).toBe('0.5');
   });
 });

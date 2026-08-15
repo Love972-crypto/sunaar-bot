@@ -53,7 +53,7 @@ describe('api helper auth handling', () => {
     await expect(api('/api/internal/leads')).rejects.toThrow('Session expired');
 
     expect(dispatchEvent).toHaveBeenCalledTimes(1);
-    expect(dispatchEvent.mock.calls[0][0]).toEqual(expect.objectContaining({ type: 'sunaar-auth-expired' }));
+    expect(dispatchEvent.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ type: 'sunaar-auth-expired' }));
   });
 
   it('treats a rejected session probe as an anonymous initial state', async () => {

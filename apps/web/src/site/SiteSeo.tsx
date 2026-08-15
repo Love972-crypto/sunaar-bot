@@ -127,7 +127,9 @@ function openingHoursFor(timing: string) {
     const hour = Number(hourText) % 12 + (period.toUpperCase() === 'PM' ? 12 : 0);
     return `${String(hour).padStart(2, '0')}:${minute}`;
   };
-  return `Mo-Su ${to24Hour(match[1], match[2], match[3])}-${to24Hour(match[4], match[5], match[6])}`;
+  const [, startHour, startMinute, startPeriod, endHour, endMinute, endPeriod] = match;
+  if (!startHour || !startMinute || !startPeriod || !endHour || !endMinute || !endPeriod) return undefined;
+  return `Mo-Su ${to24Hour(startHour, startMinute, startPeriod)}-${to24Hour(endHour, endMinute, endPeriod)}`;
 }
 
 function postalCodeFor(address: string) {
@@ -150,8 +152,9 @@ function addressLocalityFor(address: string, city: string) {
 export function resolveSiteMetadata(pathname: string): SiteMetadata {
   const path = normalizePath(pathname);
   const collectionMatch = path.match(/^\/collections\/([^/]+)$/);
-  if (collectionMatch) {
-    const collection = collectionBySlug(collectionMatch[1]);
+  const collectionSlug = collectionMatch?.[1];
+  if (collectionSlug) {
+    const collection = collectionBySlug(collectionSlug);
     if (collection) {
       return {
         title: `${collection.title} Jewellery | Sunaar The Jeweller`,
@@ -209,7 +212,8 @@ export function SiteSeo() {
       '/loyalty': 'loyalty', '/stores': 'stores', '/contact': 'contact', '/blog': 'blog',
       '/privacy': 'privacy', '/terms': 'terms'
     };
-    const publishedPage = content?.pages[pageSlugByPath[path]];
+    const pageSlug = pageSlugByPath[path];
+    const publishedPage = pageSlug ? content?.pages[pageSlug] : undefined;
     const fallbackMetadata = resolveSiteMetadata(path);
     const shareImage = publishedPage?.seo.shareImage && content
       ? resolvePublishedImage(publishedPage.seo.shareImage, content).src

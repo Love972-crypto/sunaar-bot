@@ -478,7 +478,7 @@ function PagesView({ data, refresh, setMessage }: { data: WebsiteAdminData; refr
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!draft) return;
+    if (!draft || !selected) return;
     const pageDraft = draft;
     setSaving(true);
     try {
@@ -617,7 +617,11 @@ function CollectionsView({ data, refresh, setMessage }: { data: WebsiteAdminData
     const nextIndex = index + direction;
     if (nextIndex < 0 || nextIndex >= draft!.gallery.length) return;
     const gallery = [...draft!.gallery];
-    [gallery[index], gallery[nextIndex]] = [gallery[nextIndex], gallery[index]];
+    const currentPiece = gallery[index];
+    const nextPiece = gallery[nextIndex];
+    if (!currentPiece || !nextPiece) return;
+    gallery[index] = nextPiece;
+    gallery[nextIndex] = currentPiece;
     setDraft({ ...draft!, gallery });
   }
 
@@ -864,6 +868,7 @@ function FactsView({ data, refresh, setMessage }: { data: WebsiteAdminData; refr
 
   async function save(event: FormEvent) {
     event.preventDefault();
+    if (!selected) return;
     setSaving(true);
     try {
       await api(`/api/internal/website-admin/business-facts/${encodeURIComponent(selected.key)}`, {

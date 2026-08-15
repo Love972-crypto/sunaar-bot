@@ -203,8 +203,8 @@ export function CollectionDetailPage() {
   }
 
   const index = activeCollections.findIndex((item) => item.slug === collection.slug);
-  const next = activeCollections[(index + 1) % activeCollections.length];
-  const enquiryImage = collection.pieces.length > 0 ? collection.pieces[0] : collection.hero;
+  const next = activeCollections[(index + 1) % activeCollections.length] ?? collection;
+  const enquiryImage = collection.pieces[0] ?? collection.hero;
 
   return (
     <>

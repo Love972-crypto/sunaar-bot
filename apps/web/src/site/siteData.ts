@@ -53,7 +53,7 @@ export const collections: Collection[] = [
       alt: 'Turkish Treasure enamel gold necklace and earrings'
     },
     heroMode: 'portrait',
-    pieces: collectionGalleryPieces['turkish-treasure']
+    pieces: collectionGalleryPieces['turkish-treasure'] ?? []
   },
   {
     slug: 'swarna-mohini',
@@ -69,7 +69,7 @@ export const collections: Collection[] = [
       alt: 'Swarna Mohini gold necklace editorial by Sunaar'
     },
     heroMode: 'portrait',
-    pieces: collectionGalleryPieces['swarna-mohini']
+    pieces: collectionGalleryPieces['swarna-mohini'] ?? []
   },
   {
     slug: 'luxe-gents',
@@ -84,7 +84,7 @@ export const collections: Collection[] = [
       height: 784,
       alt: 'Luxe Gents gold jewellery collection by Sunaar'
     },
-    pieces: collectionGalleryPieces['luxe-gents']
+    pieces: collectionGalleryPieces['luxe-gents'] ?? []
   },
   {
     slug: 'mangalam',
@@ -99,7 +99,7 @@ export const collections: Collection[] = [
       height: 801,
       alt: 'Mangalam wedding jewellery collection by Sunaar'
     },
-    pieces: collectionGalleryPieces.mangalam
+    pieces: collectionGalleryPieces.mangalam ?? []
   },
   {
     slug: 'bridal-edit',
@@ -114,7 +114,7 @@ export const collections: Collection[] = [
       height: 832,
       alt: 'Sunaar bridal jewellery editorial'
     },
-    pieces: collectionGalleryPieces['bridal-edit']
+    pieces: collectionGalleryPieces['bridal-edit'] ?? []
   },
   {
     slug: 'diamond-love',
@@ -130,7 +130,7 @@ export const collections: Collection[] = [
       alt: 'Diamond Love jewellery editorial by Sunaar'
     },
     heroMode: 'portrait',
-    pieces: collectionGalleryPieces['diamond-love']
+    pieces: collectionGalleryPieces['diamond-love'] ?? []
   },
   {
     slug: 'kundan-glory',
@@ -146,7 +146,7 @@ export const collections: Collection[] = [
       alt: 'Kundan Glory heritage necklace and earrings'
     },
     heroMode: 'portrait',
-    pieces: collectionGalleryPieces['kundan-glory']
+    pieces: collectionGalleryPieces['kundan-glory'] ?? []
   },
   {
     slug: 'daily-bling',
@@ -161,17 +161,17 @@ export const collections: Collection[] = [
       height: 800,
       alt: 'Daily Bling fine jewellery editorial by Sunaar'
     },
-    pieces: collectionGalleryPieces['daily-bling']
+    pieces: collectionGalleryPieces['daily-bling'] ?? []
   }
 ];
 
 export const featuredPieces = [
-  collections[0].pieces[0],
-  collections[1].pieces[1],
-  collections[2].pieces[0],
-  collections[5].pieces[2],
-  collections[6].pieces[0],
-  collections[7].pieces[1]
+  collections[0]?.pieces[0],
+  collections[1]?.pieces[1],
+  collections[2]?.pieces[0],
+  collections[5]?.pieces[2],
+  collections[6]?.pieces[0],
+  collections[7]?.pieces[1]
 ].filter((piece): piece is JewelleryPiece => piece !== undefined);
 
 export const publicPromises = [

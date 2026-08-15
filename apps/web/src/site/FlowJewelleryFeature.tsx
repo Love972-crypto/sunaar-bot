@@ -129,7 +129,7 @@ export function FlowJewelleryFeature() {
       section.style.setProperty('--heritage-guide-primary', (0.25 + localProgress * 0.75).toFixed(4));
       section.style.setProperty('--heritage-guide-secondary', (0.48 + localProgress * 0.35).toFixed(4));
       section.style.setProperty('--heritage-guide-tertiary', (0.68 + localProgress * 0.22).toFixed(4));
-      section.dataset.activeChapter = FLOW_JEWELLERY_CHAPTERS[nextChapter]?.id ?? FLOW_JEWELLERY_CHAPTERS[0].id;
+      section.dataset.activeChapter = FLOW_JEWELLERY_CHAPTERS[nextChapter]?.id ?? FLOW_JEWELLERY_CHAPTERS[0]?.id ?? '';
 
       if (nextChapter !== currentChapter) {
         currentChapter = nextChapter;
@@ -177,7 +177,7 @@ export function FlowJewelleryFeature() {
       ref={sectionRef}
       id="antique-motion-feature"
       className="heritage-editorial-story"
-      data-active-chapter={FLOW_JEWELLERY_CHAPTERS[0].id}
+      data-active-chapter={FLOW_JEWELLERY_CHAPTERS[0]?.id ?? ''}
       aria-labelledby="heritage-editorial-heading"
     >
       <div ref={stickyRef} className="heritage-editorial-sticky">

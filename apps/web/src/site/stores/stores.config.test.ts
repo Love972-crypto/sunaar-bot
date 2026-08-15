@@ -52,7 +52,10 @@ describe('cinematic stores configuration', () => {
   });
 
   it('builds safe Maps URLs and supports calibration query selection', () => {
-    expect(getStoreDirectionsUrl(STORES[0])).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
+    const firstStore = STORES[0];
+    expect(firstStore).toBeDefined();
+    if (!firstStore) return;
+    expect(getStoreDirectionsUrl(firstStore)).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
     expect(getCalibrationBeat('?calibrate=delhi')).toBe('delhi');
     expect(getCalibrationBeat('?calibrate')).toBe('tricity');
     expect(getCalibrationBeat('')).toBeNull();

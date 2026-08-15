@@ -312,12 +312,12 @@ export function AboutPage() {
         {valueItems.map((item, index) => (
           <article key={managedText(item.title, String(index))} data-reveal>
             <span>{String(index + 1).padStart(2, '0')}</span>
-            <h2>{managedText(item.title, ['Purity', 'Integrity', 'Partnership'][index])}</h2>
+            <h2>{managedText(item.title, ['Purity', 'Integrity', 'Partnership'][index] ?? '')}</h2>
             <p>{managedText(item.description, [
               'Hallmark and HUID guidance belongs at the centre of the conversation.',
               'Rates, offers and final bills are explained against the exact piece.',
               'Showroom guidance and jewellery care continue beyond selection.'
-            ][index])}</p>
+            ][index] ?? '')}</p>
           </article>
         ))}
       </section>
@@ -377,7 +377,7 @@ export function PromisesPage() {
       <section className="site-section promise-detail-list">
         {publicPromises.map((promise, index) => {
           const Icon = promise.icon;
-          const copy = managedPromises[index];
+          const copy = record(managedPromises[index]);
           return (
             <article key={managedText(copy.title, promise.title)} data-reveal>
               <span>{String(index + 1).padStart(2, '0')}</span>
@@ -393,15 +393,15 @@ export function PromisesPage() {
 
       <section className="fact-band">
         {managedFacts.map((item, index) => {
-          const Icon = factIcons[index];
+          const Icon = factIcons[index] ?? Gem;
           return <div key={index} data-reveal>
             <Icon />
-            <h2>{managedText(item.title, ['Offer language stays precise.', 'Diamond quotes stay item-specific.', 'Exchange begins with evaluation.'][index])}</h2>
+            <h2>{managedText(item.title, ['Offer language stays precise.', 'Diamond quotes stay item-specific.', 'Exchange begins with evaluation.'][index] ?? '')}</h2>
             <p>{managedText(item.description, [
               '0% making is stated for regular, non-custom gold jewellery under current offer terms.',
               'Carat, quality, setting, certification and current showroom terms shape the final diamond quote.',
               'Old gold is assessed at the showroom through consent-led purity testing and verified valuation.'
-            ][index])}</p>
+            ][index] ?? '')}</p>
           </div>;
         })}
       </section>
@@ -515,7 +515,7 @@ export function ServicesPage() {
                 'Let the team inspect its material, construction and condition.',
                 'Confirm the recommended work, expected timing and applicable charge.',
                 'Proceed only after the service scope is clear.'
-              ][index])}</p>
+              ][index] ?? '')}</p>
             </li>
           ))}
         </ol>
@@ -623,13 +623,13 @@ export function GoldSchemePage() {
         {managedSteps.map((item, index) => (
           <article key={index} data-reveal>
             <span>{String(index + 1).padStart(2, '0')}</span>
-            <h2>{managedText(item.title, ['Share your goal', 'Review current terms', 'Keep confirmation', 'Redeem with clarity'][index])}</h2>
+            <h2>{managedText(item.title, ['Share your goal', 'Review current terms', 'Keep confirmation', 'Redeem with clarity'][index] ?? '')}</h2>
             <p>{managedText(item.description, [
               'Tell the team the occasion, timeline and type of jewellery you are considering.',
               'Understand contribution, benefit, maturity and redemption before enrolling.',
               'Use the official receipt or scheme record for every contribution.',
               'Choose the jewellery against applicable current scheme and showroom terms.'
-            ][index])}</p>
+            ][index] ?? '')}</p>
           </article>
         ))}
       </section>
@@ -650,7 +650,7 @@ const loyaltyTiers = [
   ['Silver', '5 Lacs & above'],
   ['Gold', '15 Lacs & above'],
   ['Platinum', '25 Lacs & above']
-];
+] as const;
 
 export function LoyaltyPage() {
   const { openChat } = useChatDock();

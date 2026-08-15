@@ -23,14 +23,14 @@ describe('published Website Admin content adapters', () => {
     const mapped = mapPublishedCollections(snapshot, fallback);
 
     expect(mapped.map((collection) => collection.slug)).toEqual(['visible-first']);
-    expect(mapped[0].hero).toMatchObject({
+    expect(mapped[0]?.hero).toMatchObject({
       src: '/api/public/site-media/media-1/primary',
       width: 1200,
       height: 1500,
       focalX: 0.2,
       focalY: 0.7
     });
-    expect(mapped[0].pieces[0]).toMatchObject({ name: 'Published piece', enquiry: 'Ask for published piece' });
+    expect(mapped[0]?.pieces[0]).toMatchObject({ name: 'Published piece', enquiry: 'Ask for published piece' });
   });
 
   it('does not resurrect fallback collections when every published collection is intentionally hidden', () => {

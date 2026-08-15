@@ -46,7 +46,7 @@ export function normalizeTrustLabWeight(value: string, fallback: number) {
   return Number(snapped.toFixed(1));
 }
 
-export const TRUST_LAB_JEWELLERY_VISUALS: readonly TrustLabJewelleryVisual[] = [
+export const TRUST_LAB_JEWELLERY_VISUALS = [
   {
     id: 'gold-pin',
     title: 'Minimal gold pin',
@@ -103,7 +103,7 @@ export const TRUST_LAB_JEWELLERY_VISUALS: readonly TrustLabJewelleryVisual[] = [
     src: '/site/images/trust-lab/grand-antique-gold-set.webp',
     alt: 'Illustrative grand antique gold necklace and earrings set without stones on a pearl studio background'
   }
-] as const;
+] as const satisfies readonly TrustLabJewelleryVisual[];
 
 export function getTrustLabJewelleryVisual(grams: number): TrustLabJewelleryVisual {
   if (grams <= 1) return TRUST_LAB_JEWELLERY_VISUALS[0];

@@ -162,6 +162,7 @@ export function JewelleryGallery({
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
@@ -551,7 +552,9 @@ export function StoreFinder({ compact = false }: { compact?: boolean }) {
     event.preventDefault();
     const forward = event.key === 'ArrowDown' || event.key === 'ArrowRight';
     const nextIndex = (index + (forward ? 1 : -1) + visibleShowrooms.length) % visibleShowrooms.length;
-    setSelectedId(visibleShowrooms[nextIndex].id);
+    const nextShowroom = visibleShowrooms[nextIndex];
+    if (!nextShowroom) return;
+    setSelectedId(nextShowroom.id);
     const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
     buttons?.[nextIndex]?.focus();
   };

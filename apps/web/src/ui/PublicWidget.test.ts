@@ -8,15 +8,6 @@ import {
 } from './PublicWidget';
 
 describe('public widget', () => {
-  it('uses a customer-safe lead schema', () => {
-    const fields = ['name', 'phone', 'city', 'interest_category', 'budget_range', 'preferred_visit_date'];
-    expect(fields).toContain('phone');
-    expect(fields).not.toContain('source_channel');
-    expect(fields).not.toContain('lead_status');
-    expect(fields).not.toContain('external_thread_id');
-    expect(fields).not.toContain('internal_notes');
-  });
-
   it('renders Urdu messages in RTL while keeping Gujarati and Marathi LTR', () => {
     expect(messageDirection('ur', 'یہ Sunaar کی verified معلومات ہیں')).toBe('rtl');
     expect(messageDirection(undefined, 'سونا کی قیمت کیا ہے؟')).toBe('rtl');
