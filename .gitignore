@@ -35,3 +35,11 @@ outputs/**/workbook-verification.json
 
 # Generated QA/runtime artifacts
 output/
+
+# More generated/work artifacts
+qa_report.md
+BUGFIX-PLAN.md
+_assets/
+outputs/
+previews/
+videos/
