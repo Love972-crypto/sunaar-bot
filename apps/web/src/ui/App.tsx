@@ -179,6 +179,19 @@ export function App() {
     return () => window.clearTimeout(removeTimer);
   }, [introPhase]);
 
+  useLayoutEffect(() => {
+    if (introPhase !== 'visible') return;
+    const root = document.getElementById('root');
+    const setContentInert = () => root?.querySelector<HTMLElement>('.public-site')?.setAttribute('inert', '');
+    setContentInert();
+    const observer = new MutationObserver(setContentInert);
+    if (root) observer.observe(root, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      root?.querySelector<HTMLElement>('.public-site')?.removeAttribute('inert');
+    };
+  }, [introPhase]);
+
   return (
     <>
       {introPhase !== 'hidden' ? <SunaarIntro overlay leaving={introPhase === 'leaving'} /> : null}

@@ -223,6 +223,7 @@ export function stepStoreVideoTime(current: number, target: number, maxStep = 0.
 }
 
 export function getCalibrationBeat(search: string): StoreBeatId | null {
+  if (!import.meta.env.DEV) return null;
   const params = new URLSearchParams(search);
   if (!params.has('calibrate')) return null;
   const requested = params.get('calibrate');

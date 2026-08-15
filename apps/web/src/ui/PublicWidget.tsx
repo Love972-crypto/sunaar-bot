@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { useChatDock } from '../site/ChatDockContext';
+import { isValidPublicPhone } from '../site/leadValidation';
 
 type Message = { role: 'user' | 'assistant'; content: string; responseLanguage?: string; pending?: boolean };
 type BotSettings = {
@@ -114,6 +115,7 @@ export function PublicWidget() {
   const [sending, setSending] = useState(false);
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [leadError, setLeadError] = useState('');
+  const [leadWebsite, setLeadWebsite] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
@@ -197,6 +199,11 @@ export function PublicWidget() {
   async function submitLead(event: FormEvent) {
     event.preventDefault();
     if (!canSubmitCallbackLead(lead) || leadSubmitting || sending) return;
+    if (leadWebsite.trim()) return;
+    if (!isValidPublicPhone(lead.phone)) {
+      setLeadError('Please enter a valid 10 to 13 digit contact number.');
+      return;
+    }
     setLeadSubmitting(true);
     setLeadError('');
     try {
@@ -417,6 +424,16 @@ export function PublicWidget() {
               </button>
               {leadOpen && (
                 <form className="lead-form" onSubmit={submitLead}>
+                  <input
+                    className="sr-only"
+                    type="text"
+                    name="website"
+                    value={leadWebsite}
+                    onChange={(event) => setLeadWebsite(event.target.value)}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    autoComplete="off"
+                  />
                   <div className="lead-fields">
                     <label>
                       <span>Name</span>

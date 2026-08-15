@@ -18,12 +18,12 @@ const collectionFilters = [
 
 type CollectionFilter = (typeof collectionFilters)[number]['id'];
 
-const filterPatterns: Record<Exclude<CollectionFilter, 'all'>, RegExp> = {
+export const filterPatterns: Record<Exclude<CollectionFilter, 'all'>, RegExp> = {
   gold: /\bgold\b/i,
   diamond: /\bdiamond/i,
-  bridal: /\bbridal|wedding|kundan|mangalam\b/i,
-  daily: /\bdaily|everyday|light\b/i,
-  men: /\bgents|men'?s?\b/i
+  bridal: /\b(bridal|wedding|kundan|mangalam)\b/i,
+  daily: /\b(daily|everyday|light)\b/i,
+  men: /\b(gents|men'?s?)\b/i
 };
 
 function collectionSearchText(collection: Collection) {

@@ -18,6 +18,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { useChatDock } from './ChatDockContext';
 import { DeferredImage } from './DeferredImage';
+import { isValidPublicPhone } from './leadValidation';
 import { useSiteContext } from './SiteContext';
 import type { PublicShowroom } from './SiteContext';
 import type { JewelleryPiece, SiteImage } from './siteData';
@@ -328,6 +329,7 @@ export function EnquiryForm({
   const [lead, setLead] = useState<EnquiryLead>(() => emptyLead(defaultInterest));
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<{ tone: 'success' | 'error'; copy: string } | null>(null);
+  const [website, setWebsite] = useState('');
 
   useEffect(() => {
     setLead((current) => ({ ...current, interest_category: defaultInterest || current.interest_category }));
@@ -336,6 +338,11 @@ export function EnquiryForm({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!lead.name.trim() || !lead.phone.trim() || !lead.consent_flag || submitting) return;
+    if (website.trim()) return;
+    if (!isValidPublicPhone(lead.phone)) {
+      setStatus({ tone: 'error', copy: 'Please enter a valid 10 to 13 digit contact number.' });
+      return;
+    }
     setSubmitting(true);
     setStatus(null);
     try {
@@ -362,6 +369,16 @@ export function EnquiryForm({
 
   return (
     <form className="site-enquiry-form" onSubmit={submit} data-reveal>
+      <input
+        className="visually-hidden"
+        type="text"
+        name="website"
+        value={website}
+        onChange={(event) => setWebsite(event.target.value)}
+        tabIndex={-1}
+        aria-hidden="true"
+        autoComplete="off"
+      />
       <header>
         <p className="section-kicker">Personal assistance</p>
         <h2>{title}</h2>

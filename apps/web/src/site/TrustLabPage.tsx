@@ -37,6 +37,15 @@ const GST_PERCENT = 3;
 const CUSTOM_MAKING_PERCENT = 5;
 export const TRUST_LAB_WEIGHT_RANGE = { min: 0.1, max: 400, step: 0.1 } as const;
 
+export function normalizeTrustLabWeight(value: string, fallback: number) {
+  if (!value.trim()) return fallback;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  const bounded = Math.max(TRUST_LAB_WEIGHT_RANGE.min, Math.min(TRUST_LAB_WEIGHT_RANGE.max, parsed));
+  const snapped = Math.round(bounded / TRUST_LAB_WEIGHT_RANGE.step) * TRUST_LAB_WEIGHT_RANGE.step;
+  return Number(snapped.toFixed(1));
+}
+
 export const TRUST_LAB_JEWELLERY_VISUALS: readonly TrustLabJewelleryVisual[] = [
   {
     id: 'gold-pin',
@@ -181,6 +190,7 @@ export default function TrustLabPage() {
   const { data, loading, unavailable } = useSiteContext();
   const { openChat } = useChatDock();
   const [grams, setGrams] = useState(10);
+  const [gramsDraft, setGramsDraft] = useState('10');
   const [purityKt, setPurityKt] = useState(22);
   const [orderType, setOrderType] = useState<TrustLabOrderType>('regular');
   const [useDemoRate, setUseDemoRate] = useState(true);
@@ -234,6 +244,12 @@ export default function TrustLabPage() {
   );
   const whatsappHref = `${whatsappUrl}${whatsappUrl.includes('?') ? '&' : '?'}text=${whatsappText}`;
 
+  function commitWeightDraft() {
+    const nextGrams = normalizeTrustLabWeight(gramsDraft, grams);
+    setGrams(nextGrams);
+    setGramsDraft(String(nextGrams));
+  }
+
   async function copyEstimate() {
     if (!estimate) return;
     const summary = [
@@ -286,15 +302,11 @@ export default function TrustLabPage() {
                   aria-label="Gold weight in grams"
                   type="number"
                   min={TRUST_LAB_WEIGHT_RANGE.min}
-                  max={TRUST_LAB_WEIGHT_RANGE.max}
-                  step={TRUST_LAB_WEIGHT_RANGE.step}
-                  value={grams}
-                  onChange={(event) => setGrams(
-                    Math.max(
-                      TRUST_LAB_WEIGHT_RANGE.min,
-                      Math.min(TRUST_LAB_WEIGHT_RANGE.max, Number(event.target.value) || TRUST_LAB_WEIGHT_RANGE.min)
-                    )
-                  )}
+                   max={TRUST_LAB_WEIGHT_RANGE.max}
+                   step={TRUST_LAB_WEIGHT_RANGE.step}
+                   value={gramsDraft}
+                   onChange={(event) => setGramsDraft(event.target.value)}
+                   onBlur={commitWeightDraft}
                 />
                 <span>g</span>
               </div>
@@ -305,9 +317,13 @@ export default function TrustLabPage() {
               type="range"
               min={TRUST_LAB_WEIGHT_RANGE.min}
               max={TRUST_LAB_WEIGHT_RANGE.max}
-              step={TRUST_LAB_WEIGHT_RANGE.step}
-              value={grams}
-              onChange={(event) => setGrams(Number(event.target.value))}
+               step={TRUST_LAB_WEIGHT_RANGE.step}
+               value={grams}
+               onChange={(event) => {
+                 const nextGrams = Number(event.target.value);
+                 setGrams(nextGrams);
+                 setGramsDraft(String(nextGrams));
+               }}
               style={{
                 '--trust-lab-progress': `${((grams - TRUST_LAB_WEIGHT_RANGE.min) / (TRUST_LAB_WEIGHT_RANGE.max - TRUST_LAB_WEIGHT_RANGE.min)) * 100}%`
               } as CSSProperties}
