@@ -32,3 +32,6 @@ outputs/**/*.inspect.ndjson
 outputs/**/audit-shards/
 outputs/**/preview-*.png
 outputs/**/workbook-verification.json
+
+# Generated QA/runtime artifacts
+output/
