@@ -181,6 +181,7 @@ export function AdminApp() {
   const [reviewNote, setReviewNote] = useState('');
   const [learningStatus, setLearningStatus] = useState('');
   const [learningLoading, setLearningLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [goldRates, setGoldRates] = useState<InternalGoldRateStatus | null>(null);
   const [goldRateForm, setGoldRateForm] = useState<Record<GoldRatePurity, string>>(emptyGoldRateForm);
   const [goldRateMessage, setGoldRateMessage] = useState('');
@@ -210,6 +211,7 @@ export function AdminApp() {
     setReviewNote('');
     setLearningStatus('');
     setLearningLoading(false);
+    setBusy(false);
     setGoldRates(null);
     setGoldRateForm(emptyGoldRateForm);
     setGoldRateMessage('');
@@ -296,34 +298,63 @@ export function AdminApp() {
         { id: 'api', label: 'Calling Sunaar API brain', status: 'active', detail: 'Waiting for route, retrieval, and answer formatting.' }
       ]
     });
-    const response = await api<any>('/api/internal/chat', { method: 'POST', body: JSON.stringify({ message }) });
-    setAnswer(response);
-    setActivity(response.background_activity ?? null);
+    try {
+      const response = await api<any>('/api/internal/chat', { method: 'POST', body: JSON.stringify({ message }) });
+      setAnswer(response);
+      setActivity(response.background_activity ?? null);
+    } catch (error) {
+      setActivity(null);
+      showOperationError(error, 'Internal question could not be answered.');
+    }
   }
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    Object.entries(uploadMeta).forEach(([key, value]) => form.set(key, value));
-    await api('/api/internal/documents/upload', { method: 'POST', body: form });
-    await refreshDocuments();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const form = new FormData(event.currentTarget);
+      Object.entries(uploadMeta).forEach(([key, value]) => form.set(key, value));
+      await api('/api/internal/documents/upload', { method: 'POST', body: form });
+      await refreshDocuments();
+    } catch (error) {
+      showOperationError(error, 'Document upload failed.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function uploadBusinessData(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    form.set('dataset_type', businessType);
-    await api('/api/internal/business-data/upload', { method: 'POST', body: form });
-    await refreshOps();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const form = new FormData(event.currentTarget);
+      form.set('dataset_type', businessType);
+      await api('/api/internal/business-data/upload', { method: 'POST', body: form });
+      await refreshOps();
+    } catch (error) {
+      showOperationError(error, 'Business data import failed.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function refreshDocuments() {
-    setDocuments(await api<any[]>('/api/internal/documents'));
+    try {
+      setDocuments(await api<any[]>('/api/internal/documents'));
+    } catch (error) {
+      showOperationError(error, 'Documents could not be refreshed.');
+    }
   }
 
   async function refreshOps() {
-    setSummary(await api('/api/internal/analytics/summary'));
-    await refreshLeads();
+    try {
+      setSummary(await api('/api/internal/analytics/summary'));
+      await refreshLeads();
+    } catch (error) {
+      showOperationError(error, 'Operations summary could not be refreshed.');
+    }
   }
 
   async function refreshLeads() {
@@ -389,11 +420,27 @@ export function AdminApp() {
   }
 
   async function refreshChatHistory() {
-    setSessions(await api<any[]>('/api/internal/chat-sessions'));
+    try {
+      setSessions(await api<any[]>('/api/internal/chat-sessions'));
+    } catch (error) {
+      showOperationError(error, 'Chat history could not be refreshed.');
+    }
   }
 
   async function openSession(sessionId: string) {
-    setSessionMessages(await api<any[]>(`/api/internal/chat-sessions/${sessionId}`));
+    try {
+      setSessionMessages(await api<any[]>(`/api/internal/chat-sessions/${sessionId}`));
+    } catch (error) {
+      showOperationError(error, 'Chat session could not be opened.');
+    }
+  }
+
+  function showOperationError(error: unknown, fallback: string) {
+    setAnswer({
+      answer: error instanceof Error ? error.message : fallback,
+      confidence: 0,
+      source_documents: []
+    });
   }
 
   async function refreshLearning(filter: LearningFilter = learningFilter, preferredId = selectedLearningId) {
@@ -927,7 +974,7 @@ export function AdminApp() {
           <option value="owner">owner</option>
           <option value="admin_only">admin_only</option>
         </select>
-        <button>Upload and Ingest</button>
+        <button disabled={busy}>Upload and Ingest</button>
         <button type="button" onClick={refreshDocuments}>Refresh Documents</button>
         <div className="compact-list">
           {documents.map((document) => (
@@ -987,7 +1034,7 @@ export function AdminApp() {
           <option value="kitty">savings scheme</option>
           <option value="customers">customers</option>
         </select>
-        <button>Import Business Data</button>
+        <button disabled={busy}>Import Business Data</button>
         <button type="button" onClick={refreshOps}>Refresh Metrics</button>
       </form>
 

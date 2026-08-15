@@ -2274,6 +2274,10 @@ textarea:focus-visible {
   font-weight: 400;
 }
 
+.login-panel .error {
+  color: #922d25;
+}
+
 .wide {
   padding: 0;
   border: 0;

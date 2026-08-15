@@ -1,4 +1,4 @@
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from 'react';
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArchiveRestore,
   ArrowDown,
@@ -388,11 +388,11 @@ export function WebsiteAdmin() {
         ) : null}
 
         {data && view === 'dashboard' ? <DashboardView data={data} setView={selectView} /> : null}
-        {data && view === 'pages' ? <PagesView data={data} refresh={refresh} /> : null}
-        {data && view === 'collections' ? <CollectionsView data={data} refresh={refresh} /> : null}
-        {data && view === 'media' ? <MediaView data={data} refresh={refresh} /> : null}
-        {data && view === 'facts' ? <FactsView data={data} refresh={refresh} /> : null}
-        {data && view === 'stores' ? <StoresView data={data} refresh={refresh} /> : null}
+        {data && view === 'pages' ? <PagesView data={data} refresh={refresh} setMessage={setMessage} /> : null}
+        {data && view === 'collections' ? <CollectionsView data={data} refresh={refresh} setMessage={setMessage} /> : null}
+        {data && view === 'media' ? <MediaView data={data} refresh={refresh} setMessage={setMessage} /> : null}
+        {data && view === 'facts' ? <FactsView data={data} refresh={refresh} setMessage={setMessage} /> : null}
+        {data && view === 'stores' ? <StoresView data={data} refresh={refresh} setMessage={setMessage} /> : null}
         {data && view === 'gold-rates' ? (
           <JumpView
             icon={<Coins size={25} />}
@@ -466,13 +466,14 @@ function DashboardView({ data, setView }: { data: WebsiteAdminData; setView: (vi
   );
 }
 
-function PagesView({ data, refresh }: { data: WebsiteAdminData; refresh: (message?: string) => Promise<void> }) {
+function PagesView({ data, refresh, setMessage }: { data: WebsiteAdminData; refresh: (message?: string) => Promise<void>; setMessage: (message: string) => void }) {
   const [selectedSlug, setSelectedSlug] = useState(data.pages[0]?.slug ?? 'home');
   const selected = data.pages.find((page) => page.slug === selectedSlug) ?? data.pages[0];
   const [draft, setDraft] = useState<PageContent | null>(() => clone(selected?.draft ?? null));
   const [saving, setSaving] = useState(false);
 
   useEffect(() => setDraft(clone(selected?.draft ?? null)), [selected?.id, selected?.draftVersion]);
+  useBeforeUnload(Boolean(selected && draft && !sameDraft(draft, selected.draft)));
   if (!selected || !draft) return <EmptyView label="No website pages are configured." />;
 
   async function save(event: FormEvent) {
@@ -483,6 +484,8 @@ function PagesView({ data, refresh }: { data: WebsiteAdminData; refresh: (messag
     try {
       await api(`/api/internal/website-admin/pages/${selected.slug}`, { method: 'PUT', body: JSON.stringify(pageDraft) });
       await refresh(`${pageDraft.title} saved as a private draft.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Page draft could not be saved.');
     } finally {
       setSaving(false);
     }
@@ -543,12 +546,13 @@ function PagesView({ data, refresh }: { data: WebsiteAdminData; refresh: (messag
   );
 }
 
-function CollectionsView({ data, refresh }: { data: WebsiteAdminData; refresh: (message?: string) => Promise<void> }) {
+function CollectionsView({ data, refresh, setMessage }: { data: WebsiteAdminData; refresh: (message?: string) => Promise<void>; setMessage: (message: string) => void }) {
   const [selectedSlug, setSelectedSlug] = useState(data.collections[0]?.slug ?? '');
   const [creating, setCreating] = useState(false);
   const selected = creating ? null : data.collections.find((collection) => collection.slug === selectedSlug) ?? data.collections[0];
   const [draft, setDraft] = useState<CollectionContent | null>(() => clone(selected?.draft ?? null));
   const [displayOrder, setDisplayOrder] = useState(selected?.displayOrder ?? 0);
+  const [displayOrderDraft, setDisplayOrderDraft] = useState(String(selected?.displayOrder ?? 0));
   const [isVisible, setIsVisible] = useState(selected?.isVisible ?? true);
   const [saving, setSaving] = useState(false);
 
@@ -556,8 +560,17 @@ function CollectionsView({ data, refresh }: { data: WebsiteAdminData; refresh: (
     if (creating) return;
     setDraft(clone(selected?.draft ?? null));
     setDisplayOrder(selected?.displayOrder ?? 0);
+    setDisplayOrderDraft(String(selected?.displayOrder ?? 0));
     setIsVisible(selected?.isVisible ?? true);
   }, [creating, selected?.id, selected?.draftVersion]);
+  useBeforeUnload(Boolean(
+    creating
+    || (selected && (
+      !sameDraft(draft, selected.draft)
+      || displayOrderDraft !== String(selected.displayOrder)
+      || isVisible !== selected.isVisible
+    ))
+  ));
   if (!draft) return <EmptyView label="No collections are configured." />;
 
   function startCreate() {
@@ -565,7 +578,9 @@ function CollectionsView({ data, refresh }: { data: WebsiteAdminData; refresh: (
     if (!template) return;
     setCreating(true);
     setDraft(template);
-    setDisplayOrder(Math.max(-1, ...data.collections.map((item) => item.displayOrder)) + 1);
+    const nextDisplayOrder = Math.max(-1, ...data.collections.map((item) => item.displayOrder)) + 1;
+    setDisplayOrder(nextDisplayOrder);
+    setDisplayOrderDraft(String(nextDisplayOrder));
     setIsVisible(false);
   }
 
@@ -578,16 +593,21 @@ function CollectionsView({ data, refresh }: { data: WebsiteAdminData; refresh: (
     event.preventDefault();
     if (!draft) return;
     const collectionDraft = draft;
+    const nextDisplayOrder = normalizeIntegerDraft(displayOrderDraft, displayOrder);
+    setDisplayOrder(nextDisplayOrder);
+    setDisplayOrderDraft(String(nextDisplayOrder));
     setSaving(true);
     try {
       if (!creating && !selected) return;
       await api(creating ? '/api/internal/website-admin/collections' : `/api/internal/website-admin/collections/${selected!.slug}`, {
         method: creating ? 'POST' : 'PUT',
-        body: JSON.stringify({ content: collectionDraft, displayOrder, isVisible })
+        body: JSON.stringify({ content: collectionDraft, displayOrder: nextDisplayOrder, isVisible })
       });
       await refresh(`${collectionDraft.title} saved as a private draft.`);
       setSelectedSlug(collectionDraft.slug);
       setCreating(false);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Collection draft could not be saved.');
     } finally {
       setSaving(false);
     }
@@ -639,7 +659,7 @@ function CollectionsView({ data, refresh }: { data: WebsiteAdminData; refresh: (
           <Field label="Short description" wide><textarea value={draft.shortDescription} onChange={(event) => setDraft({ ...draft, shortDescription: event.target.value })} disabled={!data.capabilities.canEditDrafts} /></Field>
           <Field label="Collection story" wide><textarea rows={5} value={draft.story} onChange={(event) => setDraft({ ...draft, story: event.target.value })} disabled={!data.capabilities.canEditDrafts} /></Field>
           <Field label="Bot enquiry text" wide><input value={draft.enquiryText} onChange={(event) => setDraft({ ...draft, enquiryText: event.target.value })} disabled={!data.capabilities.canEditDrafts} /></Field>
-          <Field label="Display order"><input type="number" min={0} value={displayOrder} onChange={(event) => setDisplayOrder(Number(event.target.value))} disabled={!data.capabilities.canEditDrafts} /></Field>
+          <Field label="Display order"><input type="number" min={0} value={displayOrderDraft} onChange={(event) => setDisplayOrderDraft(event.target.value)} onBlur={() => { const next = normalizeIntegerDraft(displayOrderDraft, displayOrder); setDisplayOrder(next); setDisplayOrderDraft(String(next)); }} disabled={!data.capabilities.canEditDrafts} /></Field>
           <Field label="Hero shape"><select value={draft.heroMode} onChange={(event) => setDraft({ ...draft, heroMode: event.target.value as 'wide' | 'portrait' })} disabled={!data.capabilities.canEditDrafts}><option value="wide">Wide editorial</option><option value="portrait">Portrait editorial</option></select></Field>
           <ToggleField label="Visible on website" checked={isVisible} onChange={setIsVisible} disabled={!data.capabilities.canEditDrafts} />
         </div>
@@ -669,8 +689,9 @@ function CollectionsView({ data, refresh }: { data: WebsiteAdminData; refresh: (
   );
 }
 
-function MediaView({ data, refresh }: { data: WebsiteAdminData; refresh: (message?: string) => Promise<void> }) {
+function MediaView({ data, refresh, setMessage }: { data: WebsiteAdminData; refresh: (message?: string) => Promise<void>; setMessage: (message: string) => void }) {
   const [file, setFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [altText, setAltText] = useState('');
   const [focalX, setFocalX] = useState(0.5);
   const [focalY, setFocalY] = useState(0.5);
@@ -696,6 +717,23 @@ function MediaView({ data, refresh }: { data: WebsiteAdminData; refresh: (messag
     setEditFocalMobileY(selectedMedia?.focalMobileY ?? selectedMedia?.focalY ?? 0.5);
     setEditPosterAssetId(selectedMedia?.posterAssetId ?? '');
   }, [selectedMedia?.id, selectedMedia?.altText, selectedMedia?.focalX, selectedMedia?.focalY, selectedMedia?.focalMobileX, selectedMedia?.focalMobileY, selectedMedia?.posterAssetId]);
+  useBeforeUnload(Boolean(
+    file
+    || altText
+    || posterAssetId
+    || focalX !== 0.5
+    || focalY !== 0.5
+    || focalMobileX !== 0.5
+    || focalMobileY !== 0.5
+    || (selectedMedia && (
+      editAltText !== selectedMedia.altText
+      || editFocalX !== selectedMedia.focalX
+      || editFocalY !== selectedMedia.focalY
+      || editFocalMobileX !== selectedMedia.focalMobileX
+      || editFocalMobileY !== selectedMedia.focalMobileY
+      || editPosterAssetId !== (selectedMedia.posterAssetId ?? '')
+    ))
+  ));
 
   async function upload(event: FormEvent) {
     event.preventDefault();
@@ -712,9 +750,12 @@ function MediaView({ data, refresh }: { data: WebsiteAdminData; refresh: (messag
       if (file.type.startsWith('video/') && posterAssetId) body.set('posterAssetId', posterAssetId);
       const result = await api<{ duplicate: boolean }>('/api/internal/website-admin/media', { method: 'POST', body });
       setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setAltText('');
       setPosterAssetId('');
       await refresh(result.duplicate ? 'This media already existed; the existing safe asset was reused.' : 'Media uploaded and optimized. It remains private until referenced and published.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Media upload failed.');
     } finally {
       setUploading(false);
     }
@@ -722,8 +763,12 @@ function MediaView({ data, refresh }: { data: WebsiteAdminData; refresh: (messag
 
   async function deactivate(asset: AdminMedia) {
     if (!window.confirm(`Remove ${asset.originalName} from the active media library?`)) return;
-    await api(`/api/internal/website-admin/media/${asset.id}`, { method: 'DELETE' });
-    await refresh('Unused media was deactivated. Published files were not touched.');
+    try {
+      await api(`/api/internal/website-admin/media/${asset.id}`, { method: 'DELETE' });
+      await refresh('Unused media was deactivated. Published files were not touched.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Media could not be deactivated.');
+    }
   }
 
   async function saveMetadata(event: FormEvent) {
@@ -743,6 +788,8 @@ function MediaView({ data, refresh }: { data: WebsiteAdminData; refresh: (messag
         })
       });
       await refresh(`${selectedMedia.originalName} metadata saved.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Media details could not be saved.');
     } finally {
       setSavingMetadata(false);
     }
@@ -752,7 +799,7 @@ function MediaView({ data, refresh }: { data: WebsiteAdminData; refresh: (messag
     <div className="media-admin-view">
       <form className="media-upload-panel" onSubmit={upload}>
         <div><p className="admin-kicker">Secure upload</p><h3>Add an image or video</h3><p>JPEG, PNG, WebP, MP4 or WebM. Images receive optimized WebP and thumbnail versions automatically.</p></div>
-        <Field label="Choose media" wide><input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} disabled={!data.capabilities.canUploadMedia} /></Field>
+        <Field label="Choose media" wide><input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} disabled={!data.capabilities.canUploadMedia} /></Field>
         <Field label="Accessible description" wide><textarea value={altText} onChange={(event) => setAltText(event.target.value)} placeholder="Describe what the customer can see" disabled={!data.capabilities.canUploadMedia} /></Field>
         {file?.type.startsWith('video/') ? <Field label="Video poster"><select required value={posterAssetId} onChange={(event) => setPosterAssetId(event.target.value)} disabled={!data.capabilities.canUploadMedia}><option value="">Select an image poster</option>{data.media.filter((asset) => asset.mediaType === 'image').map((asset) => <option key={asset.id} value={asset.id}>{asset.originalName}</option>)}</select></Field> : null}
         <div className="focal-control"><label>Desktop horizontal focus <span>{Math.round(focalX * 100)}%</span></label><input type="range" min="0" max="1" step="0.01" value={focalX} onChange={(event) => setFocalX(Number(event.target.value))} /></div>
@@ -793,7 +840,7 @@ function MediaView({ data, refresh }: { data: WebsiteAdminData; refresh: (messag
   );
 }
 
-function FactsView({ data, refresh }: { data: WebsiteAdminData; refresh: (message?: string) => Promise<void> }) {
+function FactsView({ data, refresh, setMessage }: { data: WebsiteAdminData; refresh: (message?: string) => Promise<void>; setMessage: (message: string) => void }) {
   const [selectedKey, setSelectedKey] = useState(data.businessFacts[0]?.key ?? '');
   const selected = data.businessFacts.find((fact) => fact.key === selectedKey) ?? data.businessFacts[0];
   const [draft, setDraft] = useState<Record<string, unknown>>(() => clone(selected?.draft ?? {}));
@@ -807,6 +854,12 @@ function FactsView({ data, refresh }: { data: WebsiteAdminData; refresh: (messag
     setIsPublic(selected?.isPublic ?? true);
     setSharedWithBot(selected?.sharedWithBot ?? false);
   }, [selected?.id, selected?.updatedAt]);
+  useBeforeUnload(Boolean(selected && (
+    !sameDraft(draft, selected.draft)
+    || label !== selected.label
+    || isPublic !== selected.isPublic
+    || sharedWithBot !== selected.sharedWithBot
+  )));
   if (!selected) return <EmptyView label="No business facts are configured." />;
 
   async function save(event: FormEvent) {
@@ -818,6 +871,8 @@ function FactsView({ data, refresh }: { data: WebsiteAdminData; refresh: (messag
         body: JSON.stringify({ label, category: selected.category, value: draft, isPublic, sharedWithBot })
       });
       await refresh(`${label} saved as a private draft. Protected facts will be checked before publish.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Business fact draft could not be saved.');
     } finally {
       setSaving(false);
     }
@@ -840,26 +895,38 @@ function FactsView({ data, refresh }: { data: WebsiteAdminData; refresh: (messag
   );
 }
 
-function StoresView({ data, refresh }: { data: WebsiteAdminData; refresh: (message?: string) => Promise<void> }) {
+function StoresView({ data, refresh, setMessage }: { data: WebsiteAdminData; refresh: (message?: string) => Promise<void>; setMessage: (message: string) => void }) {
   const [selectedKey, setSelectedKey] = useState(data.stores[0]?.key ?? '');
   const [creating, setCreating] = useState(false);
   const selected = creating ? null : data.stores.find((store) => store.key === selectedKey) ?? data.stores[0];
   const [draft, setDraft] = useState<StoreContent | null>(() => clone(selected?.draft ?? null));
   const [displayOrder, setDisplayOrder] = useState(selected?.displayOrder ?? 0);
+  const [displayOrderDraft, setDisplayOrderDraft] = useState(String(selected?.displayOrder ?? 0));
   const [isVisible, setIsVisible] = useState(selected?.isVisible ?? true);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     if (creating) return;
     setDraft(clone(selected?.draft ?? null));
     setDisplayOrder(selected?.displayOrder ?? 0);
+    setDisplayOrderDraft(String(selected?.displayOrder ?? 0));
     setIsVisible(selected?.isVisible ?? true);
   }, [creating, selected?.id, selected?.updatedAt]);
+  useBeforeUnload(Boolean(
+    creating
+    || (selected && (
+      !sameDraft(draft, selected.draft)
+      || displayOrderDraft !== String(selected.displayOrder)
+      || isVisible !== selected.isVisible
+    ))
+  ));
   if (!draft) return <EmptyView label="No showrooms are configured." />;
 
   function startCreate() {
     setCreating(true);
     setDraft(newStoreTemplate());
-    setDisplayOrder(Math.max(-1, ...data.stores.map((item) => item.displayOrder)) + 1);
+    const nextDisplayOrder = Math.max(-1, ...data.stores.map((item) => item.displayOrder)) + 1;
+    setDisplayOrder(nextDisplayOrder);
+    setDisplayOrderDraft(String(nextDisplayOrder));
     setIsVisible(false);
   }
 
@@ -872,16 +939,21 @@ function StoresView({ data, refresh }: { data: WebsiteAdminData; refresh: (messa
     event.preventDefault();
     if (!draft) return;
     const storeDraft = draft;
+    const nextDisplayOrder = normalizeIntegerDraft(displayOrderDraft, displayOrder);
+    setDisplayOrder(nextDisplayOrder);
+    setDisplayOrderDraft(String(nextDisplayOrder));
     setSaving(true);
     try {
       if (!creating && !selected) return;
       await api(creating ? '/api/internal/website-admin/stores' : `/api/internal/website-admin/stores/${selected!.key}`, {
         method: creating ? 'POST' : 'PUT',
-        body: JSON.stringify({ content: storeDraft, displayOrder, isVisible })
+        body: JSON.stringify({ content: storeDraft, displayOrder: nextDisplayOrder, isVisible })
       });
       await refresh(`${storeDraft.name} saved as a private draft. Bot routing checks will run before publish.`);
       setSelectedKey(storeDraft.key);
       setCreating(false);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Showroom draft could not be saved.');
     } finally {
       setSaving(false);
     }
@@ -905,7 +977,7 @@ function StoresView({ data, refresh }: { data: WebsiteAdminData; refresh: (messa
           <Field label="Timing"><input required value={draft.timing} onChange={(event) => set('timing', event.target.value)} disabled={!data.capabilities.canEditDrafts} /></Field>
           <Field label="Pincode"><input inputMode="numeric" maxLength={6} value={draft.pincode ?? ''} onChange={(event) => set('pincode', event.target.value.replace(/\D/g, '').slice(0, 6) || null)} disabled={!data.capabilities.canEditDrafts} /></Field>
           <Field label="Directions link"><input value={draft.directionsUrl ?? ''} onChange={(event) => set('directionsUrl', event.target.value || null)} disabled={!data.capabilities.canEditDrafts} /></Field>
-          <Field label="Display order"><input type="number" min={0} value={displayOrder} onChange={(event) => setDisplayOrder(Number(event.target.value))} disabled={!data.capabilities.canEditDrafts} /></Field>
+          <Field label="Display order"><input type="number" min={0} value={displayOrderDraft} onChange={(event) => setDisplayOrderDraft(event.target.value)} onBlur={() => { const next = normalizeIntegerDraft(displayOrderDraft, displayOrder); setDisplayOrder(next); setDisplayOrderDraft(String(next)); }} disabled={!data.capabilities.canEditDrafts} /></Field>
           <ToggleField label="Visible on website and bot" checked={isVisible} onChange={setIsVisible} disabled={!data.capabilities.canEditDrafts} />
         </div>
         <FormActions canSave={data.capabilities.canEditDrafts} saving={saving} />
@@ -1030,9 +1102,15 @@ function RecursiveFields({ value, onChange, media, disabled, path = [] }: { valu
   }
   const label = prettyLabel(path.at(-1) ?? 'Value');
   if (typeof value === 'boolean') return <ToggleField label={label} checked={value} onChange={onChange} disabled={disabled} />;
-  if (typeof value === 'number') return <Field label={label}><input type="number" value={value} onChange={(event) => onChange(Number(event.target.value))} disabled={disabled} /></Field>;
+  if (typeof value === 'number') return <NumericField label={label} value={value} onChange={onChange} disabled={disabled} />;
   const text = value === null || value === undefined ? '' : String(value);
   return <Field label={label} wide={text.length > 80}>{text.length > 80 ? <textarea rows={3} value={text} onChange={(event) => onChange(event.target.value)} disabled={disabled} /> : <input value={text} onChange={(event) => onChange(event.target.value)} disabled={disabled} />}</Field>;
+}
+
+function NumericField({ label, value, onChange, disabled }: { label: string; value: number; onChange: (value: unknown) => void; disabled: boolean }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  return <Field label={label}><input type="number" value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => { const parsed = Number(draft); if (draft.trim() && Number.isFinite(parsed)) { onChange(parsed); setDraft(String(parsed)); } else { setDraft(String(value)); } }} disabled={disabled} /></Field>;
 }
 
 function MediaReferenceEditor({ label, value, onChange, media, disabled }: { label: string; value: MediaReference; onChange: (value: MediaReference) => void; media: AdminMedia[]; disabled: boolean }) {
@@ -1162,6 +1240,28 @@ function resolveMediaUrl(reference: MediaReference, media: AdminMedia[]) {
 
 function clone<T>(value: T): T {
   return value === null || value === undefined ? value : JSON.parse(JSON.stringify(value)) as T;
+}
+
+function sameDraft(left: unknown, right: unknown) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function normalizeIntegerDraft(value: string, fallback: number) {
+  if (!value.trim()) return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.max(0, Math.trunc(parsed)) : fallback;
+}
+
+function useBeforeUnload(isDirty: boolean) {
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
 }
 
 function prettyLabel(value: string) {
