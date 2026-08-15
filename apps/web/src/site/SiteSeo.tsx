@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { resolvePublishedImage, usePublishedCollections, useSiteContext } from './SiteContext';
-import { collectionBySlug } from './siteData';
-import { collections } from './siteData';
+import { collectionBySlug, collections } from './siteData';
+import { getStoreDirectionsUrl, STORES } from './stores/stores.config';
 
 export const SITE_ORIGIN = 'https://sunaarbystj.com';
 
@@ -113,6 +113,40 @@ function normalizePath(pathname: string) {
   return normalized || '/';
 }
 
+function normalizeTelephone(phone: string) {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
+  return digits ? `+${digits}` : phone;
+}
+
+function openingHoursFor(timing: string) {
+  const match = timing.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)\s*-\s*(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!match) return undefined;
+  const to24Hour = (hourText: string, minute: string, period: string) => {
+    const hour = Number(hourText) % 12 + (period.toUpperCase() === 'PM' ? 12 : 0);
+    return `${String(hour).padStart(2, '0')}:${minute}`;
+  };
+  return `Mo-Su ${to24Hour(match[1], match[2], match[3])}-${to24Hour(match[4], match[5], match[6])}`;
+}
+
+function postalCodeFor(address: string) {
+  return address.match(/\b\d{6}\b/)?.[0];
+}
+
+function addressRegionFor(address: string, city: string) {
+  if (/rajasthan|jaipur/i.test(address)) return 'Rajasthan';
+  if (/chandigarh/i.test(address)) return 'Chandigarh';
+  if (/delhi/i.test(address)) return 'Delhi';
+  return city;
+}
+
+function addressLocalityFor(address: string, city: string) {
+  if (/jaipur/i.test(address)) return 'Jaipur';
+  if (/manimajra/i.test(address)) return 'Manimajra';
+  return city;
+}
+
 export function resolveSiteMetadata(pathname: string): SiteMetadata {
   const path = normalizePath(pathname);
   const collectionMatch = path.match(/^\/collections\/([^/]+)$/);
@@ -171,8 +205,9 @@ export function SiteSeo() {
       : undefined;
     const pageSlugByPath: Record<string, string> = {
       '/': 'home', '/collections': 'collections', '/about': 'about', '/promises': 'promises',
-      '/services': 'services', '/gold-scheme': 'gold-scheme', '/loyalty': 'loyalty',
-      '/stores': 'stores', '/contact': 'contact', '/blog': 'blog'
+      '/services': 'services', '/gold-scheme': 'gold-scheme', '/trust-lab': 'trust-lab',
+      '/loyalty': 'loyalty', '/stores': 'stores', '/contact': 'contact', '/blog': 'blog',
+      '/privacy': 'privacy', '/terms': 'terms'
     };
     const publishedPage = content?.pages[pageSlugByPath[path]];
     const fallbackMetadata = resolveSiteMetadata(path);
@@ -214,6 +249,10 @@ export function SiteSeo() {
     upsertCanonical(canonical);
 
     const organizationId = `${SITE_ORIGIN}/#organization`;
+    const primaryStore = STORES.find((store) => store.id === 'chandigarh');
+    const organizationOpeningHours = Array.from(
+      new Set(STORES.map((store) => openingHoursFor(store.hours)).filter((value): value is string => Boolean(value)))
+    );
     const graph: Record<string, unknown>[] = [
       {
         '@type': 'JewelryStore',
@@ -221,9 +260,23 @@ export function SiteSeo() {
         name: data?.brandName ?? 'Sunaar The Jeweller',
         url: `${SITE_ORIGIN}/`,
         image: new URL(defaultMetadata.image, SITE_ORIGIN).toString(),
-        telephone: '+91 70289 70289',
+        telephone: '+917028970289',
+        ...(primaryStore
+          ? {
+              address: {
+                '@type': 'PostalAddress',
+                streetAddress: primaryStore.address,
+                addressLocality: primaryStore.city,
+                addressRegion: 'Chandigarh',
+                postalCode: postalCodeFor(primaryStore.address),
+                addressCountry: 'IN'
+              }
+            }
+          : {}),
+        openingHours: organizationOpeningHours,
+        priceRange: 'INR',
         sameAs: [
-          'https://www.instagram.com/sunaarthejeweller/?hl=en',
+          'https://www.instagram.com/sunaarthejeweller/',
           'https://www.facebook.com/profile.php?id=100090309297595'
         ]
       },
@@ -259,19 +312,56 @@ export function SiteSeo() {
       }
     ];
 
-    data?.showrooms.forEach((showroom) => {
+    const structuredShowrooms = data?.showrooms.length
+      ? data.showrooms
+      : STORES.map((store) => ({
+          id: store.id,
+          name: store.name,
+          city: store.city,
+          address: store.address,
+          phone: store.phone,
+          timing: store.hours
+        }));
+
+    structuredShowrooms.forEach((showroom) => {
+      const canonicalStore = STORES.find(
+        (store) => store.id === showroom.id || store.name === showroom.name || store.address === showroom.address
+      );
+      const publishedStore = content?.stores.find(
+        (store) => store.key === showroom.id || store.address === showroom.address
+      );
+      const latitude = publishedStore?.latitude ?? canonicalStore?.coords?.lat;
+      const longitude = publishedStore?.longitude ?? canonicalStore?.coords?.lng;
+      const hasMap = publishedStore?.directionsUrl
+        ?? (canonicalStore
+          ? getStoreDirectionsUrl(canonicalStore)
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(showroom.address)}`);
       graph.push({
         '@type': 'JewelryStore',
         '@id': `${SITE_ORIGIN}/stores#${showroom.id}`,
         name: showroom.name,
         parentOrganization: { '@id': organizationId },
-        telephone: showroom.phone,
+        telephone: normalizeTelephone(showroom.phone),
         address: {
           '@type': 'PostalAddress',
           streetAddress: showroom.address,
-          addressLocality: showroom.city,
+          addressLocality: addressLocalityFor(showroom.address, showroom.city),
+          addressRegion: addressRegionFor(showroom.address, showroom.city),
+          postalCode: postalCodeFor(showroom.address),
           addressCountry: 'IN'
-        }
+        },
+        ...(typeof latitude === 'number' && typeof longitude === 'number'
+          ? {
+              geo: {
+                '@type': 'GeoCoordinates',
+                latitude,
+                longitude
+              }
+            }
+          : {}),
+        openingHours: openingHoursFor(showroom.timing),
+        hasMap,
+        priceRange: 'INR'
       });
     });
 
