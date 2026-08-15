@@ -3,6 +3,7 @@ import { ArrowLeft, Gem } from 'lucide-react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { PublicSiteShell } from '../site/PublicSiteShell';
 import { SunaarBrand } from '../site/SunaarBrand';
+import { SiteErrorBoundary } from '../site/SiteErrorBoundary';
 import { SunaarIntro } from '../site/SunaarIntro';
 import { AdminApp } from './InternalApp';
 
@@ -99,7 +100,9 @@ function InternalRoute() {
           <ArrowLeft size={16} /> Public website
         </Link>
       </nav>
-      <AdminApp />
+      <SiteErrorBoundary>
+        <AdminApp />
+      </SiteErrorBoundary>
     </main>
   );
 }
@@ -181,26 +184,28 @@ export function App() {
       {introPhase !== 'hidden' ? <SunaarIntro overlay leaving={introPhase === 'leaving'} /> : null}
       <RouteTransition />
       <Suspense fallback={<PageLoading />}>
-        <Routes>
-          <Route path="/internal" element={<InternalRoute />} />
-          <Route element={<PublicSiteShell />}>
-            <Route index element={<HomePage />} />
-            <Route path="/collections" element={<CollectionsPage />} />
-            <Route path="/collections/:slug" element={<CollectionDetailPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/promises" element={<PromisesPage />} />
-            <Route path="/services" element={<ServicesPage />} />
-            <Route path="/gold-scheme" element={<GoldSchemePage />} />
-            <Route path="/trust-lab" element={<TrustLabPage />} />
-            <Route path="/loyalty" element={<LoyaltyPage />} />
-            <Route path="/stores" element={<StoresPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/blog" element={<BlogPage />} />
-            <Route path="/privacy" element={<LegalPage />} />
-            <Route path="/terms" element={<LegalPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
+        <SiteErrorBoundary>
+          <Routes>
+            <Route path="/internal" element={<InternalRoute />} />
+            <Route element={<PublicSiteShell />}>
+              <Route index element={<HomePage />} />
+              <Route path="/collections" element={<CollectionsPage />} />
+              <Route path="/collections/:slug" element={<CollectionDetailPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/promises" element={<PromisesPage />} />
+              <Route path="/services" element={<ServicesPage />} />
+              <Route path="/gold-scheme" element={<GoldSchemePage />} />
+              <Route path="/trust-lab" element={<TrustLabPage />} />
+              <Route path="/loyalty" element={<LoyaltyPage />} />
+              <Route path="/stores" element={<StoresPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/blog" element={<BlogPage />} />
+              <Route path="/privacy" element={<LegalPage />} />
+              <Route path="/terms" element={<LegalPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </SiteErrorBoundary>
       </Suspense>
     </>
   );

@@ -172,7 +172,7 @@ export const featuredPieces = [
   collections[5].pieces[2],
   collections[6].pieces[0],
   collections[7].pieces[1]
-];
+].filter((piece): piece is JewelleryPiece => piece !== undefined);
 
 export const publicPromises = [
   {

@@ -204,6 +204,7 @@ export function CollectionDetailPage() {
 
   const index = activeCollections.findIndex((item) => item.slug === collection.slug);
   const next = activeCollections[(index + 1) % activeCollections.length];
+  const enquiryImage = collection.pieces.length > 0 ? collection.pieces[0] : collection.hero;
 
   return (
     <>
@@ -292,11 +293,11 @@ export function CollectionDetailPage() {
       <section className="collection-enquiry">
         <div className="collection-enquiry-image" data-reveal>
           <DeferredImage
-            src={collection.pieces[0].src}
-            width={collection.pieces[0].width}
-            height={collection.pieces[0].height}
-            alt={collection.pieces[0].alt}
-            style={focalPointStyle(collection.pieces[0])}
+            src={enquiryImage.src}
+            width={enquiryImage.width}
+            height={enquiryImage.height}
+            alt={enquiryImage.alt}
+            style={focalPointStyle(enquiryImage)}
             rootMargin="700px 0px"
           />
         </div>

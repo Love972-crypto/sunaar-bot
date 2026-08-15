@@ -126,6 +126,12 @@ export function JewelleryGallery({
   const restoreLightboxFocusRef = useRef(true);
 
   useEffect(() => {
+    if (selectedIndex !== null && selectedIndex >= pieces.length) {
+      setSelectedIndex(pieces.length ? pieces.length - 1 : null);
+    }
+  }, [pieces.length, selectedIndex]);
+
+  useEffect(() => {
     if (!lightboxOpen) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -498,6 +504,10 @@ export function StoreFinder({ compact = false }: { compact?: boolean }) {
   );
   const visibleShowrooms = compact ? showrooms : filteredShowrooms;
   const selected = visibleShowrooms.find((showroom) => showroom.id === selectedId) ?? visibleShowrooms[0];
+
+  useEffect(() => {
+    if (filteredShowrooms.length === 0 && showrooms.length > 0) setRegion('all');
+  }, [filteredShowrooms.length, showrooms.length]);
 
   useEffect(() => {
     if (selected && selected.id !== selectedId) setSelectedId(selected.id);
