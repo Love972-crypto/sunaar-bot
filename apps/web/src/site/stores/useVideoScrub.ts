@@ -1,3 +1,4 @@
+import gsap from 'gsap';
 import { RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getStoreSegmentProgress,
@@ -11,7 +12,6 @@ import {
   getCalibrationBeat,
   getOverlayBeatAtProgress,
   getStoreVideoTimeForScrollProgress,
-  stepStoreVideoTime,
   STORE_VIDEO_DESKTOP,
   STORE_VIDEO_DURATION,
   STORE_VIDEO_MOBILE,
@@ -102,89 +102,80 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
     const video = videoRef.current;
     if (!section || !video) return;
 
-    let frameId: number | null = null;
     let targetTime = 0;
-    let displayedTime = video.currentTime || 0;
-    let lastWrittenTime = -1;
     let desiredBeat: StoreBeatId | null = 'intro';
-    const frameDuration = 1 / 24;
+    let lastPublishedProgress = -1;
     const overlaySyncTolerance = 0.9;
+    const progressState = { value: 0 };
 
     const syncOverlay = () => {
       if (calibrationBeat) return;
-      setActiveBeat(Math.abs(targetTime - displayedTime) <= overlaySyncTolerance ? desiredBeat : null);
+      setActiveBeat(Math.abs(targetTime - video.currentTime) <= overlaySyncTolerance ? desiredBeat : null);
     };
 
-    const publishDecodedTime = () => {
-      const decodedTime = video.currentTime;
-      displayedTime = decodedTime;
-      syncOverlay();
-      if (Math.abs(targetTime - displayedTime) >= 0.008 && frameId === null) {
-        frameId = window.requestAnimationFrame(render);
-      }
-    };
-
-    const render = () => {
-      frameId = null;
+    const writeTargetTime = () => {
       if (video.seeking) return;
-      if (!video.seeking && Math.abs(targetTime - displayedTime) >= 0.008) {
-        displayedTime = stepStoreVideoTime(displayedTime, targetTime, 0.48);
-        if (
-          Math.abs(displayedTime - lastWrittenTime) >= frameDuration ||
-          Math.abs(targetTime - displayedTime) < 0.008
-        ) {
-          lastWrittenTime = displayedTime;
-          video.currentTime = Math.min(
-            Math.max(displayedTime, 0),
-            Math.max(0, (video.duration || STORE_VIDEO_DURATION) - 0.04)
-          );
-        }
-      }
-      if (!video.seeking && Math.abs(targetTime - displayedTime) >= 0.008) {
-        frameId = window.requestAnimationFrame(render);
-      }
+      const duration = video.duration || STORE_VIDEO_DURATION;
+      const boundedTarget = Math.min(targetTime, Math.max(0, duration - 0.04));
+      if (Math.abs(video.currentTime - boundedTarget) > 0.018) video.currentTime = boundedTarget;
+      syncOverlay();
     };
 
-    const measure = () => {
+    const publishProgress = () => {
       const duration = video.duration || STORE_VIDEO_DURATION;
-      if (calibrationBeat) {
-        const beat = BEATS.find((item) => item.id === calibrationBeat);
-        targetTime = beat ? (beat.in + beat.out) / 2 : 15;
-      } else {
-        const rect = section.getBoundingClientRect();
-        const travel = Math.max(1, section.offsetHeight - window.innerHeight);
-        const nextProgress = Math.min(1, Math.max(0, -rect.top / travel));
-        targetTime = getStoreVideoTimeForScrollProgress(nextProgress, duration);
-        const nextBeat = getOverlayBeatAtProgress(nextProgress, previousBeatRef.current);
-        previousBeatRef.current = nextBeat;
-        desiredBeat = nextBeat;
+      const nextProgress = Math.min(1, Math.max(0, progressState.value));
+      targetTime = getStoreVideoTimeForScrollProgress(nextProgress, duration);
+      const nextBeat = getOverlayBeatAtProgress(nextProgress, previousBeatRef.current);
+      previousBeatRef.current = nextBeat;
+      desiredBeat = nextBeat;
+      if (
+        Math.abs(nextProgress - lastPublishedProgress) >= 0.002 ||
+        nextProgress === 0 ||
+        nextProgress === 1
+      ) {
+        lastPublishedProgress = nextProgress;
         setProgress(nextProgress);
       }
-      targetTime = Math.min(targetTime, Math.max(0, duration - 0.04));
-      syncOverlay();
-      if (frameId === null) frameId = window.requestAnimationFrame(render);
+      writeTargetTime();
     };
 
     const handleMetadata = () => {
       video.pause();
-      displayedTime = video.currentTime || 0;
-      lastWrittenTime = displayedTime;
-      measure();
+      publishProgress();
     };
 
     video.addEventListener('loadedmetadata', handleMetadata);
-    video.addEventListener('seeked', publishDecodedTime);
-    window.addEventListener('scroll', measure, { passive: true });
-    window.addEventListener('resize', measure);
+    video.addEventListener('seeked', writeTargetTime);
+
+    let scrubTween: gsap.core.Tween | null = null;
+    if (calibrationBeat) {
+      const beat = BEATS.find((item) => item.id === calibrationBeat);
+      targetTime = beat ? (beat.in + beat.out) / 2 : 15;
+      setActiveBeat(calibrationBeat);
+      writeTargetTime();
+    } else {
+      scrubTween = gsap.to(progressState, {
+        value: 1,
+        ease: 'none',
+        onUpdate: publishProgress,
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: () => `+=${Math.max(1, section.offsetHeight - window.innerHeight)}`,
+          scrub: 0.36,
+          invalidateOnRefresh: true,
+          onRefresh: publishProgress
+        }
+      });
+    }
+
     if (video.readyState >= 1) handleMetadata();
-    else measure();
 
     return () => {
       video.removeEventListener('loadedmetadata', handleMetadata);
-      video.removeEventListener('seeked', publishDecodedTime);
-      window.removeEventListener('scroll', measure);
-      window.removeEventListener('resize', measure);
-      if (frameId !== null) window.cancelAnimationFrame(frameId);
+      video.removeEventListener('seeked', writeTargetTime);
+      scrubTween?.scrollTrigger?.kill();
+      scrubTween?.kill();
     };
   }, [calibrationBeat, mediaMounted, mobileMode, playbackMode, sectionRef, staticMode, videoFailed, videoRef]);
 
