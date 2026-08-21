@@ -7917,6 +7917,46 @@ body.sunaar-intro-active {
   transform-origin: left center;
 }
 
+.flow-jewellery-story[data-flow-mode="playback"] .flow-jewellery-copy {
+  transition: opacity 220ms linear, transform 220ms linear;
+}
+
+.flow-jewellery-story[data-flow-mode="playback"] .flow-jewellery-progress i {
+  transition: transform 240ms linear;
+}
+
+.flow-jewellery-story[data-flow-mode="static"] {
+  height: auto;
+}
+
+.flow-jewellery-story[data-flow-mode="static"] .flow-jewellery-sticky {
+  position: relative;
+  top: auto;
+  min-height: 100svh;
+  height: 100svh;
+}
+
+.flow-jewellery-story[data-flow-mode="static"] .flow-jewellery-start-poster {
+  display: none;
+}
+
+.flow-jewellery-story[data-flow-mode="static"] .flow-jewellery-complete-poster {
+  display: block;
+  opacity: 1;
+  transform: none;
+}
+
+.flow-jewellery-story[data-flow-mode="static"] .flow-jewellery-copy--intro,
+.flow-jewellery-story[data-flow-mode="static"] .flow-jewellery-progress {
+  display: none;
+}
+
+.flow-jewellery-story[data-flow-mode="static"] .flow-jewellery-copy--final {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
 body.flow-jewellery-visible .chat-launcher,
 body.heritage-editorial-visible .chat-launcher {
   bottom: clamp(124px, 16vh, 164px);

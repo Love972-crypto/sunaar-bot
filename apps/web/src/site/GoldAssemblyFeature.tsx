@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DeferredImage } from './DeferredImage';
+import { GOLD_ASSEMBLY_MEDIA, selectGoldAssemblyVideo } from './media/adaptiveMedia';
+import { useMotionRuntime } from './motion/MotionRuntime';
 
-export const GOLD_ASSEMBLY_VIDEO = '/site/media/sunaar-gold-assembly-flow.mp4';
-export const GOLD_ASSEMBLY_MOBILE_VIDEO = '/site/media/sunaar-gold-assembly-flow-mobile.mp4';
-export const GOLD_ASSEMBLY_POSTER = '/site/images/sunaar-gold-assembly-start.webp';
-export const GOLD_ASSEMBLY_REDUCED_POSTER = '/site/images/sunaar-gold-assembly-complete.webp';
+export const GOLD_ASSEMBLY_MASTER_VIDEO = GOLD_ASSEMBLY_MEDIA.master;
+export const GOLD_ASSEMBLY_VIDEO = GOLD_ASSEMBLY_MEDIA.desktopScrub;
+export const GOLD_ASSEMBLY_MOBILE_VIDEO = GOLD_ASSEMBLY_MEDIA.mobilePlayback;
+export const GOLD_ASSEMBLY_POSTER = GOLD_ASSEMBLY_MEDIA.poster;
+export const GOLD_ASSEMBLY_REDUCED_POSTER = GOLD_ASSEMBLY_MEDIA.reducedPoster;
 
 type AssemblyPhase = 'introduction' | 'assembly' | 'complete';
 type AssemblyMediaState = 'waiting' | 'loading' | 'ready' | 'error';
@@ -20,93 +23,21 @@ export function GoldAssemblyFeature() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<AssemblyPhase>('introduction');
   const [mediaState, setMediaState] = useState<AssemblyMediaState>('waiting');
+  const { tier, coarsePointer, scrollScrubEnabled } = useMotionRuntime();
+  const videoSource = selectGoldAssemblyVideo(tier, coarsePointer);
+  const staticMode = videoSource === null;
+  const playbackMode = !staticMode && (coarsePointer || !scrollScrubEnabled);
 
   useEffect(() => {
     const section = sectionRef.current;
     const sticky = stickyRef.current;
-    const video = videoRef.current;
-    if (!section || !sticky || !video) return;
+    if (!section || !sticky) return;
 
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let activePhase: AssemblyPhase = 'introduction';
     let visibilityObserver: IntersectionObserver | undefined;
 
-    if ('IntersectionObserver' in window) {
-      visibilityObserver = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[entries.length - 1];
-          document.body.classList.toggle(
-            'flow-jewellery-visible',
-            Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.08)
-          );
-        },
-        { threshold: [0, 0.08, 0.24] }
-      );
-      visibilityObserver.observe(section);
-    }
-
-    if (reducedMotion) {
-      section.dataset.flowPhase = 'complete';
-      setPhase('complete');
-      return () => {
-        visibilityObserver?.disconnect();
-        document.body.classList.remove('flow-jewellery-visible');
-      };
-    }
-
-    const directMobileScrub = window.matchMedia('(max-width: 560px)').matches;
-    let frameRequest = 0;
-    let queued = false;
-    let lastFrameTime = 0;
-    let targetProgress = 0;
-    let renderedProgress = 0;
-    let activePhase: AssemblyPhase = 'introduction';
-    let mediaRequested = false;
-    let mediaObserver: IntersectionObserver | undefined;
-
-    const requestMedia = () => {
-      if (mediaRequested) return;
-      mediaRequested = true;
-      setMediaState('loading');
-      video.preload = 'auto';
-      video.load();
-    };
-
-    const markMediaReady = () => setMediaState('ready');
-    const markMediaError = () => setMediaState('error');
-
-    if ('IntersectionObserver' in window) {
-      mediaObserver = new IntersectionObserver(
-        (entries) => {
-          if (!entries.some((entry) => entry.isIntersecting)) return;
-          requestMedia();
-          mediaObserver?.disconnect();
-        },
-        { rootMargin: '900px 0px', threshold: 0 }
-      );
-      mediaObserver.observe(section);
-    } else {
-      requestMedia();
-    }
-
-    const sectionProgress = () => {
-      const stickyTop = Number.parseFloat(window.getComputedStyle(sticky).top) || 0;
-      const travel = Math.max(1, section.offsetHeight - sticky.offsetHeight);
-      return clamp((stickyTop - section.getBoundingClientRect().top) / travel);
-    };
-
-    const update = (timestamp: number) => {
-      queued = false;
-      const elapsed = lastFrameTime ? Math.min(64, timestamp - lastFrameTime) : 16;
-      lastFrameTime = timestamp;
-      targetProgress = sectionProgress();
-
-      const smoothing = 1 - Math.exp(-elapsed / 105);
-      renderedProgress = directMobileScrub
-        ? targetProgress
-        : renderedProgress + (targetProgress - renderedProgress) * smoothing;
-      if (Math.abs(targetProgress - renderedProgress) < 0.0003) renderedProgress = targetProgress;
-
-      const progress = renderedProgress;
+    const applyProgress = (rawProgress: number) => {
+      const progress = clamp(rawProgress);
       const videoProgress = range(progress, 0.05, 0.93);
       const introExit = range(progress, 0.1, 0.28);
       const finalEntry = range(progress, 0.72, 0.91);
@@ -129,6 +60,146 @@ export function GoldAssemblyFeature() {
         activePhase = nextPhase;
         setPhase(nextPhase);
       }
+    };
+
+    if ('IntersectionObserver' in window) {
+      visibilityObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          document.body.classList.toggle(
+            'flow-jewellery-visible',
+            Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.08)
+          );
+        },
+        { threshold: [0, 0.08, 0.24] }
+      );
+      visibilityObserver.observe(section);
+    }
+
+    if (staticMode) {
+      setMediaState('waiting');
+      applyProgress(1);
+      return () => {
+        visibilityObserver?.disconnect();
+        document.body.classList.remove('flow-jewellery-visible');
+      };
+    }
+
+    const video = videoRef.current;
+    if (!video) return;
+    setMediaState('waiting');
+    applyProgress(0);
+
+    let frameRequest = 0;
+    let queued = false;
+    let lastFrameTime = 0;
+    let targetProgress = 0;
+    let renderedProgress = 0;
+    let mediaRequested = false;
+    let mediaObserver: IntersectionObserver | undefined;
+    let playbackObserver: IntersectionObserver | undefined;
+    let playbackVisible = false;
+
+    const requestMedia = () => {
+      if (mediaRequested) return;
+      mediaRequested = true;
+      setMediaState('loading');
+      video.preload = 'auto';
+      video.load();
+    };
+
+    const playIfVisible = () => {
+      if (!playbackMode || !playbackVisible || video.ended) return;
+      void video.play().catch(() => undefined);
+    };
+    const markMediaReady = () => {
+      setMediaState('ready');
+      playIfVisible();
+    };
+    const markMediaError = () => setMediaState('error');
+
+    if ('IntersectionObserver' in window) {
+      mediaObserver = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          requestMedia();
+          mediaObserver?.disconnect();
+        },
+        { rootMargin: '900px 0px', threshold: 0 }
+      );
+      mediaObserver.observe(section);
+    } else {
+      requestMedia();
+    }
+
+    if (playbackMode) {
+      const syncPlayback = () => {
+        const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 8;
+        applyProgress(video.ended ? 1 : video.currentTime / duration);
+      };
+      const handleEnded = () => applyProgress(1);
+
+      if ('IntersectionObserver' in window) {
+        playbackObserver = new IntersectionObserver(
+          (entries) => {
+            const entry = entries[entries.length - 1];
+            playbackVisible = Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.12);
+            if (playbackVisible) {
+              requestMedia();
+              playIfVisible();
+            } else {
+              video.pause();
+            }
+          },
+          { threshold: [0, 0.12, 0.45] }
+        );
+        playbackObserver.observe(section);
+      } else {
+        playbackVisible = true;
+        requestMedia();
+        playIfVisible();
+      }
+
+      video.addEventListener('loadedmetadata', syncPlayback);
+      video.addEventListener('timeupdate', syncPlayback);
+      video.addEventListener('ended', handleEnded);
+      video.addEventListener('canplay', markMediaReady);
+      video.addEventListener('error', markMediaError);
+      if (video.readyState >= 2) markMediaReady();
+
+      return () => {
+        video.pause();
+        mediaObserver?.disconnect();
+        playbackObserver?.disconnect();
+        visibilityObserver?.disconnect();
+        document.body.classList.remove('flow-jewellery-visible');
+        video.removeEventListener('loadedmetadata', syncPlayback);
+        video.removeEventListener('timeupdate', syncPlayback);
+        video.removeEventListener('ended', handleEnded);
+        video.removeEventListener('canplay', markMediaReady);
+        video.removeEventListener('error', markMediaError);
+      };
+    }
+
+    const sectionProgress = () => {
+      const stickyTop = Number.parseFloat(window.getComputedStyle(sticky).top) || 0;
+      const travel = Math.max(1, section.offsetHeight - sticky.offsetHeight);
+      return clamp((stickyTop - section.getBoundingClientRect().top) / travel);
+    };
+
+    const update = (timestamp: number) => {
+      queued = false;
+      const elapsed = lastFrameTime ? Math.min(64, timestamp - lastFrameTime) : 16;
+      lastFrameTime = timestamp;
+      targetProgress = sectionProgress();
+
+      const smoothing = 1 - Math.exp(-elapsed / 105);
+      renderedProgress += (targetProgress - renderedProgress) * smoothing;
+      if (Math.abs(targetProgress - renderedProgress) < 0.0003) renderedProgress = targetProgress;
+
+      const progress = renderedProgress;
+      const videoProgress = range(progress, 0.05, 0.93);
+      applyProgress(progress);
 
       if (Number.isFinite(video.duration) && video.duration > 0) {
         const targetTime = Math.min(video.duration - 0.04, videoProgress * video.duration);
@@ -167,7 +238,7 @@ export function GoldAssemblyFeature() {
       window.removeEventListener('scroll', requestUpdate);
       window.removeEventListener('resize', requestUpdate);
     };
-  }, []);
+  }, [playbackMode, staticMode, videoSource]);
 
   return (
     <section
@@ -176,6 +247,7 @@ export function GoldAssemblyFeature() {
       className="flow-jewellery-story"
       data-flow-phase="introduction"
       data-flow-media={mediaState}
+      data-flow-mode={staticMode ? 'static' : playbackMode ? 'playback' : 'scrub'}
       aria-labelledby="gold-assembly-heading"
     >
       <div ref={stickyRef} className="flow-jewellery-sticky">
@@ -196,17 +268,18 @@ export function GoldAssemblyFeature() {
             alt=""
             rootMargin="900px 0px"
           />
-          <video
-            ref={videoRef}
-            muted
-            playsInline
-            preload="none"
-            poster={GOLD_ASSEMBLY_POSTER}
-            aria-label="Gold jewellery components assembling into a finished antique necklace"
-          >
-            <source media="(max-width: 720px)" src={GOLD_ASSEMBLY_MOBILE_VIDEO} type="video/mp4" />
-            <source src={GOLD_ASSEMBLY_VIDEO} type="video/mp4" />
-          </video>
+          {videoSource ? (
+            <video
+              key={videoSource}
+              ref={videoRef}
+              src={videoSource}
+              muted
+              playsInline
+              preload="none"
+              poster={GOLD_ASSEMBLY_POSTER}
+              aria-label="Gold jewellery components assembling into a finished antique necklace"
+            />
+          ) : null}
           <span className="flow-jewellery-shade" aria-hidden="true" />
         </div>
 

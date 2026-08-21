@@ -68,6 +68,11 @@
   opacity: 1;
 }
 
+.cinematic-stores-video.is-preload {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .cinematic-store-overlay {
   position: absolute;
   inset: 0;

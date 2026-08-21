@@ -4,13 +4,10 @@ import { StoreOverlay } from './StoreOverlay';
 import { StoresStatic } from './StoresStatic';
 import {
   STORES,
-  STORE_VIDEO_DESKTOP,
-  STORE_VIDEO_LITE,
-  STORE_VIDEO_MOBILE,
   STORE_VIDEO_POSTER,
   STORE_VIDEO_POSTER_MOBILE
 } from './stores.config';
-import { shouldUseLiteStoreVideo, useVideoScrub } from './useVideoScrub';
+import { useVideoScrub } from './useVideoScrub';
 import './stores.css';
 
 type VideoFrame = { left: number; top: number; width: number; height: number };
@@ -49,13 +46,7 @@ export function StoresSection() {
   const viewportRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [frame, setFrame] = useState<VideoFrame>({ left: 0, top: 0, width: 1280, height: 720 });
-  const [useLiteDesktopVideo] = useState(() => shouldUseLiteStoreVideo());
   const scrub = useVideoScrub({ sectionRef, videoRef });
-  const videoSource = scrub.mobileMode
-    ? STORE_VIDEO_MOBILE
-    : useLiteDesktopVideo
-      ? STORE_VIDEO_LITE
-      : STORE_VIDEO_DESKTOP;
   const posterSource = scrub.mobileMode ? STORE_VIDEO_POSTER_MOBILE : STORE_VIDEO_POSTER;
   const sourceSize = scrub.mobileMode ? { width: 540, height: 960 } : { width: 1280, height: 720 };
 
@@ -120,7 +111,12 @@ export function StoresSection() {
   const visibleBeat = scrub.calibrationBeat ?? scrub.activeBeat;
 
   return (
-    <section ref={sectionRef} className="cinematic-stores" aria-labelledby="cinematic-stores-title">
+    <section
+      ref={sectionRef}
+      className="cinematic-stores"
+      data-media-mode={scrub.segmentedPlaybackMode ? 'segmented-playback' : scrub.playbackMode ? 'playback' : 'scrub'}
+      aria-labelledby="cinematic-stores-title"
+    >
       <div ref={viewportRef} className="cinematic-stores-viewport" style={progressStyle}>
         <div className="cinematic-stores-frame" style={frameStyle}>
           <img
@@ -131,20 +127,34 @@ export function StoresSection() {
             height={sourceSize.height}
           />
           {scrub.mediaMounted ? (
-            <video
-              key={videoSource}
-              ref={videoRef}
-              className={`cinematic-stores-video${scrub.videoReady ? ' is-ready' : ''}`}
-              src={videoSource}
-              poster={posterSource}
-              muted
-              playsInline
-              preload="auto"
-              aria-hidden="true"
-              tabIndex={-1}
-              onCanPlay={scrub.markVideoReady}
-              onError={scrub.markVideoFailed}
-            />
+            <>
+              <video
+                key={scrub.videoSource}
+                ref={videoRef}
+                className={`cinematic-stores-video${scrub.videoReady ? ' is-ready' : ''}`}
+                src={scrub.videoSource}
+                poster={posterSource}
+                muted
+                playsInline
+                preload="auto"
+                aria-hidden="true"
+                tabIndex={-1}
+                onCanPlay={scrub.markVideoReady}
+                onError={scrub.markVideoFailed}
+              />
+              {scrub.nextVideoSource ? (
+                <video
+                  key={scrub.nextVideoSource}
+                  className="cinematic-stores-video is-preload"
+                  src={scrub.nextVideoSource}
+                  muted
+                  playsInline
+                  preload="auto"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                />
+              ) : null}
+            </>
           ) : null}
           <StoreOverlay
             stores={stores}
