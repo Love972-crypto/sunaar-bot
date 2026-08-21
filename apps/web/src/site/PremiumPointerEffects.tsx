@@ -34,6 +34,7 @@ export function PremiumPointerEffects() {
     if (!finePointer.matches || reducedMotion.matches) return;
 
     let frame = 0;
+    let rendering = false;
     let targetX = window.innerWidth / 2;
     let targetY = window.innerHeight / 2;
     let ringX = targetX;
@@ -51,9 +52,33 @@ export function PremiumPointerEffects() {
     };
 
     const hide = () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      frame = 0;
+      rendering = false;
       ring.dataset.visible = 'false';
       dot.dataset.visible = 'false';
       resetSurface();
+    };
+
+    const render = () => {
+      ringX += (targetX - ringX) * 0.18;
+      ringY += (targetY - ringY) * 0.18;
+      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
+      dot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
+
+      if (Math.abs(targetX - ringX) > 0.08 || Math.abs(targetY - ringY) > 0.08) {
+        frame = window.requestAnimationFrame(render);
+        return;
+      }
+
+      rendering = false;
+      frame = 0;
+    };
+
+    const scheduleRender = () => {
+      if (rendering) return;
+      rendering = true;
+      frame = window.requestAnimationFrame(render);
     };
 
     const onPointerMove = (event: PointerEvent) => {
@@ -80,20 +105,12 @@ export function PremiumPointerEffects() {
         activeSurface.style.setProperty('--surface-shift-x', `${metrics.shiftX.toFixed(2)}px`);
         activeSurface.style.setProperty('--surface-shift-y', `${metrics.shiftY.toFixed(2)}px`);
       }
+      scheduleRender();
     };
 
     const onPointerDown = () => { ring.dataset.pressed = 'true'; };
     const onPointerUp = () => { ring.dataset.pressed = 'false'; };
 
-    const render = () => {
-      ringX += (targetX - ringX) * 0.18;
-      ringY += (targetY - ringY) * 0.18;
-      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
-      dot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
-      frame = window.requestAnimationFrame(render);
-    };
-
-    frame = window.requestAnimationFrame(render);
     document.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerdown', onPointerDown, { passive: true });
     document.addEventListener('pointerup', onPointerUp, { passive: true });
@@ -101,7 +118,7 @@ export function PremiumPointerEffects() {
     window.addEventListener('blur', hide);
 
     return () => {
-      window.cancelAnimationFrame(frame);
+      if (frame) window.cancelAnimationFrame(frame);
       resetSurface();
       document.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerdown', onPointerDown);

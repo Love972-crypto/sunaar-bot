@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useGSAP } from '@gsap/react';
+import gsap from 'gsap';
+import { useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useMotionRuntime } from './motion/MotionRuntime';
 
 type JewelleryChapter = {
   id: string;
@@ -86,14 +89,13 @@ export function FlowJewelleryFeature() {
   const sectionRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
   const [activeChapter, setActiveChapter] = useState(0);
+  const { tier } = useMotionRuntime();
 
-  useEffect(() => {
+  useGSAP(() => {
     const section = sectionRef.current;
     const sticky = stickyRef.current;
     if (!section || !sticky) return;
 
-    let frameRequest = 0;
-    let frameQueued = false;
     let visibilityObserver: IntersectionObserver | undefined;
     let currentChapter = 0;
 
@@ -111,11 +113,8 @@ export function FlowJewelleryFeature() {
       visibilityObserver.observe(section);
     }
 
-    const update = () => {
-      frameQueued = false;
-      const stickyTop = Number.parseFloat(window.getComputedStyle(sticky).top) || 0;
-      const travel = Math.max(1, section.offsetHeight - sticky.offsetHeight);
-      const progress = clamp((stickyTop - section.getBoundingClientRect().top) / travel);
+    const applyProgress = (rawProgress: number) => {
+      const progress = clamp(rawProgress);
       const chapterPosition = Math.min(
         FLOW_JEWELLERY_CHAPTERS.length - 0.0001,
         progress * FLOW_JEWELLERY_CHAPTERS.length
@@ -137,24 +136,35 @@ export function FlowJewelleryFeature() {
       }
     };
 
-    const requestUpdate = () => {
-      if (frameQueued) return;
-      frameQueued = true;
-      frameRequest = window.requestAnimationFrame(update);
+    const bounds = () => {
+      const stickyTop = Number.parseFloat(window.getComputedStyle(sticky).top) || 0;
+      const travel = Math.max(1, section.offsetHeight - sticky.offsetHeight);
+      return { stickyTop, travel };
     };
+    const state = { progress: 0 };
+    const scrub = tier === 'cinematic' ? 0.36 : tier === 'balanced' ? 0.18 : true;
 
-    update();
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate);
+    applyProgress(0);
+    const progressTween = gsap.to(state, {
+      progress: 1,
+      ease: 'none',
+      onUpdate: () => applyProgress(state.progress),
+      scrollTrigger: {
+        trigger: section,
+        start: () => `top top+=${bounds().stickyTop}`,
+        end: () => `+=${bounds().travel}`,
+        scrub,
+        invalidateOnRefresh: true
+      }
+    });
 
     return () => {
-      window.cancelAnimationFrame(frameRequest);
+      progressTween.scrollTrigger?.kill();
+      progressTween.kill();
       visibilityObserver?.disconnect();
       document.body.classList.remove('heritage-editorial-visible');
-      window.removeEventListener('scroll', requestUpdate);
-      window.removeEventListener('resize', requestUpdate);
     };
-  }, []);
+  }, { scope: sectionRef, dependencies: [tier], revertOnUpdate: true });
 
   const jumpToChapter = (index: number) => {
     const section = sectionRef.current;

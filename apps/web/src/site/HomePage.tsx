@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Gem, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useChatDock } from './ChatDockContext';
@@ -6,6 +6,7 @@ import { DeferredImage } from './DeferredImage';
 import { GoldAssemblyFeature } from './GoldAssemblyFeature';
 import { FlowJewelleryFeature } from './FlowJewelleryFeature';
 import { useMotionRuntime } from './motion/MotionRuntime';
+import { useHomeEditorialMotion } from './motion/useHomeEditorialMotion';
 import { useHomeOpeningMotion } from './motion/useHomeOpeningMotion';
 import { EnquiryForm, JewelleryGallery, SectionHeading, StoreFinder } from './SiteComponents';
 import { TestimonialsSection } from './TestimonialsSection';
@@ -64,7 +65,7 @@ function publishedAssetSource(value: unknown, content: PublishedSiteSnapshot | n
 
 export default function HomePage() {
   const { openChat } = useChatDock();
-  const { tier } = useMotionRuntime();
+  const { tier, coarsePointer, scrollScrubEnabled } = useMotionRuntime();
   const { content } = useSiteContext();
   const activeCollections = usePublishedCollections(collections);
   const zeroMakingFact = usePublishedBusinessFact('offer.zero_making');
@@ -198,6 +199,17 @@ export default function HomePage() {
     tier
   });
 
+  useHomeEditorialMotion({
+    scope: pageRef,
+    flagship: storyRef,
+    diamond: diamondRef,
+    antique: antiqueRef,
+    antiqueVideo: antiqueVideoRef,
+    tier,
+    coarsePointer,
+    scrollScrubEnabled
+  });
+
   useLayoutEffect(() => {
     const page = pageRef.current;
     const header = document.querySelector<HTMLElement>('.site-header');
@@ -217,154 +229,6 @@ export default function HomePage() {
     return () => {
       resizeObserver?.disconnect();
       window.removeEventListener('resize', syncHeaderHeight);
-    };
-  }, []);
-
-  useEffect(() => {
-    const flagshipSection = storyRef.current;
-    const diamondSection = diamondRef.current;
-    const antiqueSection = antiqueRef.current;
-    const antiqueVideo = antiqueVideoRef.current;
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if ((!flagshipSection && !diamondSection && !antiqueSection) || reducedMotion) {
-      if (antiqueSection) antiqueSection.dataset.antiqueStep = 'complete';
-      return;
-    }
-    const directMobileScrub = window.matchMedia('(max-width: 560px)').matches;
-
-    let frame = 0;
-    let queued = false;
-    let lastStoryStep = '';
-    let lastAntiqueStep = '';
-    let antiqueTargetProgress = 0;
-    let antiqueRenderedProgress = 0;
-    let lastFrameTime = 0;
-    let antiqueMediaRequested = false;
-    let antiqueMediaObserver: IntersectionObserver | undefined;
-
-    const requestAntiqueMedia = () => {
-      if (!antiqueVideo || antiqueMediaRequested) return;
-      antiqueMediaRequested = true;
-      antiqueVideo.dataset.mediaState = 'loading';
-      antiqueVideo.preload = 'auto';
-      antiqueVideo.load();
-    };
-
-    const markAntiqueMediaReady = () => {
-      if (antiqueVideo) antiqueVideo.dataset.mediaState = 'ready';
-    };
-
-    if (antiqueSection && antiqueVideo) {
-      antiqueVideo.dataset.mediaState = 'waiting';
-      if ('IntersectionObserver' in window) {
-        antiqueMediaObserver = new IntersectionObserver(
-          (entries) => {
-            if (!entries.some((entry) => entry.isIntersecting)) return;
-            requestAntiqueMedia();
-            antiqueMediaObserver?.disconnect();
-          },
-          { rootMargin: '900px 0px', threshold: 0 }
-        );
-        antiqueMediaObserver.observe(antiqueSection);
-      } else {
-        requestAntiqueMedia();
-      }
-    }
-
-    const sectionProgress = (section: HTMLElement) => {
-      const bounds = section.getBoundingClientRect();
-      const sticky = section.firstElementChild as HTMLElement | null;
-      const stickyTop = sticky ? Number.parseFloat(window.getComputedStyle(sticky).top) || 0 : 0;
-      const stickyHeight = sticky?.offsetHeight || window.innerHeight;
-      const travel = Math.max(1, section.offsetHeight - stickyHeight);
-      return Math.min(1, Math.max(0, (stickyTop - bounds.top) / travel));
-    };
-
-    const update = (timestamp: number) => {
-      queued = false;
-      const elapsed = lastFrameTime ? Math.min(64, timestamp - lastFrameTime) : 16;
-      lastFrameTime = timestamp;
-
-      if (flagshipSection) {
-        const progress = sectionProgress(flagshipSection);
-        const step = progress < 0.34 ? 'one' : progress < 0.67 ? 'two' : 'three';
-        flagshipSection.style.setProperty('--story-progress', progress.toFixed(3));
-        flagshipSection.style.setProperty('--story-y', `${(progress * -18).toFixed(2)}px`);
-        flagshipSection.style.setProperty('--story-scale', (1.03 + progress * 0.035).toFixed(4));
-        flagshipSection.style.setProperty('--story-width', `${(progress * 100).toFixed(1)}%`);
-        if (step !== lastStoryStep) {
-          flagshipSection.dataset.storyStep = step;
-          lastStoryStep = step;
-        }
-      }
-
-      if (diamondSection) {
-        const progress = sectionProgress(diamondSection);
-        diamondSection.style.setProperty('--diamond-scale', (1.14 - progress * 0.14).toFixed(4));
-        diamondSection.style.setProperty('--diamond-y', `${((1 - progress) * 28).toFixed(2)}px`);
-        diamondSection.style.setProperty('--diamond-progress', progress.toFixed(3));
-        diamondSection.dataset.motionPhase = progress < 0.52 ? 'detail' : 'whole';
-      }
-
-      if (antiqueSection) {
-        const antiqueBounds = antiqueSection.getBoundingClientRect();
-        if (
-          !antiqueMediaRequested &&
-          antiqueBounds.top < window.innerHeight + 900 &&
-          antiqueBounds.bottom > -900
-        ) {
-          requestAntiqueMedia();
-          antiqueMediaObserver?.disconnect();
-        }
-        antiqueTargetProgress = sectionProgress(antiqueSection);
-        const easing = 1 - Math.exp(-elapsed / 210);
-        antiqueRenderedProgress = directMobileScrub
-          ? antiqueTargetProgress
-          : antiqueRenderedProgress + (antiqueTargetProgress - antiqueRenderedProgress) * easing;
-        if (Math.abs(antiqueTargetProgress - antiqueRenderedProgress) < 0.0003) {
-          antiqueRenderedProgress = antiqueTargetProgress;
-        }
-        const progress = antiqueRenderedProgress;
-        const step = progress < 0.34 ? 'lift' : progress < 0.7 ? 'settle' : 'complete';
-        antiqueSection.style.setProperty('--antique-progress', progress.toFixed(3));
-        if (antiqueVideo && Number.isFinite(antiqueVideo.duration) && antiqueVideo.duration > 0) {
-          const targetTime = Math.min(antiqueVideo.duration - 0.04, progress * antiqueVideo.duration);
-          if (Math.abs(antiqueVideo.currentTime - targetTime) > 0.035) {
-            antiqueVideo.currentTime = targetTime;
-          }
-        }
-        if (step !== lastAntiqueStep) {
-          antiqueSection.dataset.antiqueStep = step;
-          lastAntiqueStep = step;
-        }
-      }
-
-      if (antiqueSection && Math.abs(antiqueTargetProgress - antiqueRenderedProgress) >= 0.0003 && !queued) {
-        queued = true;
-        frame = window.requestAnimationFrame(update);
-      }
-    };
-
-    const requestUpdate = () => {
-      if (queued) return;
-      queued = true;
-      frame = window.requestAnimationFrame(update);
-    };
-
-    requestUpdate();
-    antiqueVideo?.addEventListener('loadedmetadata', requestUpdate);
-    antiqueVideo?.addEventListener('durationchange', requestUpdate);
-    antiqueVideo?.addEventListener('canplay', markAntiqueMediaReady);
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      antiqueMediaObserver?.disconnect();
-      antiqueVideo?.removeEventListener('loadedmetadata', requestUpdate);
-      antiqueVideo?.removeEventListener('durationchange', requestUpdate);
-      antiqueVideo?.removeEventListener('canplay', markAntiqueMediaReady);
-      window.removeEventListener('scroll', requestUpdate);
-      window.removeEventListener('resize', requestUpdate);
     };
   }, []);
 

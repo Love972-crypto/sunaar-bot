@@ -1196,6 +1196,71 @@ body.site-mobile-menu-open {
   transform: scaleX(var(--antique-progress));
 }
 
+.antique-motion-story[data-antique-mode="playback"] .antique-motion-progress i {
+  transition: transform 220ms linear;
+}
+
+.antique-motion-story[data-antique-mode="static"] {
+  height: auto;
+}
+
+.antique-motion-story[data-antique-mode="static"] .antique-motion-sticky {
+  position: relative;
+  top: auto;
+  min-height: 100svh;
+  height: 100svh;
+}
+
+.antique-motion-story[data-antique-mode="static"] .antique-motion-media video,
+.antique-motion-story[data-antique-mode="static"] .antique-motion-progress {
+  display: none;
+}
+
+.antique-motion-story[data-antique-mode="static"] .antique-motion-poster {
+  opacity: 1;
+}
+
+.flagship-story[data-editorial-mode="static"],
+.diamond-motion-story[data-editorial-mode="static"] {
+  height: auto;
+}
+
+.flagship-story[data-editorial-mode="static"] .flagship-sticky,
+.diamond-motion-story[data-editorial-mode="static"] .diamond-motion-sticky {
+  position: relative;
+  top: auto;
+  min-height: 100svh;
+  height: 100svh;
+}
+
+html[data-motion-pointer="coarse"] .heritage-product-frame,
+html[data-motion-tier="lite"] .heritage-product-frame,
+html[data-motion-tier="reduced"] .heritage-product-frame {
+  filter: none;
+  will-change: auto;
+}
+
+html[data-motion-pointer="coarse"] :is(.collection-tile img, .piece-media img),
+html[data-motion-tier="lite"] :is(.collection-tile img, .piece-media img) {
+  will-change: auto;
+}
+
+html[data-motion-pointer="coarse"] :is(
+  .site-header.is-home,
+  .home-page-editorial .collection-tile-copy,
+  .home-page-editorial .hero-offer-note,
+  .piece-media > span
+),
+html[data-motion-tier="lite"] :is(
+  .site-header.is-home,
+  .home-page-editorial .collection-tile-copy,
+  .home-page-editorial .hero-offer-note,
+  .piece-media > span
+) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 .jewellery-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
