@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useMotionRuntime } from './motion/MotionRuntime';
 
 type SurfaceBounds = Pick<DOMRectReadOnly, 'left' | 'top' | 'width' | 'height'>;
 
@@ -21,11 +22,12 @@ const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, [role="button"
 export function PremiumPointerEffects() {
   const ringRef = useRef<HTMLSpanElement>(null);
   const dotRef = useRef<HTMLSpanElement>(null);
+  const { pointerEffectsEnabled } = useMotionRuntime();
 
   useEffect(() => {
     const ring = ringRef.current;
     const dot = dotRef.current;
-    if (!ring || !dot) return;
+    if (!ring || !dot || !pointerEffectsEnabled) return;
 
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -107,7 +109,7 @@ export function PremiumPointerEffects() {
       document.documentElement.removeEventListener('mouseleave', hide);
       window.removeEventListener('blur', hide);
     };
-  }, []);
+  }, [pointerEffectsEnabled]);
 
   return (
     <>

@@ -19,6 +19,7 @@ import { PremiumPointerEffects } from './PremiumPointerEffects';
 import { SiteSeo } from './SiteSeo';
 import { SiteContextProvider, usePublishedCollections, useSiteContext } from './SiteContext';
 import { SunaarBrand } from './SunaarBrand';
+import { MotionRuntimeProvider } from './motion/MotionRuntime';
 import { collections } from './siteData';
 
 const primaryLinks = [
@@ -317,20 +318,22 @@ function SiteFrame() {
   }, [location.pathname]);
 
   return (
-    <div className="public-site" ref={motionRootRef}>
-      <a className="skip-link" href="#site-content">
-        Skip to content
-      </a>
-      {previewMode ? <div className="private-draft-preview-indicator">Private draft preview</div> : null}
-      <SiteSeo />
-      <SiteHeader />
-      <main id="site-content" className="site-content">
-        <Outlet />
-      </main>
-      <SiteFooter />
-      <PremiumPointerEffects />
-      <PublicWidget />
-    </div>
+    <MotionRuntimeProvider pathname={location.pathname}>
+      <div className="public-site" ref={motionRootRef}>
+        <a className="skip-link" href="#site-content">
+          Skip to content
+        </a>
+        {previewMode ? <div className="private-draft-preview-indicator">Private draft preview</div> : null}
+        <SiteSeo />
+        <SiteHeader />
+        <main id="site-content" className="site-content">
+          <Outlet />
+        </main>
+        <SiteFooter />
+        <PremiumPointerEffects />
+        <PublicWidget />
+      </div>
+    </MotionRuntimeProvider>
   );
 }
 
