@@ -5485,6 +5485,8 @@ body.sunaar-intro-active {
   --opening-marker-scale: 0.72;
   --opening-image-scale: 1.025;
   --opening-image-x: 0.7%;
+  --opening-light-x: -24vw;
+  --opening-journey-progress: 0;
   position: relative;
   height: calc(clamp(620px, calc(100svh - 110px), 900px) + 108svh);
   color: #fffaf1;
@@ -5508,6 +5510,52 @@ body.sunaar-intro-active {
 
 .home-opening .home-hero-shade {
   z-index: 1;
+}
+
+.opening-light-sweep,
+.diamond-offer-light-sweep {
+  position: absolute;
+  top: -12%;
+  bottom: -12%;
+  z-index: 1;
+  width: clamp(46px, 7vw, 110px);
+  background: rgba(255, 236, 190, 0.11);
+  box-shadow: 0 0 44px rgba(255, 226, 156, 0.09);
+  pointer-events: none;
+  transform: translate3d(var(--opening-light-x), 0, 0) skewX(-11deg);
+  will-change: transform;
+}
+
+.opening-journey-index {
+  position: absolute;
+  top: 50%;
+  right: clamp(24px, 3.6vw, 68px);
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: rgba(255, 248, 234, 0.68);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.opening-journey-index i {
+  position: relative;
+  width: 1px;
+  height: clamp(54px, 9vh, 92px);
+  overflow: hidden;
+  background: rgba(255, 248, 234, 0.24);
+}
+
+.opening-journey-index b {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: #e7ca86;
+  transform: scaleY(var(--opening-journey-progress));
+  transform-origin: top center;
 }
 
 .zero-making-field,
@@ -6939,11 +6987,17 @@ body.sunaar-intro-active {
   --diamond-terms-opacity: 0;
   --diamond-terms-y: 12px;
   --diamond-index-opacity: 0;
+  --diamond-light-x: -24vw;
+  --diamond-journey-progress: 0;
   position: relative;
   height: calc(clamp(620px, calc(100svh - 110px), 900px) + 108svh);
   color: #fffaf1;
   background: #08110e;
   scroll-margin-top: 110px;
+}
+
+.diamond-offer-light-sweep {
+  transform: translate3d(var(--diamond-light-x), 0, 0) skewX(-11deg);
 }
 
 .diamond-offer-scroll-sticky.diamond-offer-section.diamond-offer {
@@ -6999,6 +7053,28 @@ body.sunaar-intro-active {
 .diamond-offer-scroll-story .diamond-offer-index {
   opacity: var(--diamond-index-opacity);
   transform: translate3d(0, 10px, 0);
+}
+
+.diamond-offer-scroll-story .diamond-offer-index::after {
+  display: block;
+  width: 72px;
+  height: 1px;
+  margin-top: 9px;
+  background: #e7ca86;
+  content: '';
+  transform: scaleX(var(--diamond-journey-progress));
+  transform-origin: left center;
+}
+
+html[data-motion-tier="lite"] :is(.opening-light-sweep, .diamond-offer-light-sweep),
+html[data-motion-tier="reduced"] :is(.opening-light-sweep, .diamond-offer-light-sweep) {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .opening-journey-index {
+    display: none;
+  }
 }
 
 .diamond-offer-scroll-story[data-scroll-phase="arrival"] .diamond-offer-action {

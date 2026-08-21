@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DeferredImage } from './DeferredImage';
@@ -90,11 +91,6 @@ export function GoldAssemblyFeature() {
     setMediaState('waiting');
     applyProgress(0);
 
-    let frameRequest = 0;
-    let queued = false;
-    let lastFrameTime = 0;
-    let targetProgress = 0;
-    let renderedProgress = 0;
     let mediaRequested = false;
     let mediaObserver: IntersectionObserver | undefined;
     let playbackObserver: IntersectionObserver | undefined;
@@ -181,62 +177,53 @@ export function GoldAssemblyFeature() {
       };
     }
 
-    const sectionProgress = () => {
-      const stickyTop = Number.parseFloat(window.getComputedStyle(sticky).top) || 0;
-      const travel = Math.max(1, section.offsetHeight - sticky.offsetHeight);
-      return clamp((stickyTop - section.getBoundingClientRect().top) / travel);
-    };
-
-    const update = (timestamp: number) => {
-      queued = false;
-      const elapsed = lastFrameTime ? Math.min(64, timestamp - lastFrameTime) : 16;
-      lastFrameTime = timestamp;
-      targetProgress = sectionProgress();
-
-      const smoothing = 1 - Math.exp(-elapsed / 105);
-      renderedProgress += (targetProgress - renderedProgress) * smoothing;
-      if (Math.abs(targetProgress - renderedProgress) < 0.0003) renderedProgress = targetProgress;
-
-      const progress = renderedProgress;
+    const progressState = { value: 0 };
+    const syncScrubFrame = () => {
+      const progress = clamp(progressState.value);
       const videoProgress = range(progress, 0.05, 0.93);
       applyProgress(progress);
-
       if (Number.isFinite(video.duration) && video.duration > 0) {
         const targetTime = Math.min(video.duration - 0.04, videoProgress * video.duration);
-        if (Math.abs(video.currentTime - targetTime) > 0.04) video.currentTime = targetTime;
-      }
-
-      if (Math.abs(targetProgress - renderedProgress) >= 0.0003 && !queued) {
-        queued = true;
-        frameRequest = window.requestAnimationFrame(update);
+        if (Math.abs(video.currentTime - targetTime) > 0.035) video.currentTime = targetTime;
       }
     };
-
-    const requestUpdate = () => {
-      if (queued) return;
-      queued = true;
-      frameRequest = window.requestAnimationFrame(update);
+    const bounds = () => {
+      const stickyTop = Number.parseFloat(window.getComputedStyle(sticky).top) || 0;
+      const travel = Math.max(1, section.offsetHeight - sticky.offsetHeight);
+      return { stickyTop, travel };
     };
+    const scrubTween = gsap.to(progressState, {
+      value: 1,
+      ease: 'none',
+      onUpdate: syncScrubFrame,
+      scrollTrigger: {
+        trigger: section,
+        start: () => `top top+=${bounds().stickyTop}`,
+        end: () => `+=${bounds().travel}`,
+        scrub: 0.36,
+        invalidateOnRefresh: true,
+        onEnter: requestMedia,
+        onEnterBack: requestMedia
+      }
+    });
 
-    requestUpdate();
-    video.addEventListener('loadedmetadata', requestUpdate);
-    video.addEventListener('durationchange', requestUpdate);
+    video.pause();
+    syncScrubFrame();
+    video.addEventListener('loadedmetadata', syncScrubFrame);
+    video.addEventListener('durationchange', syncScrubFrame);
     video.addEventListener('canplay', markMediaReady);
     video.addEventListener('error', markMediaError);
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate);
 
     return () => {
-      window.cancelAnimationFrame(frameRequest);
+      scrubTween.scrollTrigger?.kill();
+      scrubTween.kill();
       mediaObserver?.disconnect();
       visibilityObserver?.disconnect();
       document.body.classList.remove('flow-jewellery-visible');
-      video.removeEventListener('loadedmetadata', requestUpdate);
-      video.removeEventListener('durationchange', requestUpdate);
+      video.removeEventListener('loadedmetadata', syncScrubFrame);
+      video.removeEventListener('durationchange', syncScrubFrame);
       video.removeEventListener('canplay', markMediaReady);
       video.removeEventListener('error', markMediaError);
-      window.removeEventListener('scroll', requestUpdate);
-      window.removeEventListener('resize', requestUpdate);
     };
   }, [playbackMode, staticMode, videoSource]);
 

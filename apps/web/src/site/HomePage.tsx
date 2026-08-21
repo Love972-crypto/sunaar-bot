@@ -5,6 +5,8 @@ import { useChatDock } from './ChatDockContext';
 import { DeferredImage } from './DeferredImage';
 import { GoldAssemblyFeature } from './GoldAssemblyFeature';
 import { FlowJewelleryFeature } from './FlowJewelleryFeature';
+import { useMotionRuntime } from './motion/MotionRuntime';
+import { useHomeOpeningMotion } from './motion/useHomeOpeningMotion';
 import { EnquiryForm, JewelleryGallery, SectionHeading, StoreFinder } from './SiteComponents';
 import { TestimonialsSection } from './TestimonialsSection';
 import {
@@ -62,6 +64,7 @@ function publishedAssetSource(value: unknown, content: PublishedSiteSnapshot | n
 
 export default function HomePage() {
   const { openChat } = useChatDock();
+  const { tier } = useMotionRuntime();
   const { content } = useSiteContext();
   const activeCollections = usePublishedCollections(collections);
   const zeroMakingFact = usePublishedBusinessFact('offer.zero_making');
@@ -186,6 +189,15 @@ export default function HomePage() {
   const antiqueRef = useRef<HTMLElement>(null);
   const antiqueVideoRef = useRef<HTMLVideoElement>(null);
 
+  useHomeOpeningMotion({
+    scope: pageRef,
+    offer: offerRef,
+    diamond: diamondOfferRef,
+    savingValue: savingValueRef,
+    savingAmount,
+    tier
+  });
+
   useLayoutEffect(() => {
     const page = pageRef.current;
     const header = document.querySelector<HTMLElement>('.site-header');
@@ -207,160 +219,6 @@ export default function HomePage() {
       window.removeEventListener('resize', syncHeaderHeight);
     };
   }, []);
-
-  useEffect(() => {
-    const offerSection = offerRef.current;
-    const diamondOfferSection = diamondOfferRef.current;
-    const savingValue = savingValueRef.current;
-    if (!offerSection && !diamondOfferSection) return;
-
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) {
-      if (savingValue) savingValue.textContent = `Rs.${savingAmount.toLocaleString('en-IN')}+`;
-      return;
-    }
-    const directMobileScrub = window.matchMedia('(max-width: 560px)').matches;
-
-    let frame = 0;
-    let queued = false;
-    let lastFrameTime = 0;
-    let openingProgress = 0;
-    let diamondProgress = 0;
-
-    const clamp = (value: number) => Math.min(1, Math.max(0, value));
-    const ease = (value: number) => {
-      const normalized = clamp(value);
-      return normalized * normalized * (3 - 2 * normalized);
-    };
-    const range = (value: number, start: number, end: number) => ease((value - start) / (end - start));
-    const formatAmount = (value: number) => `Rs.${value.toLocaleString('en-IN')}+`;
-    const sectionProgress = (section: HTMLElement) => {
-      const sticky = section.firstElementChild as HTMLElement | null;
-      const travel = Math.max(1, section.offsetHeight - (sticky?.offsetHeight ?? window.innerHeight));
-      const stickyTop = sticky ? Number.parseFloat(window.getComputedStyle(sticky).top) || 0 : 0;
-      return clamp((stickyTop - section.getBoundingClientRect().top) / travel);
-    };
-
-    const update = (timestamp: number) => {
-      queued = false;
-      const elapsed = lastFrameTime ? Math.min(64, timestamp - lastFrameTime) : 16;
-      lastFrameTime = timestamp;
-      const smoothing = 1 - Math.exp(-elapsed / 82);
-      const openingTarget = offerSection ? sectionProgress(offerSection) : 0;
-      const diamondTarget = diamondOfferSection ? sectionProgress(diamondOfferSection) : 0;
-      openingProgress = directMobileScrub
-        ? openingTarget
-        : openingProgress + (openingTarget - openingProgress) * smoothing;
-      diamondProgress = directMobileScrub
-        ? diamondTarget
-        : diamondProgress + (diamondTarget - diamondProgress) * smoothing;
-
-      if (Math.abs(openingTarget - openingProgress) < 0.0003) openingProgress = openingTarget;
-      if (Math.abs(diamondTarget - diamondProgress) < 0.0003) diamondProgress = diamondTarget;
-
-      if (offerSection) {
-        const heroOut = range(openingProgress, 0.03, 0.3);
-        const field = range(openingProgress, 0.08, 0.34);
-        const offerIn = range(openingProgress, 0.1, 0.36);
-        const brand = range(openingProgress, 0.16, 0.42);
-        const ring = range(openingProgress, 0.2, 0.5);
-        const zero = range(openingProgress, 0.26, 0.55);
-        const comparison = range(openingProgress, 0.42, 0.67);
-        const strike = range(openingProgress, 0.52, 0.72);
-        const saving = range(openingProgress, 0.6, 0.81);
-        const detail = range(openingProgress, 0.69, 0.88);
-        const terms = range(openingProgress, 0.77, 0.94);
-        const marker = range(openingProgress, 0.7, 0.92);
-
-        offerSection.style.setProperty('--opening-hero-opacity', (1 - heroOut).toFixed(4));
-        offerSection.style.setProperty('--opening-hero-y', `${(-22 * heroOut).toFixed(2)}px`);
-        offerSection.style.setProperty('--opening-field-opacity', field.toFixed(4));
-        offerSection.style.setProperty('--opening-frame-opacity', range(openingProgress, 0.13, 0.4).toFixed(4));
-        offerSection.style.setProperty('--opening-offer-opacity', offerIn.toFixed(4));
-        offerSection.style.setProperty('--opening-offer-y', `${(34 * (1 - offerIn)).toFixed(2)}px`);
-        offerSection.style.setProperty('--opening-brand-progress', brand.toFixed(4));
-        offerSection.style.setProperty('--opening-ring-offset', (930 * (1 - ring)).toFixed(2));
-        offerSection.style.setProperty('--opening-zero-progress', zero.toFixed(4));
-        offerSection.style.setProperty('--opening-zero-scale', (0.72 + zero * 0.28).toFixed(4));
-        offerSection.style.setProperty('--opening-compare-progress', comparison.toFixed(4));
-        offerSection.style.setProperty('--opening-strike-progress', strike.toFixed(4));
-        offerSection.style.setProperty('--opening-saving-progress', saving.toFixed(4));
-        offerSection.style.setProperty('--opening-detail-progress', detail.toFixed(4));
-        offerSection.style.setProperty('--opening-terms-progress', terms.toFixed(4));
-        offerSection.style.setProperty('--opening-marker-progress', marker.toFixed(4));
-        offerSection.style.setProperty('--opening-marker-scale', (0.72 + marker * 0.28).toFixed(4));
-        offerSection.style.setProperty('--opening-image-scale', (1.025 - openingProgress * 0.025).toFixed(4));
-        offerSection.style.setProperty('--opening-image-x', `${(0.7 - openingProgress * 0.7).toFixed(3)}%`);
-        offerSection.dataset.openingPhase = openingProgress < 0.08
-          ? 'hero'
-          : openingProgress < 0.34
-            ? 'transition'
-            : 'offer';
-
-        const animatedAmount = Math.round((savingAmount * saving) / 50) * 50;
-        if (savingValue) savingValue.textContent = formatAmount(animatedAmount);
-      }
-
-      if (diamondOfferSection) {
-        const image = range(diamondProgress, 0.02, 0.63);
-        const kicker = range(diamondProgress, 0.08, 0.28);
-        const value = range(diamondProgress, 0.17, 0.48);
-        const heading = range(diamondProgress, 0.36, 0.62);
-        const line = range(diamondProgress, 0.48, 0.7);
-        const action = range(diamondProgress, 0.59, 0.8);
-        const terms = range(diamondProgress, 0.68, 0.88);
-        const index = range(diamondProgress, 0.12, 0.34);
-
-        diamondOfferSection.style.setProperty('--diamond-image-opacity', (0.28 + image * 0.56).toFixed(4));
-        diamondOfferSection.style.setProperty('--diamond-image-x', `${(58 * (1 - image)).toFixed(2)}px`);
-        diamondOfferSection.style.setProperty('--diamond-image-scale', (1.065 - image * 0.065).toFixed(4));
-        diamondOfferSection.style.setProperty('--diamond-kicker-opacity', kicker.toFixed(4));
-        diamondOfferSection.style.setProperty('--diamond-kicker-y', `${(18 * (1 - kicker)).toFixed(2)}px`);
-        diamondOfferSection.style.setProperty('--diamond-value-opacity', value.toFixed(4));
-        diamondOfferSection.style.setProperty('--diamond-value-x', `${(-26 * (1 - value)).toFixed(2)}px`);
-        diamondOfferSection.style.setProperty('--diamond-value-scale', (0.9 + value * 0.1).toFixed(4));
-        diamondOfferSection.style.setProperty('--diamond-heading-opacity', heading.toFixed(4));
-        diamondOfferSection.style.setProperty('--diamond-heading-y', `${(22 * (1 - heading)).toFixed(2)}px`);
-        diamondOfferSection.style.setProperty('--diamond-line-opacity', line.toFixed(4));
-        diamondOfferSection.style.setProperty('--diamond-line-y', `${(18 * (1 - line)).toFixed(2)}px`);
-        diamondOfferSection.style.setProperty('--diamond-action-opacity', action.toFixed(4));
-        diamondOfferSection.style.setProperty('--diamond-action-y', `${(16 * (1 - action)).toFixed(2)}px`);
-        diamondOfferSection.style.setProperty('--diamond-terms-opacity', terms.toFixed(4));
-        diamondOfferSection.style.setProperty('--diamond-terms-y', `${(12 * (1 - terms)).toFixed(2)}px`);
-        diamondOfferSection.style.setProperty('--diamond-index-opacity', index.toFixed(4));
-        diamondOfferSection.dataset.scrollPhase = diamondProgress < 0.08
-          ? 'arrival'
-          : diamondProgress < 0.9
-            ? 'reveal'
-            : 'complete';
-      }
-
-      if (
-        (Math.abs(openingTarget - openingProgress) >= 0.0003 ||
-          Math.abs(diamondTarget - diamondProgress) >= 0.0003) &&
-        !queued
-      ) {
-        queued = true;
-        frame = window.requestAnimationFrame(update);
-      }
-    };
-
-    const requestUpdate = () => {
-      if (queued) return;
-      queued = true;
-      frame = window.requestAnimationFrame(update);
-    };
-
-    requestUpdate();
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate);
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', requestUpdate);
-      window.removeEventListener('resize', requestUpdate);
-    };
-  }, [savingAmount]);
 
   useEffect(() => {
     const flagshipSection = storyRef.current;
@@ -531,6 +389,7 @@ export default function HomePage() {
             {...{ fetchpriority: 'high' }}
           />
           <div className="home-hero-shade" aria-hidden="true" />
+          <span className="opening-light-sweep" aria-hidden="true" />
           <div className="zero-making-field" aria-hidden="true" />
           <div className="zero-making-frame" aria-hidden="true" />
 
@@ -559,6 +418,10 @@ export default function HomePage() {
           <div className="hero-offer-note">
             <strong>{zeroMakingPercentage}% making</strong>
             <span>Scroll once to reveal the Sunaar value difference.</span>
+          </div>
+
+          <div className="opening-journey-index" aria-hidden="true">
+            <span>01</span><i><b /></i><span>03</span>
           </div>
 
           <div className="zero-making-offer">
@@ -644,6 +507,7 @@ export default function HomePage() {
       >
         <div className="diamond-offer diamond-offer-section diamond-offer-scroll-sticky">
           <div className="diamond-offer-surface" aria-hidden="true" />
+          <span className="diamond-offer-light-sweep" aria-hidden="true" />
           <DeferredImage
             className="diamond-offer-image"
             src={diamondImage.src}
@@ -666,7 +530,7 @@ export default function HomePage() {
             </Link>
             <small>{text(diamondOfferSection.terms, `Flat ${diamondPercentage}% off under the current offer. Eligible item, diamond value and final terms are confirmed at the showroom.`)}</small>
           </div>
-          <span className="diamond-offer-index" aria-hidden="true">02 / 02</span>
+          <span className="diamond-offer-index" aria-hidden="true">02 / 03</span>
         </div>
       </section>
 
