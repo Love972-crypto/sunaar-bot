@@ -2366,6 +2366,30 @@ describe('public template brain', () => {
     expect(answer?.answer.length).toBeLessThan(500);
   });
 
+  it('identifies Bandhan schedule and lock-in in an explicit cash-refund answer', async () => {
+    const query = 'Bhandhan kitty ka paisa cash me wapas milta hai?';
+    const entities = extractPublicEntities(query);
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(routePublicIntent(entities)).toBe('bhandhan');
+    expect(answer?.answer).toMatch(/Sunaar Bandhan/i);
+    expect(answer?.answer).toMatch(/9-month/i);
+    expect(answer?.answer).toMatch(/6-month/i);
+    expect(answer?.answer).toMatch(/promised cash refund/i);
+    expect(answer?.answer).toMatch(/accumulated installments/i);
+    expect(answer?.answer).toMatch(/without the scheme discount|bina scheme discount/i);
+    expect(answer?.answer).not.toMatch(/\bkitty\b|lucky[\s-]?draw/i);
+  });
+
+  it('keeps SwarnaNidhi refund wording specific to its own schedule', async () => {
+    const answer = await answerWithPublicTemplateBrain('SwarnaNidhi ka cash refund milega?');
+
+    expect(answer?.answer).toMatch(/Sunaar SwarnaNidhi/i);
+    expect(answer?.answer).toMatch(/8-installment/i);
+    expect(answer?.answer).not.toMatch(/Sunaar Bandhan|9-month|6-month/i);
+    expect(answer?.answer).not.toMatch(/\bkitty\b|lucky[\s-]?draw/i);
+  });
+
   it('uses source-doc showroom timings for Chandigarh/Manimajra and Delhi branches', async () => {
     const chandigarh = await answerWithPublicTemplateBrain('Sector 22 Chandigarh showroom ka timing?');
     const manimajra = await answerWithPublicTemplateBrain('Manimajra showroom timings?');

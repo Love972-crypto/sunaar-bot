@@ -3786,10 +3786,28 @@ function goldPurchaseSchemeAnswer(
 
   if (asksCashRefund) {
     if (language === 'english') {
+      if (asksBandhan) {
+        return `The official Sunaar Bandhan 9-month Savings Scheme, with a minimum 6-month lock-in, does not promise a cash refund. On premature closure, accumulated installments may be used toward jewellery without the scheme discount, subject to current written terms. Confirm the closure terms with Sunaar at ${contact}.`;
+      }
+      if (asksSwarnaNidhi) {
+        return `The official Sunaar SwarnaNidhi 8-installment Savings Scheme does not promise a cash refund. On premature closure, accumulated installments may be used toward jewellery without the scheme discount, subject to current written terms. Confirm the closure terms with Sunaar at ${contact}.`;
+      }
       return `The official Sunaar scheme books do not promise a cash refund. On premature closure, accumulated installments may be used toward jewellery without the scheme discount, subject to current written terms. Confirm the selected Savings Scheme's closure terms with Sunaar at ${contact}.`;
     }
     if (language === 'hindi') {
+      if (asksBandhan) {
+        return `Official Sunaar Bandhan 9-month Savings Scheme, जिसमें minimum 6-month lock-in है, promised cash refund नहीं देती। Premature closure पर accumulated installments के बराबर jewellery बिना scheme discount के ली जा सकती है, current written terms के अधीन। Closure terms Sunaar से ${contact} पर confirm करें।`;
+      }
+      if (asksSwarnaNidhi) {
+        return `Official Sunaar SwarnaNidhi 8-installment Savings Scheme promised cash refund नहीं देती। Premature closure पर accumulated installments के बराबर jewellery बिना scheme discount के ली जा सकती है, current written terms के अधीन। Closure terms Sunaar से ${contact} पर confirm करें।`;
+      }
       return `Official Sunaar scheme books promised cash refund नहीं देतीं। Premature closure पर accumulated installments के बराबर jewellery बिना scheme discount के ली जा सकती है, current written terms के अधीन। Selected Savings Scheme की closure terms Sunaar से ${contact} पर confirm करें।`;
+    }
+    if (asksBandhan) {
+      return `Official Sunaar Bandhan 9-month Savings Scheme, jisme minimum 6-month lock-in hai, promised cash refund nahi deti. Premature closure par accumulated installments ke barabar jewellery bina scheme discount ke li ja sakti hai, current written terms ke under. Closure terms Sunaar se ${contact} par confirm karein.`;
+    }
+    if (asksSwarnaNidhi) {
+      return `Official Sunaar SwarnaNidhi 8-installment Savings Scheme promised cash refund nahi deti. Premature closure par accumulated installments ke barabar jewellery bina scheme discount ke li ja sakti hai, current written terms ke under. Closure terms Sunaar se ${contact} par confirm karein.`;
     }
     return `Official Sunaar scheme books promised cash refund nahi deti. Premature closure par accumulated installments ke barabar jewellery bina scheme discount ke li ja sakti hai, current written terms ke under. Selected Savings Scheme ki closure terms Sunaar se ${contact} par confirm karein.`;
   }
