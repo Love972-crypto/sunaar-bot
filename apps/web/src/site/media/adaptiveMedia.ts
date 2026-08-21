@@ -14,6 +14,8 @@ export type AdaptiveVideoProfile = {
   focalPoint: MediaFocalPoint;
 };
 
+export type EditorialVideoMode = 'scrub' | 'playback' | 'static';
+
 export const GOLD_ASSEMBLY_MEDIA: AdaptiveVideoProfile = {
   master: '/site/media/sunaar-gold-assembly-flow.mp4',
   desktopScrub: '/site/media/sunaar-gold-assembly-flow-scrub.mp4',
@@ -68,6 +70,16 @@ export function selectGoldAssemblyVideo(
   if (coarsePointer) return GOLD_ASSEMBLY_MEDIA.mobilePlayback;
   if (tier === 'cinematic') return GOLD_ASSEMBLY_MEDIA.desktopScrub;
   return GOLD_ASSEMBLY_MEDIA.master;
+}
+
+export function selectEditorialVideoMode(
+  tier: MotionTier,
+  coarsePointer: boolean,
+  scrollScrubEnabled: boolean
+): EditorialVideoMode {
+  if (tier === 'reduced' || tier === 'lite') return 'static';
+  if (tier === 'cinematic' && !coarsePointer && scrollScrubEnabled) return 'scrub';
+  return 'playback';
 }
 
 export function shouldUseSegmentedStorePlayback(tier: MotionTier, mobileMode: boolean) {

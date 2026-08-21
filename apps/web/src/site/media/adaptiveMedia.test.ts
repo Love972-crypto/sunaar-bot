@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getStoreSegmentProgress,
   GOLD_ASSEMBLY_MEDIA,
+  selectEditorialVideoMode,
   selectGoldAssemblyVideo,
   shouldUseSegmentedStorePlayback,
   shouldUseStorePlayback,
@@ -29,6 +30,15 @@ describe('adaptive media profiles', () => {
     expect(selectGoldAssemblyVideo('balanced', false)).toBe(GOLD_ASSEMBLY_MEDIA.master);
     expect(selectGoldAssemblyVideo('lite', false)).toBeNull();
     expect(selectGoldAssemblyVideo('reduced', false)).toBeNull();
+  });
+
+  it('reserves editorial per-pixel seeking for cinematic fine-pointer devices', () => {
+    expect(selectEditorialVideoMode('cinematic', false, true)).toBe('scrub');
+    expect(selectEditorialVideoMode('cinematic', true, true)).toBe('playback');
+    expect(selectEditorialVideoMode('balanced', false, true)).toBe('playback');
+    expect(selectEditorialVideoMode('cinematic', false, false)).toBe('playback');
+    expect(selectEditorialVideoMode('lite', false, true)).toBe('static');
+    expect(selectEditorialVideoMode('reduced', false, true)).toBe('static');
   });
 
   it('covers the complete Stores film without timeline gaps', () => {

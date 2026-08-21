@@ -12548,3 +12548,51 @@ body.heritage-editorial-visible .chat-launcher {
     transition: none;
   }
 }
+
+/* Native playback and static tiers do not need the long scrub runway. */
+.service-action-feature[data-media-motion="playback"],
+html[data-motion-tier="lite"] .service-action-feature,
+html[data-motion-tier="reduced"] .service-action-feature {
+  min-height: 720px;
+  align-items: stretch;
+}
+
+.service-action-feature[data-media-motion="playback"] > .service-action-copy,
+.service-action-feature[data-media-motion="playback"] > .service-action-media,
+html[data-motion-tier="lite"] .service-action-feature > .service-action-copy,
+html[data-motion-tier="lite"] .service-action-feature > .service-action-media,
+html[data-motion-tier="reduced"] .service-action-feature > .service-action-copy,
+html[data-motion-tier="reduced"] .service-action-feature > .service-action-media {
+  position: relative;
+  top: auto;
+  height: auto;
+  min-height: 720px;
+}
+
+@media (max-width: 1100px) {
+  .service-action-feature[data-media-motion="playback"],
+  html[data-motion-tier="lite"] .service-action-feature,
+  html[data-motion-tier="reduced"] .service-action-feature {
+    min-height: 0;
+  }
+
+  .service-action-feature[data-media-motion="playback"] > .service-action-copy,
+  html[data-motion-tier="lite"] .service-action-feature > .service-action-copy,
+  html[data-motion-tier="reduced"] .service-action-feature > .service-action-copy {
+    min-height: 0;
+  }
+
+  .service-action-feature[data-media-motion="playback"] > .service-action-media,
+  html[data-motion-tier="lite"] .service-action-feature > .service-action-media,
+  html[data-motion-tier="reduced"] .service-action-feature > .service-action-media {
+    min-height: 560px;
+  }
+}
+
+@media (max-width: 560px) {
+  .service-action-feature[data-media-motion="playback"] > .service-action-media,
+  html[data-motion-tier="lite"] .service-action-feature > .service-action-media,
+  html[data-motion-tier="reduced"] .service-action-feature > .service-action-media {
+    min-height: 410px;
+  }
+}

@@ -19,10 +19,13 @@ import {
   WalletCards,
   Wrench
 } from 'lucide-react';
+import gsap from 'gsap';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useChatDock } from './ChatDockContext';
 import { DeferredImage } from './DeferredImage';
+import { selectEditorialVideoMode } from './media/adaptiveMedia';
+import { useMotionRuntime } from './motion/MotionRuntime';
 import {
   focalPointStyle,
   resolvePublishedImage,
@@ -54,6 +57,11 @@ type ScrollScrubVideoProps = {
   managedSrc?: string;
   managedMimeType?: string;
 };
+
+function playMedia(video: HTMLVideoElement) {
+  const playback = video.play();
+  if (playback) void playback.catch(() => undefined);
+}
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -98,32 +106,22 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  );
+  const { tier, coarsePointer, scrollScrubEnabled } = useMotionRuntime();
+  const videoMode = selectEditorialVideoMode(tier, coarsePointer, scrollScrubEnabled);
 
   useEffect(() => {
-    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!media) return;
-    const update = () => setReducedMotion(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-
-  useEffect(() => {
-    if (reducedMotion || videoFailed) return;
+    if (videoMode === 'static' || videoFailed) return;
     const container = containerRef.current;
     const video = videoRef.current;
     if (!container || !video) return;
 
-    let frameId: number | null = null;
-    let needsMeasurement = true;
-    let targetProgress = 0;
-    let renderedProgress = 0;
-    let lastFrameTime = 0;
-    let directScrub = false;
+    const scrollSection = container.closest<HTMLElement>('[data-scroll-video-section]');
     let mediaRequested = false;
     let mediaObserver: IntersectionObserver | undefined;
+    let playbackObserver: IntersectionObserver | undefined;
+    let playbackVisible = false;
+    let scrubTween: gsap.core.Tween | null = null;
+    const scrubState = { progress: 0 };
 
     const requestMedia = () => {
       if (mediaRequested) return;
@@ -135,9 +133,16 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
 
     const markMediaReady = () => {
       video.dataset.mediaState = 'ready';
+      if (videoMode === 'playback' && playbackVisible) playMedia(video);
     };
 
+    container.dataset.videoMode = videoMode;
+    if (scrollSection) scrollSection.dataset.mediaMotion = videoMode;
     video.dataset.mediaState = 'waiting';
+    video.pause();
+    video.loop = videoMode === 'playback';
+    video.addEventListener('canplay', markMediaReady);
+
     if ('IntersectionObserver' in window) {
       mediaObserver = new IntersectionObserver(
         (entries) => {
@@ -152,95 +157,91 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
       requestMedia();
     }
 
-    const update = (timestamp: number) => {
-      frameId = null;
-      if (needsMeasurement) {
-        const containerBounds = container.getBoundingClientRect();
-        if (!mediaRequested && containerBounds.top < window.innerHeight + 800 && containerBounds.bottom > -800) {
-          requestMedia();
-          mediaObserver?.disconnect();
-        }
-        const scrollSection = container.closest<HTMLElement>('[data-scroll-video-section]');
-        const stickyHost = container.parentElement;
-        const desktopStickyTimeline = window.matchMedia('(min-width: 1101px) and (min-height: 760px)').matches;
-        const mobileStickyTimeline = Boolean(
-          scrollSection &&
-            stickyHost &&
-            window.matchMedia('(max-width: 560px)').matches &&
-            window.getComputedStyle(stickyHost).position === 'sticky'
-        );
-        const stickyTimeline = desktopStickyTimeline || mobileStickyTimeline;
-        const target = stickyTimeline && scrollSection ? scrollSection : container;
-        const rect = target.getBoundingClientRect();
-        const stickyTop = desktopStickyTimeline ? 110 : mobileStickyTimeline ? 104 : 0;
-        const visibleHeight = Math.max(1, window.innerHeight - stickyTop);
-        if (mobileStickyTimeline && stickyHost) {
-          const mobileCopy = scrollSection?.querySelector<HTMLElement>(
-            ':scope > .service-action-copy, :scope > .scheme-action-copy'
-          );
-          const stickyOffset = mobileCopy
-            ? mobileCopy.offsetTop + mobileCopy.offsetHeight
-            : stickyHost.offsetTop;
-          const travel = Math.max(1, rect.height - stickyOffset - stickyHost.offsetHeight);
-          targetProgress = Math.min(1, Math.max(0, (stickyTop - rect.top - stickyOffset) / travel));
-        } else {
-          const travel = stickyTimeline
-            ? Math.max(1, rect.height - visibleHeight)
-            : Math.max(1, window.innerHeight + rect.height);
-          targetProgress = Math.min(
-            1,
-            Math.max(0, stickyTimeline ? (stickyTop - rect.top) / travel : (window.innerHeight - rect.top) / travel)
-          );
-        }
-        directScrub = mobileStickyTimeline;
-        needsMeasurement = false;
-      }
-
-      const elapsed = lastFrameTime ? Math.min(64, timestamp - lastFrameTime) : 16;
-      lastFrameTime = timestamp;
-      const easing = 1 - Math.exp(-elapsed / 210);
-      renderedProgress = directScrub
-        ? targetProgress
-        : renderedProgress + (targetProgress - renderedProgress) * easing;
-      if (Math.abs(targetProgress - renderedProgress) < 0.0003) renderedProgress = targetProgress;
-
-      container.style.setProperty('--scroll-video-progress', renderedProgress.toFixed(3));
+    const publishProgress = (progress: number) => {
+      const bounded = Math.min(1, Math.max(0, progress));
+      container.style.setProperty('--scroll-video-progress', bounded.toFixed(3));
       if (Number.isFinite(video.duration) && video.duration > 0) {
-        const targetTime = Math.min(video.duration - 0.04, renderedProgress * video.duration);
-        if (Math.abs(video.currentTime - targetTime) > 0.035) {
+        const targetTime = Math.min(video.duration - 0.04, bounded * video.duration);
+        if (!video.seeking && Math.abs(video.currentTime - targetTime) > 0.035) {
           video.currentTime = targetTime;
         }
       }
+    };
 
-      if (needsMeasurement || Math.abs(targetProgress - renderedProgress) >= 0.0003) {
-        frameId = window.requestAnimationFrame(update);
+    if (videoMode === 'playback') {
+      const publishPlaybackProgress = () => {
+        const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 1;
+        container.style.setProperty('--scroll-video-progress', (video.currentTime / duration).toFixed(3));
+      };
+      const playIfVisible = () => {
+        if (!playbackVisible) return;
+        requestMedia();
+        playMedia(video);
+      };
+
+      video.addEventListener('timeupdate', publishPlaybackProgress);
+      if ('IntersectionObserver' in window) {
+        playbackObserver = new IntersectionObserver(
+          ([entry]) => {
+            playbackVisible = Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.12);
+            if (playbackVisible) playIfVisible();
+            else video.pause();
+          },
+          { rootMargin: '120px 0px', threshold: [0, 0.12, 0.5] }
+        );
+        playbackObserver.observe(container);
+      } else {
+        playbackVisible = true;
+        playIfVisible();
       }
-    };
-    const requestUpdate = () => {
-      needsMeasurement = true;
-      if (frameId === null) frameId = window.requestAnimationFrame(update);
-    };
 
-    video.pause();
-    window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate);
-    video.addEventListener('loadedmetadata', requestUpdate);
-    video.addEventListener('durationchange', requestUpdate);
-    video.addEventListener('canplay', markMediaReady);
-    requestUpdate();
+      return () => {
+        video.pause();
+        video.removeEventListener('timeupdate', publishPlaybackProgress);
+        video.removeEventListener('canplay', markMediaReady);
+        mediaObserver?.disconnect();
+        playbackObserver?.disconnect();
+        delete container.dataset.videoMode;
+        if (scrollSection) delete scrollSection.dataset.mediaMotion;
+      };
+    }
+
+    const trigger = scrollSection ?? container;
+    const syncScrub = () => publishProgress(scrubState.progress);
+    scrubTween = gsap.to(scrubState, {
+      progress: 1,
+      ease: 'none',
+      onUpdate: syncScrub,
+      scrollTrigger: {
+        trigger,
+        start: scrollSection ? 'top top+=110' : 'top bottom',
+        end: scrollSection
+          ? () => `+=${Math.max(1, scrollSection.offsetHeight - (window.innerHeight - 110))}`
+          : 'bottom top',
+        scrub: 0.36,
+        invalidateOnRefresh: true,
+        onEnter: requestMedia,
+        onEnterBack: requestMedia,
+        onRefresh: syncScrub
+      }
+    });
+    video.addEventListener('loadedmetadata', syncScrub);
+    video.addEventListener('durationchange', syncScrub);
 
     return () => {
-      window.removeEventListener('scroll', requestUpdate);
-      window.removeEventListener('resize', requestUpdate);
+      video.pause();
+      scrubTween?.scrollTrigger?.kill();
+      scrubTween?.kill();
       mediaObserver?.disconnect();
-      video.removeEventListener('loadedmetadata', requestUpdate);
-      video.removeEventListener('durationchange', requestUpdate);
+      video.removeEventListener('loadedmetadata', syncScrub);
+      video.removeEventListener('durationchange', syncScrub);
       video.removeEventListener('canplay', markMediaReady);
-      if (frameId !== null) window.cancelAnimationFrame(frameId);
+      delete container.dataset.videoMode;
+      if (scrollSection) delete scrollSection.dataset.mediaMotion;
     };
-  }, [reducedMotion, videoFailed]);
+  }, [videoFailed, videoMode]);
 
-  if (reducedMotion || videoFailed) {
+  if (videoMode === 'static' || videoFailed) {
     return (
       <DeferredImage
         className="editorial-loop-fallback"
@@ -254,7 +255,13 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
   }
 
   return (
-    <div ref={containerRef} className="editorial-loop editorial-loop--scrub" role="img" aria-label={label}>
+    <div
+      ref={containerRef}
+      className={`editorial-loop editorial-loop--${videoMode}`}
+      data-video-mode={videoMode}
+      role="img"
+      aria-label={label}
+    >
       <DeferredImage
         className="editorial-loop-poster"
         src={poster}
@@ -267,6 +274,7 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
       <video
         ref={videoRef}
         muted
+        loop={videoMode === 'playback'}
         playsInline
         preload="none"
         aria-hidden="true"
@@ -287,40 +295,43 @@ function EditorialLoopVideo({ poster, webmSrc, mp4Src, label, managedSrc, manage
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  );
+  const { tier } = useMotionRuntime();
+  const staticMode = tier === 'lite' || tier === 'reduced';
 
   useEffect(() => {
-    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (!media) return;
-    const update = () => setReducedMotion(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-
-  useEffect(() => {
-    if (reducedMotion || videoFailed) return;
+    if (staticMode || videoFailed) return;
     const container = containerRef.current;
     const video = videoRef.current;
     if (!container || !video) return;
 
+    let visible = false;
     const play = () => {
       video.preload = 'auto';
       video.dataset.mediaState = 'loading';
       if (video.readyState === 0) video.load();
-      void video.play().catch(() => undefined);
+      playMedia(video);
     };
     const pause = () => video.pause();
+    const markReady = () => {
+      video.dataset.mediaState = 'ready';
+      if (visible) playMedia(video);
+    };
+
+    video.addEventListener('canplay', markReady);
 
     if (!('IntersectionObserver' in window)) {
+      visible = true;
       play();
-      return pause;
+      return () => {
+        pause();
+        video.removeEventListener('canplay', markReady);
+      };
     }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting) play();
+        visible = Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.12);
+        if (visible) play();
         else pause();
       },
       { rootMargin: '240px 0px', threshold: 0.12 }
@@ -329,10 +340,11 @@ function EditorialLoopVideo({ poster, webmSrc, mp4Src, label, managedSrc, manage
     return () => {
       observer.disconnect();
       pause();
+      video.removeEventListener('canplay', markReady);
     };
-  }, [reducedMotion, videoFailed]);
+  }, [staticMode, videoFailed]);
 
-  if (reducedMotion || videoFailed) {
+  if (staticMode || videoFailed) {
     return (
       <DeferredImage
         className="editorial-loop-fallback"
@@ -363,10 +375,6 @@ function EditorialLoopVideo({ poster, webmSrc, mp4Src, label, managedSrc, manage
         playsInline
         preload="none"
         aria-hidden="true"
-        onCanPlay={(event) => {
-          event.currentTarget.dataset.mediaState = 'ready';
-          void event.currentTarget.play().catch(() => undefined);
-        }}
         onError={() => setVideoFailed(true)}
       >
         {managedSrc && managedSrc !== webmSrc && managedSrc !== mp4Src
@@ -380,12 +388,12 @@ function EditorialLoopVideo({ poster, webmSrc, mp4Src, label, managedSrc, manage
 }
 
 function useSchemeCountUp(target: number) {
+  const { tier } = useMotionRuntime();
   const [value, setValue] = useState(target);
   const currentRef = useRef(target);
 
   useEffect(() => {
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) {
+    if (tier !== 'cinematic') {
       currentRef.current = target;
       setValue(target);
       return;
@@ -404,7 +412,7 @@ function useSchemeCountUp(target: number) {
     };
     frameId = window.requestAnimationFrame(update);
     return () => window.cancelAnimationFrame(frameId);
-  }, [target]);
+  }, [target, tier]);
 
   return value;
 }

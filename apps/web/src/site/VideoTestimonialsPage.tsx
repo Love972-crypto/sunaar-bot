@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArrowRight, Instagram, MapPin, PlayCircle, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useMotionRuntime } from './motion/MotionRuntime';
 import './videoTestimonials.css';
 
 export const videoCustomerStories = [
@@ -72,6 +73,7 @@ function VideoStory({ story, index, featured = false, registerVideo, onPlay }: V
 }
 
 export default function VideoTestimonialsPage() {
+  const { tier } = useMotionRuntime();
   const videoRefs = useRef<Array<HTMLVideoElement | null>>([]);
   const featuredAutoPlayedRef = useRef(false);
 
@@ -88,7 +90,7 @@ export default function VideoTestimonialsPage() {
   useEffect(() => {
     const featuredVideo = videoRefs.current[0];
     if (!featuredVideo || !('IntersectionObserver' in window)) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (tier === 'lite' || tier === 'reduced') return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -113,7 +115,7 @@ export default function VideoTestimonialsPage() {
 
     observer.observe(featuredVideo);
     return () => observer.disconnect();
-  }, []);
+  }, [tier]);
 
   return (
     <div className="video-testimonials-page">

@@ -18,6 +18,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useChatDock } from './ChatDockContext';
+import { useMotionRuntime } from './motion/MotionRuntime';
 import { useSiteContext } from './SiteContext';
 import './trustLab.css';
 
@@ -157,11 +158,12 @@ function formatTimestamp(value: string | undefined) {
 }
 
 function useAnimatedNumber(target: number) {
+  const { tier } = useMotionRuntime();
   const [display, setDisplay] = useState(target);
   const previous = useRef(target);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (tier === 'lite' || tier === 'reduced') {
       previous.current = target;
       setDisplay(target);
       return;
@@ -181,7 +183,7 @@ function useAnimatedNumber(target: number) {
 
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
-  }, [target]);
+  }, [target, tier]);
 
   return display;
 }
