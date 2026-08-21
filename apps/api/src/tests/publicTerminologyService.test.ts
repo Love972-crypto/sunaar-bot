@@ -21,7 +21,8 @@ describe('public savings-scheme terminology guard', () => {
     );
 
     expect(result.answer).toContain('Sunaar Bandhan savings scheme');
-    expect(result.answer).toContain('stop payment');
+    expect(result.answer).toContain('stop-payment benefit');
+    expect(result.answer).toContain('SwarnaNidhi');
     expect(result.answer).toContain('Scheme amount');
     expect(result.answer).not.toMatch(/\bkitty\b/i);
     expect(result.answer).not.toMatch(/\blucky[\s-]?draw\b/i);
@@ -29,7 +30,7 @@ describe('public savings-scheme terminology guard', () => {
   });
 
   it('leaves already compliant public copy unchanged', () => {
-    const input = answer('Sunaar Bandhan is a monthly savings scheme with an eligible stop payment benefit.');
+    const input = answer('Sunaar Bandhan is a 9-month gold purchase scheme with a minimum 6-month lock-in.');
 
     expect(enforcePublicSavingsSchemeTerminology(input)).toBe(input);
   });

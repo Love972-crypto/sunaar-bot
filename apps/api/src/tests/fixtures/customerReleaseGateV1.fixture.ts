@@ -303,12 +303,35 @@ export const counterfactualCases: CounterfactualCase[] = [
     expectedFallbackReason: null,
     requiredFacts: [
       fact('scheme name', /Sunaar\s+Bandhan/u),
-      fact('savings scheme wording', /savings\s+scheme/iu),
-      fact('stop payment wording', /stop\s+payment/iu),
-      fact('account count', /\b200\s+accounts\b/iu),
-      fact('duration', /\b8\s+months\b/iu)
+      fact('Bandhan duration', /\b9[- ]month/iu),
+      fact('minimum lock-in', /\b6[- ]month\s+lock-in/iu),
+      fact('written benefit schedule', /written\s+(?:benefit\s+)?schedule/iu)
     ],
-    forbiddenFacts: [fact('banned kitty term', /\bkitty\b/iu), fact('banned lucky draw term', /\blucky[\s-]?draw\b/iu), GENERIC_FALLBACK]
+    forbiddenFacts: [
+      fact('banned kitty term', /\bkitty\b/iu),
+      fact('banned lucky draw term', /\blucky[\s-]?draw\b/iu),
+      fact('obsolete account count', /\b200\s+accounts\b/iu),
+      fact('SwarnaNidhi benefit wrongly attributed to Bandhan', /stop[-\s]+payment\s+benefit/iu),
+      GENERIC_FALLBACK
+    ]
+  },
+  {
+    id: 'swarnanidhi-selected-customer-benefit',
+    question: 'SwarnaNidhi stop payment benefit kya hai?',
+    expectedIntent: 'bhandhan',
+    expectedLanguage: 'hinglish',
+    expectedFallbackReason: null,
+    requiredFacts: [
+      fact('SwarnaNidhi scope', /SwarnaNidhi/iu),
+      fact('selected eligible customers', /selected\s+eligible\s+SwarnaNidhi\s+customers/iu),
+      fact('stop-payment benefit', /stop[-\s]+payment\s+benefit/iu),
+      fact('written confirmation', /written\s+(?:confirmation|me\s+confirm)/iu)
+    ],
+    forbiddenFacts: [
+      fact('banned kitty term', /\bkitty\b/iu),
+      fact('banned lucky draw term', /\blucky[\s-]?draw\b/iu),
+      GENERIC_FALLBACK
+    ]
   },
   {
     id: 'emi-question-is-public-payment-policy',
@@ -609,7 +632,7 @@ export const conversationCases: ConversationCase[] = [
         expectedLanguage: 'hinglish',
         expectedFallbackReason: null,
         firstSentence: /Sunaar\s+Bandhan/iu,
-        requiredFacts: [fact('scheme duration', /\b8\s+months\b/iu), fact('scheme accounts', /\b200\s+accounts\b/iu)],
+        requiredFacts: [fact('scheme duration', /\b9[- ]month/iu), fact('minimum lock-in', /\b6[- ]month\s+lock-in/iu)],
         forbiddenFacts: [fact('kitty', /\bkitty\b/iu), fact('lucky draw', /\blucky[\s-]?draw\b/iu)]
       },
       {
@@ -618,8 +641,12 @@ export const conversationCases: ConversationCase[] = [
         expectedIntent: 'bhandhan',
         expectedLanguage: 'hinglish',
         expectedFallbackReason: null,
-        firstSentence: /stop\s+payment|Sunaar\s+Bandhan/iu,
-        requiredFacts: [fact('stop payment', /stop\s+payment/iu)],
+        firstSentence: /Sunaar\s+Bandhan/iu,
+        requiredFacts: [
+          fact('suspension threshold', /(?:more\s+than\s+three|teen\s+se\s+zyada)\s+monthly\s+installments/iu),
+          fact('account suspension', /account\s+suspend|suspend\s+(?:the\s+)?account/iu),
+          fact('premature closure', /premature\s+closure/iu)
+        ],
         forbiddenFacts: [fact('kitty', /\bkitty\b/iu), fact('lucky draw', /\blucky[\s-]?draw\b/iu)]
       },
       {
@@ -629,7 +656,10 @@ export const conversationCases: ConversationCase[] = [
         expectedLanguage: 'hinglish',
         expectedFallbackReason: null,
         firstSentence: /Scheme amount|cash|Sunaar\s+Bandhan/iu,
-        requiredFacts: [fact('no cash refund', /cash\s+me\s+refundable\s+nahi|not\s+refundable\s+in\s+cash/iu)],
+        requiredFacts: [
+          fact('no promised cash refund', /promised\s+cash\s+refund/iu),
+          fact('accumulated installments', /accumulated\s+installments/iu)
+        ],
         forbiddenFacts: [fact('kitty', /\bkitty\b/iu), fact('lucky draw', /\blucky[\s-]?draw\b/iu)]
       },
       {
@@ -639,7 +669,10 @@ export const conversationCases: ConversationCase[] = [
         expectedLanguage: 'hinglish',
         expectedFallbackReason: null,
         firstSentence: /Sunaar\s+Bandhan|payment/iu,
-        requiredFacts: [fact('scheme payment methods', /Cash|Cards?|UPI|NEFT\/RTGS/iu)],
+        requiredFacts: [
+          fact('scheme payment methods', /cash,\s*card,\s*online\s+payment,\s*local\s+cheque\/DD\s+(?:aur|and(?:\s+the)?)\s+Sunaar\s+app/iu),
+          fact('outstation cheque restriction', /outstation\s+cheques?\s+(?:accepted\s+nahi|are\s+not\s+accepted)/iu)
+        ],
         forbiddenFacts: [fact('kitty', /\bkitty\b/iu), fact('lucky draw', /\blucky[\s-]?draw\b/iu)]
       }
     ]

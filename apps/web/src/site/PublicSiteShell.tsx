@@ -26,6 +26,7 @@ const primaryLinks = [
   { to: '/gold-scheme', label: 'Gold Scheme' },
   { to: '/services', label: 'Services' },
   { to: '/stores', label: 'Stores' },
+  { to: '/testimonials', label: 'Testimonials' },
   { to: '/about', label: 'About' }
 ];
 
@@ -243,7 +244,7 @@ function SiteFooter() {
           </Link>
           <p>Gold, diamond and bridal jewellery, with verified showroom guidance across Chandigarh, Delhi and Jaipur.</p>
           <div className="social-links" aria-label="Sunaar social links">
-            <a href="https://www.instagram.com/sunaarthejeweller/?hl=en" target="_blank" rel="noreferrer" aria-label="Instagram">
+            <a href="https://www.instagram.com/sunaarbystj/" target="_blank" rel="noreferrer" aria-label="Instagram">
               <Instagram />
             </a>
             <a href="https://www.facebook.com/profile.php?id=100090309297595" target="_blank" rel="noreferrer" aria-label="Facebook">
@@ -258,6 +259,7 @@ function SiteFooter() {
           <Link to="/promises">Our promises</Link>
           <Link to="/services">Services & care</Link>
           <Link to="/trust-lab">Trust Lab</Link>
+          <Link to="/testimonials">Video testimonials</Link>
           <Link to="/gold-scheme">Gold scheme</Link>
           <Link to="/loyalty">Loyalty</Link>
           <Link to="/blog">Journal</Link>

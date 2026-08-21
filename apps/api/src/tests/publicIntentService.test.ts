@@ -59,6 +59,7 @@ function expectClearNotOfferedMetalAnswer(answer: Awaited<ReturnType<typeof publ
 describe('public front-door intent guard', () => {
   it.each([
     'Sunaar Bandhan savings scheme ki details chahiye',
+    'Sunaar gold purchase schemes batao',
     'kitty scheme batao',
     'lucky draw kitty kaise kaam karti hai?'
   ])('answers a legacy savings-scheme query without banned public wording: "%s"', async (query) => {
@@ -66,10 +67,23 @@ describe('public front-door intent guard', () => {
 
     expect(answer?.resolved_intent).toBe('bhandhan');
     expect(answer?.answer).toContain('Sunaar Bandhan');
-    expect(answer?.answer).toContain('savings scheme');
-    expect(answer?.answer).toMatch(/stop payment/i);
+    expect(answer?.answer).toMatch(/9[- ]month/i);
+    expect(answer?.answer).toMatch(/6[- ]month/i);
+    expect(answer?.answer).not.toMatch(/200 accounts|Rs\.2,000-Rs\.6,000/i);
     expect(answer?.answer).not.toMatch(/\bkitty\b/i);
     expect(answer?.answer).not.toMatch(/\blucky[\s-]?draw\b/i);
+  });
+
+  it('answers SwarnaNidhi with its own official installment facts', async () => {
+    const answer = await publicFrontDoorAnswer('SwarnaNidhi scheme details batao');
+
+    expect(answer?.resolved_intent).toBe('bhandhan');
+    expect(answer?.answer).toContain('SwarnaNidhi');
+    expect(answer?.answer).toMatch(/8 fixed monthly installments|8-installment/i);
+    expect(answer?.answer).toContain('Rs.1,000');
+    expect(answer?.answer).toMatch(/selected eligible SwarnaNidhi customers[\s\S]*stop-payment benefit/i);
+    expect(answer?.answer).toMatch(/240[- ]day/i);
+    expect(answer?.answer).toMatch(/inconsistent/i);
   });
 
   beforeEach(() => {

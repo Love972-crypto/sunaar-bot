@@ -1179,7 +1179,8 @@ describe('chat service public gold estimate follow-ups', () => {
 
     expect(scheme.resolved_intent).toBe('bhandhan');
     expect(schemeFollowUp.resolved_intent).toBe('bhandhan');
-    expect(schemeFollowUp.answer).toContain('stop payment');
+    expect(schemeFollowUp.answer).toMatch(/official scheme books|written addendum|premature closure/i);
+    expect(schemeFollowUp.answer).not.toMatch(/200 accounts|Rs\.2,000-Rs\.6,000|stop payment benefit/i);
     expect(service.resolved_intent).toBe('service_care');
     expect(serviceFollowUp.resolved_intent).toBe('service_care');
     expect(serviceFollowUp.answer).toMatch(/inspection|assessment/i);
@@ -1223,8 +1224,9 @@ describe('chat service public gold estimate follow-ups', () => {
         expect(answer.resolved_intent, `${turn}: ${answer.answer}`).toBe('bhandhan');
         expect(answer.answer, turn).not.toMatch(/\bkitty\b|lucky[\s-]?draw/i);
       }
-      expect(stopPayment.answer).toContain('stop payment');
-      expect(refund.answer).toMatch(/cash me refundable nahi|not refundable in cash/i);
+      expect(stopPayment.answer).toMatch(/official scheme books|written addendum|premature closure/i);
+      expect(stopPayment.answer).not.toMatch(/stop payment benefit/i);
+      expect(refund.answer).toMatch(/cash refund|accumulated installments/i);
       expect(payment.answer).toMatch(/app|showroom|offline/i);
       expect(answerWithRagMock).not.toHaveBeenCalled();
     }

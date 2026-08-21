@@ -126,10 +126,10 @@ export const defaultSitePages: Record<string, SitePageContent> = {
         media: { src: '/site/images/showrooms-official.webp', alt: 'Sunaar showroom network and team', width: 1800, height: 862, focalX: 0.5, focalY: 0.5 }
       },
       schemeStory: {
-        eyebrow: 'Sunaar Savings Scheme',
+        eyebrow: 'Sunaar gold purchase schemes',
         heading: 'A disciplined way to plan for gold.',
-        description: 'Explore the current scheme and confirm enrolment details directly with the Sunaar team.',
-        cta: { label: 'Explore savings scheme', href: '/gold-scheme' },
+        description: 'Compare Bandhan and SwarnaNidhi, then confirm current enrolment details directly with the Sunaar team.',
+        cta: { label: 'Compare both schemes', href: '/gold-scheme' },
         media: { src: '/site/images/scheme-editorial-v2.webp', alt: 'Text-free editorial gold planning visual created for Sunaar', width: 1672, height: 941, focalX: 0.5, focalY: 0.5 }
       },
       loyaltyStory: {
@@ -257,44 +257,111 @@ export const defaultSitePages: Record<string, SitePageContent> = {
     }
   ),
   'gold-scheme': page(
-    'Sunaar Savings Scheme',
-    'Explore the current Sunaar savings scheme and confirm enrolment details with the showroom team.',
+    'Sunaar Gold Purchase Schemes',
+    'Compare the official Bandhan and SwarnaNidhi monthly gold purchase schemes and confirm current enrolment, benefit and redemption terms with Sunaar.',
     {
+      sourceVersion: 'official-scheme-books-v3',
       hero: {
-        eyebrow: 'Sunaar Savings Scheme',
-        heading: 'Plan for gold with a clearer rhythm.',
-        description: 'Explore the current savings scheme, then confirm instalment, eligibility, stop-payment and redemption terms directly with the Sunaar team.',
-        media: { src: '/site/images/bandhan-progress-poster.webp', alt: 'Editorial Sunaar savings plan scene with monthly markers and a jewellery goal', width: 1536, height: 864, focalX: 0.5, focalY: 0.5 }
+        eyebrow: 'Sunaar gold purchase schemes',
+        heading: 'Choose a monthly rhythm for your jewellery plan.',
+        description: 'Compare Bandhan and SwarnaNidhi using verified details from their official Sunaar scheme books.',
+        media: { src: '/site/images/bandhan-hero-video-poster.webp', alt: 'Emerald jewellery presentation box on deep velvet', width: 1280, height: 720, focalX: 0.5, focalY: 0.5 }
       },
-      introduction: {
-        eyebrow: 'A considered commitment',
-        heading: 'Build the habit before the occasion arrives.',
-        paragraphOne: 'A savings scheme can support planned jewellery buying, but the right choice depends on current scheme rules and your own goal.',
-        paragraphTwo: 'Sunaar will confirm the exact contribution schedule, benefit, maturity and redemption conditions before enrolment.',
-        ctaLabel: 'Ask about the scheme',
-        chatPrompt: 'Sunaar Savings Scheme ki details chahiye'
+      heroExperience: {
+        heading: 'Choose a monthly rhythm for your jewellery plan.',
+        description: 'Compare Bandhan and SwarnaNidhi using verified details from their official Sunaar scheme books.',
+        primaryCta: 'Compare both schemes',
+        secondaryCta: 'Ask the Sunaar team',
+        poster: { src: '/site/images/bandhan-hero-video-poster.webp', alt: 'Emerald jewellery presentation box on deep velvet', width: 1280, height: 720, focalX: 0.5, focalY: 0.5 },
+        video: { src: '/site/media/bandhan-hero-loop.mp4', alt: 'Cinematic Sunaar jewellery planning scene', width: 1920, height: 1080, focalX: 0.5, focalY: 0.5 }
       },
-      actionStory: {
-        eyebrow: 'Eight months / One planned goal',
-        heading: 'See the rhythm before you commit.',
-        description: 'Sunaar Savings Scheme is presented as a monthly savings scheme. Enrol only after the current group, contribution, stop payment eligibility and redemption terms are clear.',
-        caption: 'Editorial planning visual. Current terms are confirmed by Sunaar.',
-        monthlyContribution: 'Rs.2,000-Rs.6,000',
-        duration: 'Fixed 8 months',
-        stopPayment: 'Eligible cases only',
-        poster: { src: '/site/images/bandhan-progress-poster.webp', alt: 'Editorial savings plan progress visual', width: 1536, height: 864, focalX: 0.5, focalY: 0.5 },
-        video: { src: '/site/media/bandhan-progress-loop.mp4', alt: 'Editorial animation of the eighth monthly planning marker beside a gold bangle goal', width: 1536, height: 864, focalX: 0.5, focalY: 0.5 }
+      facts: {
+        bandhanValue: 'Bandhan',
+        bandhanLabel: '9 fixed monthly installments',
+        swarnanidhiValue: 'SwarnaNidhi',
+        swarnanidhiLabel: '8 fixed monthly installments',
+        rateValue: 'Purchase-day rate',
+        rateLabel: 'prevailing Sunaar gold rate',
+        paymentValue: 'App or showroom',
+        paymentLabel: 'supported payment routes',
+        note: 'Official scheme-book summary. Current enrolment, payment, benefit and redemption terms must be confirmed with Sunaar. Terms and conditions apply.'
       },
-      steps: {
-        first: { title: 'Share your goal', description: 'Tell the team the occasion, timeline and type of jewellery you are considering.' },
-        second: { title: 'Review current terms', description: 'Understand contribution, benefit, maturity and redemption before enrolling.' },
-        third: { title: 'Keep confirmation', description: 'Use the official receipt or scheme record for every contribution.' },
-        fourth: { title: 'Redeem with clarity', description: 'Choose the jewellery against applicable current scheme and showroom terms.' }
+      schemes: {
+        bandhan: {
+          name: 'Bandhan',
+          eyebrow: '9-month gold purchase scheme',
+          summary: 'One fixed monthly installment for up to 9 months, with a minimum 6-month lock-in and jewellery redemption eligibility after completing at least 6 months under current terms.',
+          amountNote: 'Choose one fixed monthly installment with the Sunaar team. The supplied passbook does not publish a general minimum or maximum installment for Bandhan.',
+          benefit: 'The applicable jewellery-purchase benefit depends on completed tenure from 6 to 9 months. Confirm the current written benefit schedule with Sunaar before enrolment.',
+          cover: { src: '/site/images/scheme-bandhan-official.webp', alt: 'Official Sunaar Bandhan gold purchase scheme customer book cover', width: 1600, height: 858, focalX: 0.5, focalY: 0.5 }
+        },
+        swarnanidhi: {
+          name: 'SwarnaNidhi',
+          eyebrow: '8-installment gold purchase scheme',
+          summary: 'Eight fixed monthly installments toward a later jewellery purchase. The supplied wording around the 240-day maturity and redemption timing is inconsistent, so the exact eligible date must be confirmed in writing during enrolment. Selected eligible customers may receive a stop-payment benefit under current written Sunaar terms.',
+          amountNote: 'Minimum Rs.1,000 per month, with higher installments in multiples of Rs.1,000, according to the supplied scheme book.',
+          benefit: 'At scheme completion, the supplied passbook mentions 0% making charges on eligible gold jewellery and Flat 50% off on eligible diamond jewellery under applicable terms. Sunaar has also confirmed that selected eligible SwarnaNidhi customers may receive a stop-payment benefit; selection status and the effective installment must be confirmed in writing.',
+          cover: { src: '/site/images/scheme-swarnanidhi-official.webp', alt: 'Official Sunaar SwarnaNidhi gold purchase scheme customer book cover', width: 1600, height: 858, focalX: 0.5, focalY: 0.5 }
+        }
+      },
+      journey: {
+        heading: 'A monthly rhythm backed by an official scheme record.',
+        poster: { src: '/site/images/bandhan-milestones-video-poster.webp', alt: 'Gold monthly milestones forming beside jewellery on a planning notebook', width: 1280, height: 720, focalX: 0.5, focalY: 0.5 },
+        video: { src: '/site/media/bandhan-milestones-loop.mp4', alt: 'Gold monthly milestones forming one by one', width: 1280, height: 720, focalX: 0.5, focalY: 0.5 }
+      },
+      planner: {
+        eyebrow: 'Contribution planner',
+        heading: 'Plan the contribution. Confirm the benefit separately.',
+        redemptionNote: 'This planner totals proposed contributions only. It does not calculate scheme benefits, taxes, gold price or final jewellery value.'
+      },
+      benefits: {
+        heading: 'Know the schedule before you commit.',
+        poster: { src: '/site/images/bandhan-redemption-video-poster.webp', alt: 'Gold jewellery presented beside a planning notebook', width: 1280, height: 720, focalX: 0.5, focalY: 0.5 },
+        video: { src: '/site/media/bandhan-redemption-loop.mp4', alt: 'Gold jewellery revealed beside a planning notebook', width: 1280, height: 720, focalX: 0.5, focalY: 0.5 }
+      },
+      payments: {
+        eyebrow: 'Ways to pay',
+        heading: 'Continue monthly through the app or at a showroom.',
+        appTitle: 'Sunaar mobile app',
+        appDescription: 'Use the official Sunaar app for the applicable monthly payment flow and keep the digital confirmation for your records.',
+        showroomTitle: 'Sunaar showroom',
+        showroomDescription: 'The supplied scheme books list cash, card, online payment, cheque and demand draft through the showroom. Outstation cheques are not accepted.'
+      },
+      transparency: {
+        valueTitle: 'Jewellery value, not cash',
+        valueDescription: 'The scheme books describe installments as an advance toward jewellery. Refund, transfer and closure conditions depend on the selected scheme.',
+        makingTitle: 'Benefits follow written terms',
+        makingDescription: 'Benefit eligibility depends on the selected scheme, completed tenure, eligible jewellery and current written terms.',
+        structureTitle: 'Purchase-day gold rate',
+        structureDescription: 'The prevailing Sunaar gold rate on the jewellery purchase date is used for the invoice.',
+        enrolmentTitle: 'Official record for every payment',
+        enrolmentDescription: 'Keep the customer book updated or collect a computerised receipt from the showroom for every installment.',
+        disciplineTitle: 'Missed-payment terms matter',
+        disciplineDescription: 'The supplied terms say that failing to pay more than three monthly installments may suspend the account. Confirm how this applies to your selected scheme.',
+        closureTitle: 'Premature closure is jewellery-led',
+        closureDescription: 'The supplied books allow accumulated installments to be used toward jewellery without the scheme discount on premature closure; they do not promise a cash payout.',
+        bookTitle: 'Bring the original customer book',
+        bookDescription: 'The original scheme book and payment records are required for redemption. The Bandhan passbook also lists a Rs.200 returned-cheque charge.',
+        confirmationTitle: 'Confirm before you begin',
+        confirmationDescription: 'Identity documents, bank details, installment amount, current benefit schedule and redemption terms are confirmed during enrolment.'
+      },
+      faq: {
+        first: { question: 'Which Sunaar gold purchase schemes are shown here?', answer: 'The official scheme books supplied by Sunaar describe Bandhan as a 9-month gold purchase scheme and SwarnaNidhi as an 8-installment gold purchase scheme. Current enrolment and terms are confirmed by the Sunaar team.' },
+        second: { question: 'How does the Bandhan scheme work?', answer: 'Bandhan uses one fixed monthly installment for up to 9 months. Its scheme book states a minimum 6-month lock-in and eligibility to redeem after completing at least 6 months, subject to the applicable benefit and current terms confirmed by Sunaar.' },
+        third: { question: 'How does the SwarnaNidhi scheme work?', answer: 'SwarnaNidhi uses 8 fixed monthly installments. Its scheme book states a minimum installment of Rs.1,000 and higher amounts in multiples of Rs.1,000. The supplied wording around the 240-day maturity and redemption timing is inconsistent, so confirm the exact eligible date in writing during enrolment.' },
+        fourth: { question: 'Does SwarnaNidhi include a stop-payment benefit?', answer: 'Sunaar has confirmed that selected eligible customers in the 8-installment SwarnaNidhi scheme may receive a stop-payment benefit. Selection status, the effective installment and current conditions must be confirmed in writing by Sunaar; the website does not calculate or guarantee this benefit.' },
+        fifth: { question: 'What jewellery benefits are mentioned in the scheme books?', answer: 'The supplied scheme books mention 0% making charges on eligible 22KT gold jewellery and Flat 50% off on eligible diamond jewellery under the applicable scheme and product terms. Taxes, surcharges and final eligibility are confirmed at purchase.' },
+        sixth: { question: 'How can monthly payments be made?', answer: 'The scheme books list the Sunaar app and showroom-supported modes including cash, card, online payment, cheque and demand draft. Outstation cheques are not accepted. Keep the official receipt or scheme-book entry for every payment.' },
+        seventh: { question: 'What happens if payments stop or the scheme closes early?', answer: 'The supplied terms say that missing more than three monthly installments may suspend the account. On premature closure, accumulated installments can be used toward jewellery without the scheme discount; they are not presented as a promised cash payout. Confirm the written closure terms before enrolment.' },
+        eighth: { question: 'Which gold rate applies when jewellery is purchased?', answer: 'The scheme books state that the prevailing Sunaar gold rate on the date of purchase is used for the invoice. The final jewellery value, taxes and applicable charges are confirmed at the showroom.' },
+        ninth: { question: 'Can I enrol through this website?', answer: 'No. This website only sends an enquiry or callback request. Scheme selection, identity documents, bank details, installment amount, benefit schedule and enrolment are completed with the Sunaar team.' }
       },
       enquiry: {
         title: 'Speak with the scheme team',
-        introduction: 'Share your city and callback details. No enrolment is completed through this website form.',
-        defaultInterest: 'Sunaar Savings Scheme'
+        introduction: 'Share your city and callback details. This website does not complete enrolment.',
+        defaultInterest: 'Sunaar Gold Purchase Schemes',
+        whatsappCta: 'WhatsApp Sunaar',
+        chatCta: 'Chat with Sunaar'
       }
     }
   ),
@@ -456,8 +523,9 @@ export const defaultSiteBusinessFacts: Array<{
   { key: 'offer.diamond_value', category: 'offer', label: 'Diamond value offer', value: { enabled: true, amount: 50, unit: 'percent', text: 'Flat 50% off on diamond value under current showroom offer terms.' }, isPublic: true, sharedWithBot: true },
   { key: 'tax.jewellery_gst', category: 'policy', label: 'Jewellery GST', value: { amount: 3, unit: 'percent', text: 'Jewellery purchases have approximately 3% GST; the final invoice confirms applicable charges.' }, isPublic: true, sharedWithBot: true },
   { key: 'policy.online_ordering', category: 'policy', label: 'Online ordering', value: { enabled: false, text: 'Sunaar does not take online jewellery orders. Customers can visit a showroom for current stock and final confirmation.' }, isPublic: true, sharedWithBot: true },
-  { key: 'scheme.public_name', category: 'policy', label: 'Savings scheme name', value: { text: 'Sunaar Savings Scheme' }, isPublic: true, sharedWithBot: true },
-  { key: 'scheme.stop_payment', category: 'policy', label: 'Savings scheme stop-payment wording', value: { text: 'Stop-payment conditions are confirmed directly with the Sunaar team.' }, isPublic: true, sharedWithBot: true }
+  { key: 'scheme.public_name', category: 'policy', label: 'Gold purchase scheme names', value: { text: 'Sunaar Bandhan and SwarnaNidhi Gold Purchase Schemes' }, isPublic: true, sharedWithBot: true },
+  { key: 'scheme.official_terms', category: 'policy', label: 'Gold purchase scheme verification', value: { text: 'Bandhan uses a 9-month schedule with a minimum 6-month lock-in. SwarnaNidhi uses 8 fixed monthly installments with a minimum Rs.1,000 installment in multiples of Rs.1,000. Selected eligible SwarnaNidhi customers may receive a stop-payment benefit under current written Sunaar terms. The supplied books contain conflicting Bandhan benefit descriptions and inconsistent SwarnaNidhi 240-day timing wording, so exact benefits and redemption dates must be confirmed in writing during enrolment.' }, isPublic: true, sharedWithBot: true },
+  { key: 'scheme.swarnanidhi_stop_payment', category: 'policy', label: 'SwarnaNidhi selected-customer benefit', value: { enabled: true, text: 'Selected eligible customers in the 8-installment SwarnaNidhi scheme may receive a stop-payment benefit. Selection status, effective installment and current conditions require written confirmation from Sunaar.' }, isPublic: true, sharedWithBot: true }
 ];
 
 export const defaultSiteStores: SiteStoreContent[] = [

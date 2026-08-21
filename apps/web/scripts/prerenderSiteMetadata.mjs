@@ -65,7 +65,7 @@ const staticOrganization = {
   openingHours: ['Mo-Su 10:45-20:15', 'Mo-Su 11:00-20:30'],
   priceRange: 'INR',
   sameAs: [
-    'https://www.instagram.com/sunaarthejeweller/',
+    'https://www.instagram.com/sunaarbystj/',
     'https://www.facebook.com/profile.php?id=100090309297595'
   ]
 };

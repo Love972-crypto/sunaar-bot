@@ -1418,8 +1418,8 @@ function punjabiGurmukhiBodyFor(answer: string, topic: LocalizedTopic) {
     return 'ਆਮ ਅਤੇ non-custom ਸੋਨੇ ਦੇ ਗਹਿਣਿਆਂ ਉੱਤੇ ਹਰ ਗਾਹਕ ਲਈ 0% making charges ਹਨ; ਖਾਸ custom orders ਉੱਤੇ 5% making ਲੱਗਦੀ ਹੈ। Per gram ਜਾਂ percentage making charge ਲਾਗੂ ਨਹੀਂ ਹੁੰਦਾ ਅਤੇ ਕਿਸੇ scheme/membership ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ। ਅੰਤਿਮ bill ਸਹੀ weight, purity, GST ਅਤੇ ਚੁਣੇ design ਨਾਲ showroom ਵਿੱਚ ਪੱਕਾ ਹੋਵੇਗਾ।';
   }
 
-  if (/\b(?:Bandhan|Bhandhan)\b[\s\S]*\b8-month\b/iu.test(romanPunjabi)) {
-    return 'Sunaar Bandhan ਇੱਕ ਮਹੀਨਾਵਾਰ savings scheme ਹੈ: ਹਰ ਸਮੂਹ ਵਿੱਚ 200 accounts, Rs.2,000-Rs.6,000 ਦੀ ਮਹੀਨਾਵਾਰ ਜਮ੍ਹਾਂ ਰਕਮ ਅਤੇ ਨਿਸ਼ਚਿਤ 8-month ਮਿਆਦ ਹੈ। Eligible stop payment benefit ਵਿੱਚ ਅਗਲੀਆਂ ਮਹੀਨਾਵਾਰ ਕਿਸ਼ਤਾਂ ਰੁਕ ਜਾਂਦੀਆਂ ਹਨ ਅਤੇ ਲਾਗੂ ਪੂਰੀ scheme value ਗਹਿਣੇ ਖਰੀਦਣ ਲਈ ਵਰਤੀ ਜਾਂਦੀ ਹੈ। 8 months ਪੂਰੇ ਹੋਣ ਤੋਂ ਬਾਅਦ ਲਾਗੂ 0% making benefit ਨਾਲ ਗਹਿਣੇ ਖਰੀਦੇ ਜਾ ਸਕਦੇ ਹਨ। ਹਰ Rs.1,000 ਉੱਤੇ Rs.10 points ਮਿਲਦੇ ਹਨ। ਜਮ੍ਹਾਂ scheme amount ਨਕਦ ਵਿੱਚ ਵਾਪਸੀਯੋਗ ਨਹੀਂ ਹੈ ਅਤੇ ਕਿਸੇ ਹੋਰ ਨੂੰ transfer ਨਹੀਂ ਹੁੰਦੀ। ਭੁਗਤਾਨ Sunaar mobile app ਜਾਂ showroom ਉੱਤੇ ਹੋ ਸਕਦਾ ਹੈ। Stop payment eligibility ਅਤੇ ਮੌਜੂਦਾ ਸ਼ਰਤਾਂ ਲਈ +91 7028970289 ਉੱਤੇ ਪੁਸ਼ਟੀ ਕਰੋ।';
+  if (/\b(?:Bandhan|Bhandhan|SwarnaNidhi|Swarna Nidhi)\b[\s\S]*\b(?:9-month|8 fixed|8-installment|240-day)\b/iu.test(romanPunjabi)) {
+    return 'Sunaar ਦੀਆਂ ਦਿੱਤੀਆਂ ਅਧਿਕਾਰਤ ਕਿਤਾਬਾਂ ਵਿੱਚ ਸੋਨਾ ਖਰੀਦਣ ਦੀਆਂ ਦੋ ਯੋਜਨਾਵਾਂ ਹਨ। Sunaar Bandhan ਦੀ ਮਿਆਦ 9 ਮਹੀਨੇ ਹੈ ਅਤੇ ਘੱਟੋ-ਘੱਟ ਬੰਦ ਮਿਆਦ 6 ਮਹੀਨੇ ਹੈ। SwarnaNidhi ਵਿੱਚ 8 ਨਿਸ਼ਚਿਤ ਮਹੀਨਾਵਾਰ ਕਿਸ਼ਤਾਂ ਹਨ; ਘੱਟੋ-ਘੱਟ ਰਕਮ Rs.1,000 ਹੈ ਅਤੇ ਇਸ ਤੋਂ ਵੱਧ ਰਕਮ Rs.1,000 ਦੇ ਗੁਣਾਂ ਵਿੱਚ ਹੋ ਸਕਦੀ ਹੈ। ਚੁਣੇ ਹੋਏ ਯੋਗ SwarnaNidhi ਗਾਹਕਾਂ ਨੂੰ stop-payment benefit ਮਿਲ ਸਕਦਾ ਹੈ; selection status, ਲਾਗੂ ਕਿਸ਼ਤ ਅਤੇ ਮੌਜੂਦਾ ਸ਼ਰਤਾਂ ਲਿਖਤੀ ਰੂਪ ਵਿੱਚ ਪੱਕੀਆਂ ਕਰੋ। ਦਿੱਤੀ ਕਿਤਾਬ ਵਿੱਚ 240 ਦਿਨਾਂ ਦੀ maturity ਅਤੇ redemption timing ਦੀ ਲਿਖਤ ਇਕਸਾਰ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਸਹੀ ਯੋਗ ਤਾਰੀਖ ਲਿਖਤੀ ਰੂਪ ਵਿੱਚ ਪੱਕੀ ਕਰੋ। ਗਹਿਣਾ ਖਰੀਦਣ ਵਾਲੇ ਦਿਨ ਦਾ ਮੌਜੂਦਾ Sunaar ਸੋਨੇ ਦਾ ਰੇਟ ਲੱਗੇਗਾ। ਸਹੀ ਲਾਭ ਸੂਚੀ ਅਤੇ enrolment documents Sunaar ਤੋਂ ਪੱਕੇ ਕਰੋ: +91 7028970289.';
   }
 
   const protectedAnswer = protectPunjabiDynamicFacts(romanPunjabi);

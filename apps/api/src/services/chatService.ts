@@ -1331,7 +1331,7 @@ function deriveLeadInterestCategory(text: string) {
   const requirement = extractLeadRequirement(lower);
   if (requirement) return requirement;
   if (/\b(old gold|purana sona|exchange|melt|karatmeter)\b/.test(lower)) return 'old gold exchange';
-  if (/\b(kitty|bhandhan|monthly savings|lucky draw)\b/.test(lower)) return 'Sunaar Bandhan savings scheme';
+  if (/\b(kitty|bhandhan|bandhan|swarnanidhi|monthly savings|lucky draw)\b/.test(lower)) return 'Sunaar gold purchase scheme';
   if (/\b(showroom|visit|appointment|location|nearest)\b/.test(lower)) return 'showroom visit';
   if (/\b(price|rate|amount|estimate|chain|ring|jewellery|jewelry)\b/.test(lower)) return 'jewellery enquiry';
   return 'callback request';
@@ -1598,18 +1598,26 @@ async function rewriteAmbiguousPublicFollowUpWithRecentContext(message: string, 
 
   if (
     asksSchemeContinuation &&
-    /\b(sunaar bandhan|bandhan|savings scheme|monthly savings|stop payment)\b/i.test(recentCombined)
+    /\b(sunaar bandhan|bandhan|swarnanidhi|swarna nidhi|gold purchase scheme|savings scheme|monthly savings)\b/i.test(recentCombined)
   ) {
+    const schemeName = /\b(swarnanidhi|swarna nidhi)\b/i.test(recentCombined) ? 'SwarnaNidhi' : 'Bandhan';
+    const keepsHinglishStyle = isHinglish(message) || isHinglish(recentUserCombined);
     if (/\b(cash|refund|refundable|wapas)\b/.test(normalized)) {
-      return 'Sunaar Bandhan savings scheme cash refund policy';
-    }
-    if (/\b(payment|pay|installment|instalment)\b/.test(normalized)) {
-      return 'Sunaar Bandhan savings scheme payment methods';
+      return keepsHinglishStyle
+        ? `${schemeName} gold purchase scheme me cash refund aur premature closure policy kya hai?`
+        : `${schemeName} gold purchase scheme cash refund and premature closure policy`;
     }
     if (/\b(stop|band|ruk|resume|restart)\b/.test(normalized)) {
-      return 'Sunaar Bandhan savings scheme stop payment policy';
+      return keepsHinglishStyle
+        ? `${schemeName} gold purchase scheme me missed payment, account suspension aur premature closure ke terms kya hain?`
+        : `${schemeName} gold purchase scheme missed payment suspension and premature closure terms`;
     }
-    return `Sunaar Bandhan savings scheme: ${message}`;
+    if (/\b(payment|pay|installment|instalment)\b/.test(normalized)) {
+      return keepsHinglishStyle
+        ? `${schemeName} gold purchase scheme me payment methods kya hain?`
+        : `${schemeName} gold purchase scheme payment methods`;
+    }
+    return `${schemeName} gold purchase scheme: ${message}`;
   }
 
   if (

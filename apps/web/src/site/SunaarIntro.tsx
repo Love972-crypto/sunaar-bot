@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SunaarBrand } from './SunaarBrand';
 
 type SunaarIntroProps = {
@@ -8,6 +8,40 @@ type SunaarIntroProps = {
 
 export function SunaarIntro({ leaving = false, overlay = false }: SunaarIntroProps) {
   const [videoFailed, setVideoFailed] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (videoFailed) return;
+
+    const video = videoRef.current;
+    if (!video) return;
+
+    let active = true;
+    let started = !video.paused && video.currentTime > 0;
+    let fallbackTimer = 0;
+
+    const showFallback = () => {
+      if (active && !started) setVideoFailed(true);
+    };
+    const handlePlaying = () => {
+      started = true;
+      window.clearTimeout(fallbackTimer);
+    };
+
+    video.addEventListener('playing', handlePlaying);
+    const playback = video.play();
+    if (playback) void playback.catch(showFallback);
+
+    fallbackTimer = window.setTimeout(() => {
+      if (video.paused || video.currentTime <= 0.05) showFallback();
+    }, 800);
+
+    return () => {
+      active = false;
+      window.clearTimeout(fallbackTimer);
+      video.removeEventListener('playing', handlePlaying);
+    };
+  }, [videoFailed]);
 
   return (
     <div
@@ -19,6 +53,7 @@ export function SunaarIntro({ leaving = false, overlay = false }: SunaarIntroPro
       <div className="sunaar-intro-media" aria-hidden="true">
         {!videoFailed ? (
           <video
+            ref={videoRef}
             className="sunaar-intro-video"
             src="/site/video/brand/sunaar-opening.mp4"
             autoPlay

@@ -155,11 +155,11 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isBhandhanSchemeQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Sunaar Bandhan ek monthly savings scheme hai. Eligible stop payment benefit aur 8-month completion benefit current scheme terms ke hisaab se apply hote hain. Regular/non-custom sone ki jewellery par 0% making charges scheme joining se tied nahi hain; custom orders par 5% making charges lagte hain. Stop payment eligibility, enrolment aur latest terms ke liye Sunaar ko call/WhatsApp karein: +91 7028970289.`
-        : `Sunaar Bandhan is a monthly savings scheme. The eligible stop payment benefit and 8-month completion benefit apply under the current scheme terms. The 0% making charge on regular/non-custom gold jewellery is not tied to joining the scheme; custom orders have 5% making charges. For stop payment eligibility, enrolment, and latest terms, call/WhatsApp Sunaar: +91 7028970289.`,
+        ? `Sunaar ki official books me do gold purchase schemes hain. Bandhan ka schedule 9 months hai aur minimum lock-in 6 months hai. SwarnaNidhi me 8 fixed monthly installments hain, minimum Rs.1,000 aur uske baad Rs.1,000 ke multiples me. Selected eligible SwarnaNidhi customers ko stop-payment benefit mil sakta hai; selection status, effective installment aur current conditions written me confirm karna zaroori hai. Supplied 240-day maturity/redemption wording inconsistent hai, isliye exact eligible date written me confirm karein. Purchase-date ka prevailing Sunaar gold rate apply hota hai. Exact benefit schedule aur enrolment documents written me confirm karein: +91 7028970289.`
+        : `Sunaar's official books describe two gold purchase schemes. Bandhan has a 9-month schedule and a minimum 6-month lock-in. SwarnaNidhi has 8 fixed monthly installments, starting at Rs.1,000 in multiples of Rs.1,000. Selected eligible SwarnaNidhi customers may receive a stop-payment benefit; selection status, the effective installment and current conditions require written confirmation. Its supplied 240-day maturity/redemption wording is inconsistent, so confirm the exact eligible date in writing. The prevailing Sunaar gold rate on the purchase date applies. Confirm the exact benefit schedule and enrolment documents in writing: +91 7028970289.`,
       0.95,
       true,
-      servicesCareSourceDocument()
+      goldSchemeSourceDocument()
     );
   }
 
@@ -416,6 +416,27 @@ function servicesCareSourceDocument(): RagAnswer['source_documents'] {
       chunk_id: 'services-care',
       source_file_name: 'sunaar-public-website-expanded-faq.txt',
       document_category: 'Services and customer support',
+      page_number: null,
+      row_number: null
+    }
+  ];
+}
+
+function goldSchemeSourceDocument(): RagAnswer['source_documents'] {
+  return [
+    {
+      document_id: 'sunaar-bandhan-scheme-passbook',
+      chunk_id: 'sunaar-bandhan-official-terms',
+      source_file_name: 'Bandhan Scheme-Passbook.pdf',
+      document_category: 'Official customer scheme book',
+      page_number: null,
+      row_number: null
+    },
+    {
+      document_id: 'sunaar-swarnanidhi-scheme',
+      chunk_id: 'sunaar-swarnanidhi-official-terms',
+      source_file_name: 'Swarnanidhi Scheme.pdf',
+      document_category: 'Official customer scheme book',
       page_number: null,
       row_number: null
     }
@@ -824,7 +845,7 @@ function isExchangeQuestion(text: string) {
 }
 
 function isBhandhanSchemeQuestion(text: string) {
-  return /\b(bhandhan|kitty|gold scheme|savings scheme|scheme)\b/.test(text) && !/\b(making|charge|charges|0|zero)\b/.test(text);
+  return /\b(bandhan|bhandhan|swarnanidhi|swarna nidhi|kitty|gold purchase schemes?|gold scheme|savings scheme|scheme|200 accounts?|2000|6000)\b/.test(text) && !/\b(making|charge|charges|0|zero)\b/.test(text);
 }
 
 function isStoreTimingQuestion(text: string) {

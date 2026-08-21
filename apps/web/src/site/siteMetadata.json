@@ -78,15 +78,21 @@
     "type": "website"
   },
   "/gold-scheme": {
-    "title": "Sunaar Savings Scheme | Sunaar The Jeweller",
-    "description": "Explore the Sunaar savings scheme and confirm current instalment, benefit, eligibility and redemption terms with the team.",
-    "image": "/site/images/scheme-official.webp",
+    "title": "Sunaar Gold Purchase Schemes | Bandhan & SwarnaNidhi",
+    "description": "Compare the official 9-month Bandhan and 8-installment SwarnaNidhi gold purchase schemes, then confirm current benefits and redemption terms with Sunaar.",
+    "image": "/site/images/bandhan-hero-poster.webp",
     "type": "website"
   },
   "/trust-lab": {
     "title": "Gold Jewellery Estimate Trust Lab | Sunaar The Jeweller",
     "description": "Explore transparent rough gold jewellery estimates using weight, purity, applicable making and approximately 3% GST, with final pricing confirmed at a Sunaar showroom.",
     "image": "/site/images/promises-official.webp",
+    "type": "website"
+  },
+  "/testimonials": {
+    "title": "Customer Video Testimonials | Sunaar The Jeweller",
+    "description": "Watch official Sunaar customer video testimonials and first-hand showroom stories shared in the Happy Clients archive.",
+    "image": "/site/video/testimonials/story-01-poster.webp",
     "type": "website"
   },
   "/loyalty": {

@@ -25,6 +25,7 @@ const BlogPage = lazy(() => import('../site/InfoPages').then((module) => ({ defa
 const LegalPage = lazy(() => import('../site/InfoPages').then((module) => ({ default: module.LegalPage })));
 const NotFoundPage = lazy(() => import('../site/InfoPages').then((module) => ({ default: module.NotFoundPage })));
 const TrustLabPage = lazy(() => import('../site/TrustLabPage'));
+const VideoTestimonialsPage = lazy(() => import('../site/VideoTestimonialsPage'));
 
 const INTRO_SESSION_KEY = 'sunaar-intro-seen';
 
@@ -72,6 +73,7 @@ function getRouteTransitionLabel(pathname: string) {
     '/services': 'Jewellery care',
     '/gold-scheme': 'A considered saving plan',
     '/trust-lab': 'The trust lab',
+    '/testimonials': 'Customer stories',
     '/loyalty': 'Sunaar loyalty',
     '/stores': 'Our showrooms',
     '/contact': 'A personal conversation',
@@ -209,6 +211,7 @@ export function App() {
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/gold-scheme" element={<GoldSchemePage />} />
               <Route path="/trust-lab" element={<TrustLabPage />} />
+              <Route path="/testimonials" element={<VideoTestimonialsPage />} />
               <Route path="/loyalty" element={<LoyaltyPage />} />
               <Route path="/stores" element={<StoresPage />} />
               <Route path="/contact" element={<ContactPage />} />

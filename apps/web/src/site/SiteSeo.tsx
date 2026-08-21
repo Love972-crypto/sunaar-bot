@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { resolvePublishedImage, usePublishedCollections, useSiteContext } from './SiteContext';
+import { resolveGoldSchemeFaqs } from './goldSchemeContent';
 import { collectionBySlug, collections } from './siteData';
 import { getStoreDirectionsUrl, STORES } from './stores/stores.config';
 
@@ -53,10 +54,10 @@ const staticMetadata: Record<string, SiteMetadata> = {
     type: 'website'
   },
   '/gold-scheme': {
-    title: 'Sunaar Savings Scheme | Sunaar The Jeweller',
+    title: 'Sunaar Gold Purchase Schemes | Bandhan & SwarnaNidhi',
     description:
-      'Explore the Sunaar savings scheme and confirm current instalment, benefit, eligibility and redemption terms with the team.',
-    image: '/site/images/scheme-official.webp',
+      'Compare the official 9-month Bandhan and 8-installment SwarnaNidhi gold purchase schemes, then confirm current benefits and redemption terms with Sunaar.',
+    image: '/site/images/bandhan-hero-poster.webp',
     type: 'website'
   },
   '/trust-lab': {
@@ -64,6 +65,13 @@ const staticMetadata: Record<string, SiteMetadata> = {
     description:
       'Explore transparent rough gold jewellery estimates using weight, purity, applicable making and approximately 3% GST, with final pricing confirmed at a Sunaar showroom.',
     image: '/site/images/promises-official.webp',
+    type: 'website'
+  },
+  '/testimonials': {
+    title: 'Customer Video Testimonials | Sunaar The Jeweller',
+    description:
+      'Watch official Sunaar customer video testimonials and first-hand showroom stories shared in the Happy Clients archive.',
+    image: '/site/video/testimonials/story-01-poster.webp',
     type: 'website'
   },
   '/loyalty': {
@@ -215,6 +223,10 @@ export function SiteSeo() {
     const pageSlug = pageSlugByPath[path];
     const publishedPage = pageSlug ? content?.pages[pageSlug] : undefined;
     const fallbackMetadata = resolveSiteMetadata(path);
+    const publishedSeoIsCanonical = path !== '/gold-scheme' || (
+      /\bBandhan\b/i.test(publishedPage?.seo.title ?? '') &&
+      /\bSwarnaNidhi\b/i.test(publishedPage?.seo.title ?? '')
+    );
     const shareImage = publishedPage?.seo.shareImage && content
       ? resolvePublishedImage(publishedPage.seo.shareImage, content).src
       : fallbackMetadata.image;
@@ -225,7 +237,7 @@ export function SiteSeo() {
           image: collection.hero.src,
           type: 'website'
         }
-      : publishedPage
+      : publishedPage && publishedSeoIsCanonical
         ? {
             title: publishedPage.seo.title,
             description: publishedPage.seo.description,
@@ -280,7 +292,7 @@ export function SiteSeo() {
         openingHours: organizationOpeningHours,
         priceRange: 'INR',
         sameAs: [
-          'https://www.instagram.com/sunaarthejeweller/',
+          'https://www.instagram.com/sunaarbystj/',
           'https://www.facebook.com/profile.php?id=100090309297595'
         ]
       },
@@ -325,7 +337,23 @@ export function SiteSeo() {
           address: store.address,
           phone: store.phone,
           timing: store.hours
-        }));
+      }));
+
+    if (path === '/gold-scheme') {
+      const schemeFaqs = resolveGoldSchemeFaqs(content?.pages['gold-scheme']?.sections.faq);
+      graph.push({
+        '@type': 'FAQPage',
+        '@id': `${canonical}#faq`,
+        mainEntity: schemeFaqs.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: faq.answer
+          }
+        }))
+      });
+    }
 
     structuredShowrooms.forEach((showroom) => {
       const canonicalStore = STORES.find(

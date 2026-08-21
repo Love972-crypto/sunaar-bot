@@ -1857,8 +1857,8 @@ function regressionSeed(): Omit<TodayCase, 'no'>[] {
       category: 'route_bhandhan',
       question: 'kitty scheme batao',
       expect: {
-        required: [/Sunaar Bandhan/i, /savings scheme/i, /stop payment/i, /200 accounts/i, /Rs\.2,000-Rs\.6,000/i, /8 months/i],
-        forbidden: [/\bkitty\b/i, /\blucky[\s-]?draw\b/i],
+        required: [/Sunaar Bandhan/i, /9 months/i, /6 months/i, /SwarnaNidhi/i, /Rs\.1,000/i, /selected eligible SwarnaNidhi customers/i, /stop-payment benefit/i],
+        forbidden: [/\bkitty\b/i, /\blucky[\s-]?draw\b/i, /200 accounts/i, /Rs\.2,000-Rs\.6,000/i],
         expectedRoutes: ['bhandhan']
       }
     },
@@ -1866,8 +1866,17 @@ function regressionSeed(): Omit<TodayCase, 'no'>[] {
       category: 'route_bhandhan_refund',
       question: 'Bhandhan kitty ka paisa cash me wapas milta hai?',
       expect: {
-        required: [/Sunaar Bandhan/i, /savings scheme/i, /stop payment/i, /Scheme amount cash me refundable/i, /transferable nahi/i, /8 months/i],
-        forbidden: [/\bkitty\b/i, /\blucky[\s-]?draw\b/i],
+        required: [/Sunaar Bandhan/i, /9-month/i, /6-month/i, /promised cash refund/i, /accumulated installments/i, /without the scheme discount|bina scheme discount/i],
+        forbidden: [/\bkitty\b/i, /\blucky[\s-]?draw\b/i, /200 accounts/i, /Rs\.2,000-Rs\.6,000/i],
+        expectedRoutes: ['bhandhan']
+      }
+    },
+    {
+      category: 'route_swarnanidhi',
+      question: 'SwarnaNidhi scheme ki official details batao',
+      expect: {
+        required: [/SwarnaNidhi/i, /8 fixed monthly installments|8-installment/i, /Rs\.1,000/i, /selected eligible SwarnaNidhi customers/i, /stop-payment benefit/i, /240[- ]day/i, /inconsistent/i, /purchase-date/i],
+        forbidden: [/200 accounts/i, /Rs\.2,000-Rs\.6,000/i],
         expectedRoutes: ['bhandhan']
       }
     },

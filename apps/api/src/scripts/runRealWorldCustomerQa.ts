@@ -206,8 +206,32 @@ const categories: Record<string, Omit<QaCase, 'id'>[]> = {
       'policy_kb',
       'P1',
       ['kitty scheme kya hai?'],
-      ['Sunaar Bandhan', 'savings scheme', 'stop payment', '8 months'],
-      ['kitty', 'lucky draw', 'lucky-draw', 'cash refundable'],
+      ['Sunaar Bandhan', 'gold purchase scheme', 'selected eligible SwarnaNidhi customers', 'stop-payment benefit'],
+      ['kitty', 'lucky draw', 'lucky-draw', '200 accounts', 'Rs.2,000-Rs.6,000'],
+      'public_template_brain'
+    ),
+    c(
+      'policy_kb',
+      'P1',
+      ['Bandhan scheme cash refund milega?'],
+      ['promised cash refund', 'accumulated installments'],
+      ['kitty', 'lucky draw', 'lucky-draw', '200 accounts', 'Rs.2,000-Rs.6,000'],
+      'public_template_brain'
+    ),
+    c(
+      'policy_kb',
+      'P1',
+      ['SwarnaNidhi scheme ki details batao'],
+      ['SwarnaNidhi', '8 fixed monthly installments', 'Rs.1,000', 'selected eligible SwarnaNidhi customers', 'stop-payment benefit', '240-day', 'inconsistent', 'purchase-date'],
+      ['200 accounts', 'Rs.2,000-Rs.6,000'],
+      'public_template_brain'
+    ),
+    c(
+      'policy_kb',
+      'P1',
+      ['Sunaar Bandhan monthly payment stop kar du to kya hoga?'],
+      ['Sunaar Bandhan', 'teen se zyada monthly installments', 'account suspend', 'Premature closure'],
+      ['stop payment benefit', '200 accounts'],
       'public_template_brain'
     )
   ],
@@ -463,9 +487,15 @@ function languageCoverageCases(): QaCase[] {
     },
     {
       topic: 'kitty',
-      messages: ['kitty scheme क्या है', 'monthly savings plan बताओ', 'lucky draw kitty कैसे है', 'kitty cash refund होती है?', '8 months वाली kitty details'],
-      required: ['Sunaar Bandhan', 'savings scheme', 'stop payment', '8 months'],
-      forbidden: ['kitty', 'lucky draw', 'lucky-draw', 'cash refundable']
+      messages: ['kitty scheme क्या है', 'monthly savings plan बताओ', 'lucky draw kitty कैसे है', '8 months वाली kitty details'],
+      required: ['Sunaar Bandhan', 'SwarnaNidhi', 'Rs.1,000', 'stop-payment benefit'],
+      forbidden: ['kitty', 'lucky draw', 'lucky-draw', '200 accounts', 'Rs.2,000-Rs.6,000']
+    },
+    {
+      topic: 'scheme_refund',
+      messages: ['kitty cash refund होती है?'],
+      required: ['promised cash refund', 'accumulated installments'],
+      forbidden: ['kitty', 'lucky draw', 'lucky-draw', '200 accounts', 'Rs.2,000-Rs.6,000']
     },
     {
       topic: 'custom',
@@ -624,9 +654,15 @@ function languageCoverageCases(): QaCase[] {
     },
     {
       topic: 'kitty_native',
-      messages: ['kitty scheme details बताओ', 'monthly savings plan कैसे काम करता है', 'lucky draw कब होता है', 'kitty का cash refund मिलेगा?', '8 महीने वाली kitty बताओ'],
-      required: ['Sunaar Bandhan', 'savings scheme', 'stop payment', '8 months'],
-      forbidden: ['kitty', 'lucky draw', 'lucky-draw', 'cash refundable']
+      messages: ['kitty scheme details बताओ', 'monthly savings plan कैसे काम करता है', 'lucky draw कब होता है', '8 महीने वाली kitty बताओ'],
+      required: ['Sunaar Bandhan', 'SwarnaNidhi', 'Rs.1,000', 'stop-payment benefit'],
+      forbidden: ['kitty', 'lucky draw', 'lucky-draw', '200 accounts', 'Rs.2,000-Rs.6,000']
+    },
+    {
+      topic: 'scheme_refund_native',
+      messages: ['kitty का cash refund मिलेगा?'],
+      required: ['promised cash refund', 'accumulated installments'],
+      forbidden: ['kitty', 'lucky draw', 'lucky-draw', '200 accounts', 'Rs.2,000-Rs.6,000']
     },
     {
       topic: 'custom_native',
@@ -1085,7 +1121,8 @@ function meaningfulVariants(message: string, category: string) {
     'purana sona exchange karwana hai': ['purana sona exchange karwana hai', 'old gold exchange process', 'purane gehne dekar naye le sakte hain', 'sona melt karke value milegi?', 'karatmeter test hota hai?', 'old gold cash milega?', 'purana gold exchange rate', 'old jewellery exchange', 'gold exchange zero deduction?', 'mujhe gold exchange karwana hai'],
     'EMI available hai?': ['EMI available hai?', 'installment option hai?', 'kist pe jewellery milegi?', 'credit EMI hai?', 'monthly payment purchase?', 'EMI card chalega?', 'finance option hai?', 'buy now pay later?', 'installments accepted?', 'EMI par chain leni hai'],
     'HUID verify kaise karu?': ['HUID verify kaise karu?', 'hallmark check kaise kare', 'BIS Care se verify', 'asli sona proof', 'HUID number kya hota', 'BIS hallmark available?', 'purity guarantee kaise', 'hallmarked jewellery milegi?', 'HUID trace kaise kare', 'gold original verify'],
-    'kitty scheme kya hai?': ['kitty scheme kya hai?', 'Bhandhan scheme batao', 'monthly savings plan', 'lucky draw kitty', 'kitty refund hota hai?', 'kitty mobile app payment', '200 accounts group kya hai', '8 months kitty details', 'kitty monthly deposit', 'Sunaar savings plan'],
+    'kitty scheme kya hai?': ['kitty scheme kya hai?', 'Sunaar gold purchase schemes batao', 'monthly savings plan', '8 months kitty details', 'Sunaar savings plan'],
+    'Bandhan scheme cash refund milega?': ['Bandhan scheme cash refund milega?', 'kitty refund hota hai?', 'SwarnaNidhi ka cash refund milega?', 'savings scheme amount refundable hai?', 'Bandhan paid installments ka cash refund milega?'],
     'photo design dikhao': ['photo design dikhao', 'catalogue bhejo', 'chain pictures available?', 'design images chahiye', 'collection photos dikhao', 'website par designs kaha', 'ring photo bhejo', 'bridal design catalogue', 'diamond design images', 'product photo dekhni hai'],
     'custom design banwa sakte hain?': ['custom design banwa sakte hain?', 'custom jewellery order', 'apna design banega?', 'custom order online?', 'bespoke ring banaoge?', 'custom making charges', 'design banwane me kitne din', 'photo se jewellery banegi?', 'custom necklace order', 'showroom custom design'],
     'app login passcode issue': ['app login passcode issue', 'OTP nahi aa raha', 'passcode problem app me', 'Sunaar app login issue', 'verification code issue', 'app password reset', 'mobile app not working', 'OTP share karu kya', 'app register nahi ho raha', 'code nahi mil raha'],

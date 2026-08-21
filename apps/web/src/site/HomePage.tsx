@@ -6,6 +6,7 @@ import { DeferredImage } from './DeferredImage';
 import { GoldAssemblyFeature } from './GoldAssemblyFeature';
 import { FlowJewelleryFeature } from './FlowJewelleryFeature';
 import { EnquiryForm, JewelleryGallery, SectionHeading, StoreFinder } from './SiteComponents';
+import { TestimonialsSection } from './TestimonialsSection';
 import {
   focalPointStyle,
   resolvePublishedImage,
@@ -79,6 +80,7 @@ export default function HomePage() {
   const schemeStory = record(homeSections.schemeStory);
   const loyaltyStory = record(homeSections.loyaltyStory);
   const brandStory = record(homeSections.brandStory);
+  const testimonialsIntro = record(homeSections.testimonials);
   const journalIntro = record(homeSections.journalIntro);
   const sharedPromiseContent = record(content?.pages.promises?.sections.promises);
   const sharedServiceContent = record(content?.pages.services?.sections.serviceIndex);
@@ -933,11 +935,11 @@ export default function HomePage() {
             rootMargin="700px 0px"
           />
           <div>
-            <p className="section-kicker">{text(schemeStory.eyebrow, 'Sunaar Savings Scheme')}</p>
+            <p className="section-kicker">Sunaar Gold Purchase Schemes</p>
             <h2>{text(schemeStory.heading, 'A disciplined way to plan for gold.')}</h2>
-            <p>{text(schemeStory.description, 'Explore the current scheme and confirm enrolment details directly with the Sunaar team.')}</p>
+            <p>{text(schemeStory.description, 'Compare Bandhan and SwarnaNidhi, then confirm current enrolment details directly with the Sunaar team.')}</p>
             <Link to={text(record(schemeStory.cta).href, '/gold-scheme')}>
-              {text(record(schemeStory.cta).label, 'Explore savings scheme')} <ArrowRight size={16} />
+              {text(record(schemeStory.cta).label, 'Compare both schemes')} <ArrowRight size={16} />
             </Link>
           </div>
         </article>
@@ -972,6 +974,12 @@ export default function HomePage() {
           />
         </div>
       </section>
+
+      <TestimonialsSection
+        eyebrow={text(testimonialsIntro.eyebrow, 'Customer voices')}
+        heading={text(testimonialsIntro.heading, 'The details customers remember.')}
+        description={text(testimonialsIntro.description, 'Public review highlights from Sunaar visits, paraphrased only for clarity. Follow each source to read the original review.')}
+      />
 
       <section className="site-section journal-section">
         <SectionHeading

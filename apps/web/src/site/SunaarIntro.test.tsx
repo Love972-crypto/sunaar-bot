@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { render, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SunaarIntro } from './SunaarIntro';
 
 describe('Sunaar cold-start intro', () => {
@@ -26,5 +27,23 @@ describe('Sunaar cold-start intro', () => {
     expect(html).not.toContain('intro-jewellery-poster');
     expect(html).not.toContain('Loading Sunaar Bot');
     expect(html).not.toContain('sunaar-boot-rule');
+  });
+});
+
+describe('Sunaar intro mobile autoplay fallback', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('shows the existing brand animation when mobile autoplay is blocked', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new DOMException('Blocked', 'NotAllowedError'));
+
+    const { container } = render(<SunaarIntro overlay />);
+
+    await waitFor(() =>
+      expect(container.querySelector('.sunaar-intro')?.classList.contains('is-video-failed')).toBe(true)
+    );
+    expect(container.querySelector('.sunaar-intro-video')).toBeNull();
+    expect(container.querySelector('.sunaar-brand-lockup')).not.toBeNull();
   });
 });

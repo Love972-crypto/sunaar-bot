@@ -1051,10 +1051,8 @@ const AnswerTemplateRegistry: Record<PublicIntent, AnswerTemplate> = {
     leadCaptureRequired: true,
     sourceDocuments: savingsSchemeSourceDocument(),
     render: {
-      hinglish: () =>
-        'Sunaar Bandhan ek monthly savings scheme hai: 200 accounts per group, Rs.2,000-Rs.6,000 monthly deposit aur fixed 8-month duration. Eligible stop payment benefit me aage ki monthly payments stop ho jaati hain aur applicable full scheme value jewellery purchase ke liye use hoti hai. 8 months complete karne par applicable 0% making benefit ke saath jewellery purchase hoti hai. Rs.1,000 par Rs.10 points milte hain. Scheme amount cash me refundable nahi hai aur transferable nahi hai. Payment Sunaar mobile app (iOS/Android) ya showroom par offline ho sakti hai. Enrolment se pehle stop payment eligibility, current group availability aur complete terms showroom/WhatsApp par confirm karein: +91 7028970289.',
-      english: () =>
-        'Sunaar Bandhan is a monthly savings scheme with 200 accounts per group, monthly deposits of Rs.2,000-Rs.6,000, and a fixed 8-month duration. Under the eligible stop payment benefit, further monthly payments stop and the applicable full scheme value can be used for a jewellery purchase. After completing 8 months, jewellery can be purchased with the applicable 0% making benefit. Customers earn Rs.10 points per Rs.1,000. The scheme amount is not refundable in cash and is non-transferable. Payment can be made through the Sunaar mobile app (iOS/Android) or offline at the showroom. Before enrolment, confirm stop payment eligibility, current group availability, and complete terms with the showroom/WhatsApp: +91 7028970289.'
+      hinglish: ({ entities }) => goldPurchaseSchemeAnswer(entities, 'hinglish'),
+      english: ({ entities }) => goldPurchaseSchemeAnswer(entities, 'english')
     }
   },
   loyalty: {
@@ -1326,8 +1324,7 @@ const HindiTemplateOverrides: Partial<Record<PublicIntent, (context: TemplateCon
     'Sunaar पर 22kt BIS hallmarked/HUID सोने की jewellery primary verified offering है, और 18kt/14kt सोने की jewellery भी available है। HUID का मतलब Hallmark Unique Identification number है। यह 6-character code jewellery article पर hallmark के साथ laser-marked होता है, जिससे hallmark और purity traceable रहती है। इसे BIS Care app के Verify HUID feature से check किया जा सकता है; official BIS जानकारी https://bis.gov.in पर available है। Separate BIS certificate issue नहीं होता; invoice पर item description, net weight, purity/carat और hallmarking charges check करें। Invoice पर HUID mention करना voluntary है।',
   exchange: ({ entities }) => exchangeAnswer(entities, 'hindi'),
   exchange_return: ({ entities }) => exchangeReturnAnswer(entities, 'hindi'),
-  bhandhan: () =>
-    'Sunaar Bandhan एक monthly savings scheme है: हर group में 200 accounts, monthly deposit Rs.2,000-Rs.6,000 और fixed 8-month duration है। Eligible stop payment benefit में आगे की monthly payments stop हो जाती हैं और applicable full scheme value jewellery purchase के लिए use होती है। 8 months complete करने पर applicable 0% making benefit के साथ jewellery purchase होती है। Rs.1,000 पर Rs.10 points मिलते हैं। Scheme amount cash में refundable नहीं है और transferable नहीं है। Payment Sunaar mobile app या showroom पर offline हो सकती है। Enrolment से पहले stop payment eligibility और current terms +91 7028970289 पर confirm करें।',
+  bhandhan: ({ entities }) => goldPurchaseSchemeAnswer(entities, 'hindi'),
   loyalty: () =>
     'Sunaar Loyalty Badge Program में Bronze, Silver, Gold और Platinum tiers हैं। Points discount के बाद और GST से पहले product value पर निकाले जाते हैं, और सिर्फ diamond jewellery purchase पर redeem होते हैं। Badge validity 2 years है; points validity credit से 12 months है। Registered mobile number change करने पर ALL points ZERO reset हो जाते हैं।',
   diamond_detail: () =>
@@ -3774,9 +3771,82 @@ function isExchangeReturnQuestion(text: string) {
   return explicitReturn || jewelleryDeduction || timelineReturn;
 }
 
+function goldPurchaseSchemeAnswer(
+  entities: PublicEntities,
+  language: 'english' | 'hinglish' | 'hindi'
+) {
+  const asksSwarnaNidhi = /\b(swarnanidhi|swarna nidhi)\b/.test(entities.normalized);
+  const asksBandhan = /\b(bandhan|bhandhan)\b/.test(entities.normalized);
+  const asksStopPaymentBenefit = /\b(stop[- ]?payment benefit|stop payment|lucky draw|winner|prize)\b/.test(entities.normalized);
+  const asksCashRefund = /\b(cash|refund|refundable|money back|paisa wapas|paise wapas|wapas milega|wapas milta)\b/.test(entities.normalized);
+  const asksMissedPayment = /\b(missed payments?|payments? missed|miss(?:ed|ing)? installments?|installments? miss(?:ed|ing)?|kist(?:en)? miss|payment suspension|premature closure|stop installment|stop installments|stop monthly payment|monthly payment stop|payment stop|installment band|payment band|resume|restart)\b/.test(
+    entities.normalized
+  );
+  const contact = '+91 7028970289';
+
+  if (asksCashRefund) {
+    if (language === 'english') {
+      return `The official Sunaar scheme books do not promise a cash refund. On premature closure, accumulated installments may be used toward jewellery without the scheme discount, subject to current written terms. Confirm the selected Savings Scheme's closure terms with Sunaar at ${contact}.`;
+    }
+    if (language === 'hindi') {
+      return `Official Sunaar scheme books promised cash refund नहीं देतीं। Premature closure पर accumulated installments के बराबर jewellery बिना scheme discount के ली जा सकती है, current written terms के अधीन। Selected Savings Scheme की closure terms Sunaar से ${contact} पर confirm करें।`;
+    }
+    return `Official Sunaar scheme books promised cash refund nahi deti. Premature closure par accumulated installments ke barabar jewellery bina scheme discount ke li ja sakti hai, current written terms ke under. Selected Savings Scheme ki closure terms Sunaar se ${contact} par confirm karein.`;
+  }
+
+  if (language === 'english') {
+    const bandhanBenefitClarification = asksStopPaymentBenefit && asksBandhan
+      ? ' The selected-customer stop-payment benefit is associated with SwarnaNidhi, not published as a Bandhan benefit; confirm the selected scheme in writing.'
+      : '';
+    const missedPaymentNote = asksMissedPayment
+      ? ' The supplied terms say that failing to pay more than three monthly installments can suspend the account. On premature closure, accumulated installments can be used toward jewellery without the scheme discount; confirm the written closure terms before acting.'
+      : '';
+    const paymentMethods = ' Supported payment modes in the supplied books include cash, card, online payment, local cheque/DD and the Sunaar app; outstation cheques are not accepted.';
+    if (asksSwarnaNidhi) {
+      return `SwarnaNidhi is an 8-installment gold purchase scheme. Its official book states a minimum fixed monthly installment of Rs.1,000, with higher amounts in multiples of Rs.1,000. The supplied wording around the 240-day maturity and redemption timing is inconsistent, so get the exact eligible date written at enrolment. It mentions 0% making charges on eligible gold jewellery and Flat 50% off eligible diamond jewellery under applicable terms. Sunaar has confirmed that selected eligible SwarnaNidhi customers may receive a stop-payment benefit; selection status, the effective installment and current conditions require written confirmation. The purchase-day Sunaar gold rate applies.${paymentMethods} Confirm current documents, benefits and dates at ${contact}.${missedPaymentNote}`;
+    }
+    if (asksBandhan) {
+      return `Sunaar Bandhan is a 9-month gold purchase scheme with one fixed monthly installment. Its official book states a minimum 6-month lock-in and redemption eligibility after completing at least 6 months. The applicable benefit depends on completed tenure from 6 to 9 months; confirm the current written benefit schedule before enrolment because the supplied book contains different benefit descriptions. The purchase-day Sunaar gold rate applies.${paymentMethods} Confirm current terms at ${contact}.${missedPaymentNote}${bandhanBenefitClarification}`;
+    }
+    return `Sunaar has two official gold purchase schemes in the supplied books. Sunaar Bandhan has a 9-month schedule with a minimum 6-month lock-in. SwarnaNidhi has 8 fixed monthly installments, starting at Rs.1,000 in multiples of Rs.1,000. Selected eligible SwarnaNidhi customers may receive a stop-payment benefit; selection status, the effective installment and current conditions require written confirmation. Its supplied 240-day maturity/redemption wording is inconsistent, so the exact eligible date must be confirmed in writing. The purchase-day Sunaar gold rate applies.${paymentMethods} Current benefits, documents and redemption dates must be confirmed before enrolment at ${contact}.${missedPaymentNote}`;
+  }
+
+  if (language === 'hindi') {
+    const bandhanBenefitClarification = asksStopPaymentBenefit && asksBandhan
+      ? ' Selected-customer stop-payment benefit SwarnaNidhi से जुड़ा है, Bandhan benefit के रूप में publish नहीं है; selected scheme written में confirm करें।'
+      : '';
+    const missedPaymentNote = asksMissedPayment
+      ? ' Supplied terms के अनुसार तीन से ज़्यादा monthly installments pay न करने पर account suspend हो सकता है। Premature closure पर accumulated installments के बराबर jewellery बिना scheme discount के ली जा सकती है; action से पहले written closure terms confirm करें।'
+      : '';
+    const paymentMethods = ' Supplied books में cash, card, online payment, local cheque/DD और Sunaar app supported हैं; outstation cheque accepted नहीं है।';
+    if (asksSwarnaNidhi) {
+      return `SwarnaNidhi 8 fixed monthly installments वाली gold purchase scheme है। Official book के अनुसार minimum installment Rs.1,000 है और इससे ऊपर amount Rs.1,000 के multiples में हो सकती है। Supplied book में 240-day maturity/redemption timing की wording inconsistent है, इसलिए exact eligible date enrolment के समय written में confirm करें। Eligible gold jewellery पर 0% making charges और eligible diamond jewellery पर Flat 50% off applicable terms के अनुसार mention है। Sunaar ने confirm किया है कि selected eligible SwarnaNidhi customers को stop-payment benefit मिल सकता है; selection status, effective installment और current conditions written में confirm करना जरूरी है। Purchase-date का prevailing Sunaar gold rate लगेगा।${paymentMethods} Current documents, benefit और dates ${contact} पर confirm करें।${missedPaymentNote}`;
+    }
+    if (asksBandhan) {
+      return `Sunaar Bandhan 9-month gold purchase scheme है, जिसमें हर महीने एक fixed installment होती है। Official book में minimum 6-month lock-in और कम-से-कम 6 months पूरे होने के बाद redemption eligibility लिखी है। Applicable benefit completed tenure 6 से 9 months पर depend करता है; supplied book में benefit की अलग descriptions होने के कारण exact current written schedule enrolment से पहले confirm करें। Purchase-date का prevailing Sunaar gold rate लगेगा।${paymentMethods} Current terms ${contact} पर confirm करें।${missedPaymentNote}${bandhanBenefitClarification}`;
+    }
+    return `Sunaar की supplied official books में दो gold purchase schemes हैं। Sunaar Bandhan का schedule 9 months है और minimum lock-in 6 months है। SwarnaNidhi में 8 fixed monthly installments हैं, minimum Rs.1,000 और उसके बाद Rs.1,000 के multiples में। Selected eligible SwarnaNidhi customers को stop-payment benefit मिल सकता है; selection status, effective installment और current conditions written में confirm करना जरूरी है। Supplied 240-day maturity/redemption wording inconsistent है, इसलिए exact eligible date written में confirm करें। Purchase-date का prevailing Sunaar gold rate लगेगा।${paymentMethods} Current benefits, documents और dates ${contact} पर confirm करें।${missedPaymentNote}`;
+  }
+
+  const bandhanBenefitClarification = asksStopPaymentBenefit && asksBandhan
+    ? ' Selected-customer stop-payment benefit SwarnaNidhi se associated hai, Bandhan benefit ke roop me publish nahi hai; selected scheme written me confirm karein.'
+    : '';
+  const missedPaymentNote = asksMissedPayment
+    ? ' Supplied terms ke mutabik teen se zyada monthly installments pay na karne par account suspend ho sakta hai. Premature closure par accumulated installments ke barabar jewellery bina scheme discount ke li ja sakti hai; action se pehle written closure terms confirm karein.'
+    : '';
+  const paymentMethods = ' Supplied books me cash, card, online payment, local cheque/DD aur Sunaar app supported hain; outstation cheque accepted nahi hai.';
+  if (asksSwarnaNidhi) {
+    return `SwarnaNidhi 8 fixed monthly installments wali gold purchase scheme hai. Official book ke mutabik minimum installment Rs.1,000 hai aur usse upar amount Rs.1,000 ke multiples me ho sakti hai. Supplied book me 240-day maturity/redemption timing ki wording inconsistent hai, isliye exact eligible date enrolment ke time written me confirm karein. Eligible gold jewellery par 0% making charges aur eligible diamond jewellery par Flat 50% off applicable terms ke under mention hai. Sunaar ne confirm kiya hai ki selected eligible SwarnaNidhi customers ko stop-payment benefit mil sakta hai; selection status, effective installment aur current conditions written me confirm karna zaroori hai. Purchase-date ka prevailing Sunaar gold rate lagega.${paymentMethods} Current documents, benefit aur dates ${contact} par confirm karein.${missedPaymentNote}`;
+  }
+  if (asksBandhan) {
+    return `Sunaar Bandhan 9-month gold purchase scheme hai, jisme har month ek fixed installment hoti hai. Official book me minimum 6-month lock-in aur kam-se-kam 6 months complete hone ke baad redemption eligibility likhi hai. Applicable benefit completed tenure 6 se 9 months par depend karta hai; supplied book me benefit ki different descriptions hone ki wajah se exact current written schedule enrolment se pehle confirm karein. Purchase-date ka prevailing Sunaar gold rate lagega.${paymentMethods} Current terms ${contact} par confirm karein.${missedPaymentNote}${bandhanBenefitClarification}`;
+  }
+  return `Sunaar ki supplied official books me do gold purchase schemes hain. Sunaar Bandhan ka schedule 9 months hai aur minimum lock-in 6 months hai. SwarnaNidhi me 8 fixed monthly installments hain, minimum Rs.1,000 aur uske baad Rs.1,000 ke multiples me. Selected eligible SwarnaNidhi customers ko stop-payment benefit mil sakta hai; selection status, effective installment aur current conditions written me confirm karna zaroori hai. Supplied 240-day maturity/redemption wording inconsistent hai, isliye exact eligible date written me confirm karein. Purchase-date ka prevailing Sunaar gold rate lagega.${paymentMethods} Current benefits, documents aur dates ${contact} par confirm karein.${missedPaymentNote}`;
+}
+
 function isBhandhanSchemeQuestion(text: string) {
-  const directScheme = /\b(bandhan|bhandhan|kitty|kiti|gold scheme|savings scheme|saving scheme|savings plan|saving plan|monthly savings|monthly saving|monthly plan)\b/.test(text);
-  const distinctiveSchemeDetail = /\b(lucky draw|8 mahine|8 month|200 accounts|monthly deposit)\b/.test(text);
+  const directScheme = /\b(bandhan|bhandhan|swarnanidhi|swarna nidhi|kitty|kiti|gold purchase schemes?|gold scheme|savings scheme|saving scheme|savings plan|saving plan|monthly savings|monthly saving|monthly plan)\b/.test(text);
+  const distinctiveSchemeDetail = /\b(lucky draw|stop payment|6 mahine|6 month|8 mahine|8 month|9 mahine|9 month|240 days|monthly deposit|monthly installment|200 accounts?|2000|6000)\b/.test(text);
   return (directScheme || distinctiveSchemeDetail) && !/\b(making charge|making charges|0 making|zero making)\b/.test(text);
 }
 
@@ -4345,10 +4415,18 @@ function customerKbSourceDocument(chunkId: string): NonNullable<RagAnswer['sourc
 function savingsSchemeSourceDocument(): RagAnswer['source_documents'] {
   return [
     {
-      document_id: 'sunaar-owner-savings-scheme',
-      chunk_id: 'sunaar-bandhan-monthly-savings-scheme',
-      source_file_name: 'Sunaar Bandhan Savings Scheme.docx',
-      document_category: 'Owner manual savings scheme',
+      document_id: 'sunaar-bandhan-scheme-passbook',
+      chunk_id: 'sunaar-bandhan-official-terms',
+      source_file_name: 'Bandhan Scheme-Passbook.pdf',
+      document_category: 'Official customer scheme book',
+      page_number: null,
+      row_number: null
+    },
+    {
+      document_id: 'sunaar-swarnanidhi-scheme',
+      chunk_id: 'sunaar-swarnanidhi-official-terms',
+      source_file_name: 'Swarnanidhi Scheme.pdf',
+      document_category: 'Official customer scheme book',
       page_number: null,
       row_number: null
     }

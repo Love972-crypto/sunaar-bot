@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-11T12:25:00.000+05:30",
+  "generatedAt": "2026-08-19T10:32:00.000+05:30",
   "officialSource": "https://sunaarbystj.com/",
   "images": [
     {
@@ -380,6 +380,60 @@
       "source": "https://labs.google/fx/tools/flow/project/79be6d5b-6b7f-481d-9b11-14d81f1be6fd/edit/4ba6d680-b258-4032-9d68-f92e6548c5f4",
       "derivedFrom": "/site/media/sunaar-gold-assembly-flow.mp4",
       "generationJob": "4ba6d680-b258-4032-9d68-f92e6548c5f4"
+    },
+    {
+      "file": "/site/media/bandhan-hero-loop.mp4",
+      "width": 1280,
+      "height": 720,
+      "source": "C:/Users/lovrpreet singh/Downloads/Creating_jewellery_film_202608171641.mp4"
+    },
+    {
+      "file": "/site/media/bandhan-hero-loop.webm",
+      "width": 1280,
+      "height": 720,
+      "derivedFrom": "/site/media/bandhan-hero-loop.mp4"
+    },
+    {
+      "file": "/site/images/bandhan-hero-video-poster.webp",
+      "width": 1280,
+      "height": 720,
+      "derivedFrom": "/site/media/bandhan-hero-loop.mp4"
+    },
+    {
+      "file": "/site/media/bandhan-milestones-loop.mp4",
+      "width": 1280,
+      "height": 720,
+      "source": "C:/Users/lovrpreet singh/Downloads/Gold_milestones_forming_on_notebook_202608171737.mp4"
+    },
+    {
+      "file": "/site/media/bandhan-milestones-loop.webm",
+      "width": 1280,
+      "height": 720,
+      "derivedFrom": "/site/media/bandhan-milestones-loop.mp4"
+    },
+    {
+      "file": "/site/images/bandhan-milestones-video-poster.webp",
+      "width": 1280,
+      "height": 720,
+      "derivedFrom": "/site/media/bandhan-milestones-loop.mp4"
+    },
+    {
+      "file": "/site/media/bandhan-redemption-loop.mp4",
+      "width": 1280,
+      "height": 720,
+      "source": "C:/Users/lovrpreet singh/Downloads/Creating_jewellery_film_transition_202608171703.mp4"
+    },
+    {
+      "file": "/site/media/bandhan-redemption-loop.webm",
+      "width": 1280,
+      "height": 720,
+      "derivedFrom": "/site/media/bandhan-redemption-loop.mp4"
+    },
+    {
+      "file": "/site/images/bandhan-redemption-video-poster.webp",
+      "width": 1280,
+      "height": 720,
+      "derivedFrom": "/site/media/bandhan-redemption-loop.mp4"
     }
   ]
 }

@@ -19,10 +19,11 @@ export function enforcePublicSavingsSchemeTerminology(answer: RagAnswer): RagAns
     .replace(/\bKitty cash\b/giu, 'Scheme amount')
     .replace(/\bKitty is\b/giu, 'The savings scheme is')
     .replace(/\bKitty(?:\s+(?:savings plan|scheme))?\b/giu, 'savings scheme')
-    .replace(/\blucky[\s-]?draw winners?\b/giu, 'stop payment eligible account')
-    .replace(/\blucky[\s-]?draw\b/giu, 'stop payment')
+    .replace(/\blucky[\s-]?draw winners?\b/giu, 'selected SwarnaNidhi customers with a stop-payment benefit')
+    .replace(/\blucky[\s-]?draw\b/giu, 'selected-customer SwarnaNidhi stop-payment benefit')
     .replace(/\bBhandhan\b/giu, 'Bandhan')
-    .replace(/\bsavings scheme\s+(?:savings plan|scheme)\b/giu, 'savings scheme');
+    .replace(/\bsavings scheme\s+(?:savings plan|scheme)\b/giu, 'savings scheme')
+    .replace(/\bselected-customer SwarnaNidhi stop-payment benefit\s+selected-customer SwarnaNidhi stop-payment benefit\b/giu, 'selected-customer SwarnaNidhi stop-payment benefit');
 
   return normalized === answer.answer ? answer : { ...answer, answer: normalized };
 }

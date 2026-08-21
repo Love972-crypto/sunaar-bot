@@ -4,12 +4,32 @@ export type PublicMotionTheme = 'signature' | 'gallery' | 'craft' | 'value' | 'l
 
 const REVEAL_SELECTOR = '[data-reveal], [data-text-reveal]';
 
+type RevealBounds = Pick<DOMRectReadOnly, 'top' | 'right' | 'bottom' | 'left' | 'width' | 'height'>;
+
+export function shouldRevealImmediately(
+  bounds: RevealBounds,
+  viewportHeight: number,
+  viewportWidth: number,
+  overscan = 180
+) {
+  const hasLayout = bounds.width > 0 || bounds.height > 0;
+  if (!hasLayout) return false;
+
+  return (
+    bounds.bottom >= -overscan &&
+    bounds.top <= viewportHeight + overscan &&
+    bounds.right >= -overscan &&
+    bounds.left <= viewportWidth + overscan
+  );
+}
+
 export function resolvePublicMotionTheme(pathname: string): PublicMotionTheme {
   if (pathname === '/') return 'signature';
   if (pathname === '/collections' || pathname.startsWith('/collections/')) return 'gallery';
   if (pathname === '/services') return 'craft';
   if (pathname === '/gold-scheme' || pathname === '/loyalty' || pathname === '/trust-lab') return 'value';
   if (pathname === '/stores' || pathname === '/contact') return 'location';
+  if (pathname === '/testimonials') return 'editorial';
   return 'editorial';
 }
 
@@ -38,8 +58,24 @@ export function usePublicMotion<T extends HTMLElement>(dependencies: DependencyL
     const revealItems = new Set<HTMLElement>();
 
     const register = (item: HTMLElement) => {
-      if (revealItems.has(item)) return;
+      const revealIfNearViewport = () => {
+        if (!shouldRevealImmediately(
+          item.getBoundingClientRect(),
+          window.innerHeight,
+          window.innerWidth
+        )) return false;
+
+        item.classList.add('is-visible');
+        observer?.unobserve(item);
+        return true;
+      };
+
+      if (revealItems.has(item)) {
+        revealIfNearViewport();
+        return;
+      }
       revealItems.add(item);
+      if (revealIfNearViewport()) return;
       if (observer) observer.observe(item);
       else item.classList.add('is-visible');
     };
@@ -61,8 +97,8 @@ export function usePublicMotion<T extends HTMLElement>(dependencies: DependencyL
           });
         },
         {
-          threshold: 0.15,
-          rootMargin: '0px 0px -10% 0px'
+          threshold: 0.01,
+          rootMargin: '0px 0px -4% 0px'
         }
       );
     }

@@ -112,8 +112,8 @@ const adaptivePunjabiTopicSeeds = [
     intent: 'offer',
     gurmukhi: 'Sunaar Bandhan savings scheme ਬਾਰੇ ਜਾਣਕਾਰੀ ਦਿਓ',
     roman: 'Sunaar Bandhan savings scheme bare dasso paaji',
-    answer: 'Sunaar Bandhan is an 8-month savings scheme with an eligible stop payment benefit. Gold jewellery still has 0% making charges for every customer.',
-    protectedFacts: ['Sunaar Bandhan', '8-month', 'stop payment', '0%']
+    answer: 'Sunaar Bandhan is a 9-month gold purchase scheme with a minimum 6-month lock-in. SwarnaNidhi has 8 fixed monthly installments starting at Rs.1,000.',
+    protectedFacts: ['Sunaar Bandhan', 'SwarnaNidhi', 'Rs.1,000']
   }
 ] as const;
 
@@ -481,8 +481,8 @@ describe('public answer localization service', () => {
     {
       intent: 'bhandhan',
       message: 'kitty scheme શું છે?',
-      answer: 'Sunaar Bandhan is an 8-month savings scheme with an eligible stop payment benefit. Gold jewellery still has 0% making charges for every customer.',
-      requiredFacts: [/8-month/i, /savings scheme/i, /stop payment/i, /0%\s*making/i],
+      answer: 'Sunaar Bandhan is a 9-month gold purchase scheme with a minimum 6-month lock-in. SwarnaNidhi has 8 fixed monthly installments starting at Rs.1,000.',
+      requiredFacts: [/9-month/i, /6-month/i, /SwarnaNidhi/i, /Rs\.1,000/i],
       forbiddenIntro: 'Making charges'
     },
     {

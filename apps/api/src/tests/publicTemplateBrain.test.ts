@@ -473,7 +473,7 @@ describe('public template brain', () => {
     ['sir HUID kya hai', 'hallmark_huid', 'HUID'],
     ['sir diamond certificate milega', 'diamond_detail', 'IGI certificate'],
     ['sir custom design banwana hai', 'custom_design', 'custom'],
-    ['sir kitty scheme', 'bhandhan', '8 months'],
+    ['sir kitty scheme', 'bhandhan', '9-month'],
     ['sir old gold exchange', 'exchange', 'exchange'],
     ['sir return policy', 'exchange_return', 'GRN'],
     ['sir daily wear collection', 'collection', 'Daily Bling'],
@@ -539,7 +539,7 @@ describe('public template brain', () => {
     ['sir GST bill milega', 'gst_bill', 'GST bill'],
     ['gold par kitna tax lagega?', 'gst_bill', '3%'],
     ['sir payment modes', 'payment_modes', 'UPI'],
-    ['sir Bhandhan scheme', 'bhandhan', '8 months'],
+    ['sir Bhandhan scheme', 'bhandhan', '9-month'],
     ['sir diamond price', 'diamond_price', 'Diamond'],
     ['sir photo design dikhao', 'design_image_request', 'website/app']
   ])('Day 3.5 mixed sir intent keeps the real route: "%s"', async (query, expectedIntent, requiredText) => {
@@ -2315,8 +2315,8 @@ describe('public template brain', () => {
   it.each([
     ['can I pay in installments?', 'payment_modes', 'EMI is not available'],
     ['kist par le sakta hoon?', 'payment_modes', 'EMI available nahi hai'],
-    ['monthly savings plan ke details?', 'bhandhan', '200 accounts'],
-    ['kitty ka paisa wapas milta hai?', 'bhandhan', 'Scheme amount cash me refundable nahi'],
+    ['monthly savings plan ke details?', 'bhandhan', 'Sunaar Bandhan'],
+    ['kitty ka paisa wapas milta hai?', 'bhandhan', 'promised cash refund nahi'],
     ['how do loyalty points work?', 'loyalty', 'diamond jewellery purchases'],
     ['number change karne par points ka kya hota hai?', 'loyalty', 'ALL points ZERO reset'],
     ['what is the making charge on custom designs?', 'custom_design', '5% making charges'],
@@ -2334,6 +2334,36 @@ describe('public template brain', () => {
 
     expect(routePublicIntent(entities)).toBe(expectedIntent);
     expect(answer?.answer).toContain(expectedText);
+  });
+
+  it.each([
+    'kitty cash refund होती है?',
+    'kitty का cash refund मिलेगा?'
+  ])('answers a Hindi scheme refund question directly without brochure-length copy: "%s"', async (query) => {
+    const entities = extractPublicEntities(query);
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(routePublicIntent(entities)).toBe('bhandhan');
+    expect(answer?.answer).toContain('promised cash refund');
+    expect(answer?.answer).toContain('accumulated installments');
+    expect(answer?.answer.length).toBeLessThan(500);
+    expect(answer?.answer).not.toMatch(/\bkitty\b|lucky[\s-]?draw/i);
+  });
+
+  it.each([
+    'Bandhan scheme cash refund milega?',
+    'kitty refund hota hai?',
+    'SwarnaNidhi ka cash refund milega?',
+    'savings scheme amount refundable hai?',
+    'Bandhan paid installments ka cash refund milega?'
+  ])('keeps an explicit Savings Scheme refund query out of jewellery-return routing: "%s"', async (query) => {
+    const entities = extractPublicEntities(query);
+    const answer = await answerWithPublicTemplateBrain(query);
+
+    expect(routePublicIntent(entities)).toBe('bhandhan');
+    expect(answer?.answer).toContain('promised cash refund');
+    expect(answer?.answer).toContain('accumulated installments');
+    expect(answer?.answer.length).toBeLessThan(500);
   });
 
   it('uses source-doc showroom timings for Chandigarh/Manimajra and Delhi branches', async () => {
@@ -2597,7 +2627,7 @@ describe('public template brain', () => {
   });
 
   it.each([
-    ['Sunaar Bandhan gold scheme ki details chahiye', 'bhandhan', ['Sunaar Bandhan', 'savings scheme', 'stop payment', '200 accounts', '8 months']],
+    ['Sunaar Bandhan gold scheme ki details chahiye', 'bhandhan', ['Sunaar Bandhan', '9-month', '6-month', 'written schedule']],
     ['Sunaar loyalty program kaise kaam karta hai?', 'loyalty', ['Bronze', 'diamond jewellery', '12 months']],
     ['Aaj ka verified 22kt gold rate kya hai?', 'gold_rate', ['22kt', 'Rs.93,500', 'Rate as on:']],
     ['Mujhe nearest showroom batao', 'nearest_showroom', ['city', 'pincode']]
@@ -2614,6 +2644,7 @@ describe('public template brain', () => {
 
   it.each([
     'Sunaar Bandhan savings scheme ki details chahiye',
+    'Sunaar gold purchase schemes batao',
     'kitty scheme batao',
     'lucky draw kitty kaise kaam karti hai?',
     'Bhandhan monthly savings plan details'
@@ -2622,11 +2653,33 @@ describe('public template brain', () => {
 
     expect(answer?.resolved_intent).toBe('bhandhan');
     expect(answer?.answer).toContain('Sunaar Bandhan');
-    expect(answer?.answer).toContain('savings scheme');
-    expect(answer?.answer).toMatch(/stop payment/i);
+    expect(answer?.answer).toMatch(/9[- ]month/i);
+    expect(answer?.answer).toMatch(/6[- ]month/i);
+    expect(answer?.answer).not.toMatch(/200 accounts|Rs\.2,000-Rs\.6,000/i);
     expect(answer?.answer).not.toMatch(/\bkitty\b/i);
     expect(answer?.answer).not.toMatch(/\blucky[\s-]?draw\b/i);
     expect(answer?.answer).not.toContain('Bhandhan');
+  });
+
+  it('keeps the owner-confirmed stop-payment benefit scoped to selected SwarnaNidhi customers', async () => {
+    const answer = await answerWithPublicTemplateBrain('SwarnaNidhi stop payment benefit kya hai?');
+
+    expect(answer?.resolved_intent).toBe('bhandhan');
+    expect(answer?.answer).toMatch(/selected eligible SwarnaNidhi customers[\s\S]*stop-payment benefit/i);
+    expect(answer?.answer).toMatch(/written confirmation|written me confirm/i);
+    expect(answer?.answer).not.toMatch(/\blucky[\s-]?draw\b/i);
+  });
+
+  it.each([
+    'Bandhan me agar installments miss ho jaye to kya hoga?',
+    'Bandhan missed installment policy batao',
+    'Bandhan ki kist miss ho gayi'
+  ])('answers the official missed-installment consequence for "%s"', async (question) => {
+    const answer = await answerWithPublicTemplateBrain(question);
+
+    expect(answer?.resolved_intent).toBe('bhandhan');
+    expect(answer?.answer).toMatch(/teen se zyada monthly installments|more than three monthly installments/i);
+    expect(answer?.answer).toMatch(/account suspend/i);
   });
 
   it.each([

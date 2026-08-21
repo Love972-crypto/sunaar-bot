@@ -2,16 +2,21 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgePercent,
+  CalendarDays,
   Check,
   Gem,
   HandHeart,
   MapPin,
   MessageCircle,
+  Minus,
   PhoneCall,
+  Plus,
   RefreshCw,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Store,
+  WalletCards,
   Wrench
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -28,6 +33,16 @@ import {
   type PublishedSiteSnapshot
 } from './SiteContext';
 import { EnquiryForm, PageHero, SectionHeading } from './SiteComponents';
+import {
+  calculateGoldSchemeTotal,
+  formatGoldSchemeAmount,
+  GOLD_SCHEME_FACTS_DISCLAIMER,
+  GOLD_SCHEME_REDEMPTION_NOTE,
+  normalizeGoldSchemeContribution,
+  resolveGoldSchemeFaqs,
+  safeGoldSchemeText,
+  type GoldSchemeId
+} from './goldSchemeContent';
 import { blogStories, publicPromises, services } from './siteData';
 import { StoresSection } from './stores/StoresSection';
 
@@ -257,14 +272,141 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
         aria-hidden="true"
         onError={() => setVideoFailed(true)}
       >
-        {managedSrc ? <source src={managedSrc} type={managedMimeType} /> : <>
-          <source src={webmSrc} type="video/webm" />
-          <source src={mp4Src} type="video/mp4" />
-        </>}
+        {managedSrc && managedSrc !== webmSrc && managedSrc !== mp4Src
+          ? <source src={managedSrc} type={managedMimeType} />
+          : null}
+        <source src={webmSrc} type="video/webm" />
+        <source src={mp4Src} type="video/mp4" />
       </video>
       <span className="editorial-scroll-progress" aria-hidden="true" />
     </div>
   );
+}
+
+function EditorialLoopVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedMimeType }: ScrollScrubVideoProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  );
+
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!media) return;
+    const update = () => setReducedMotion(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion || videoFailed) return;
+    const container = containerRef.current;
+    const video = videoRef.current;
+    if (!container || !video) return;
+
+    const play = () => {
+      video.preload = 'auto';
+      video.dataset.mediaState = 'loading';
+      if (video.readyState === 0) video.load();
+      void video.play().catch(() => undefined);
+    };
+    const pause = () => video.pause();
+
+    if (!('IntersectionObserver' in window)) {
+      play();
+      return pause;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) play();
+        else pause();
+      },
+      { rootMargin: '240px 0px', threshold: 0.12 }
+    );
+    observer.observe(container);
+    return () => {
+      observer.disconnect();
+      pause();
+    };
+  }, [reducedMotion, videoFailed]);
+
+  if (reducedMotion || videoFailed) {
+    return (
+      <DeferredImage
+        className="editorial-loop-fallback"
+        src={poster}
+        width={1920}
+        height={1080}
+        alt={label}
+        rootMargin="800px 0px"
+      />
+    );
+  }
+
+  return (
+    <div ref={containerRef} className="editorial-loop editorial-loop--autoplay" role="img" aria-label={label}>
+      <DeferredImage
+        className="editorial-loop-poster"
+        src={poster}
+        width={1920}
+        height={1080}
+        alt=""
+        rootMargin="800px 0px"
+        aria-hidden="true"
+      />
+      <video
+        ref={videoRef}
+        muted
+        loop
+        playsInline
+        preload="none"
+        aria-hidden="true"
+        onCanPlay={(event) => {
+          event.currentTarget.dataset.mediaState = 'ready';
+          void event.currentTarget.play().catch(() => undefined);
+        }}
+        onError={() => setVideoFailed(true)}
+      >
+        {managedSrc && managedSrc !== webmSrc && managedSrc !== mp4Src
+          ? <source src={managedSrc} type={managedMimeType} />
+          : null}
+        <source src={webmSrc} type="video/webm" />
+        <source src={mp4Src} type="video/mp4" />
+      </video>
+    </div>
+  );
+}
+
+function useSchemeCountUp(target: number) {
+  const [value, setValue] = useState(target);
+  const currentRef = useRef(target);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      currentRef.current = target;
+      setValue(target);
+      return;
+    }
+
+    const startValue = currentRef.current;
+    const startedAt = performance.now();
+    let frameId = 0;
+    const update = (timestamp: number) => {
+      const progress = Math.min(1, (timestamp - startedAt) / 520);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const next = Math.round(startValue + (target - startValue) * eased);
+      currentRef.current = next;
+      setValue(next);
+      if (progress < 1) frameId = window.requestAnimationFrame(update);
+    };
+    frameId = window.requestAnimationFrame(update);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [target]);
+
+  return value;
 }
 
 export function AboutPage() {
@@ -534,114 +676,489 @@ export function ServicesPage() {
 
 export function GoldSchemePage() {
   const { openChat } = useChatDock();
-  const { content } = useSiteContext();
+  const { content, data } = useSiteContext();
   const hero = useManagedPageHero('gold-scheme', {
-    kicker: 'Sunaar Savings Scheme',
-    title: 'Plan for gold with a clearer rhythm.',
-    body: 'Explore the current savings scheme, then confirm instalment, eligibility, stop-payment and redemption terms directly with the team.',
-    image: { src: '/site/images/bandhan-progress-poster.webp', width: 1536, height: 864, alt: 'Editorial Sunaar savings plan scene with monthly markers and a jewellery goal' },
+    kicker: 'Sunaar gold purchase schemes',
+    title: 'Choose a monthly rhythm for your jewellery plan.',
+    body: 'Compare Bandhan and SwarnaNidhi using verified details from their official Sunaar scheme books.',
+    image: { src: '/site/images/bandhan-hero-video-poster.webp', width: 1280, height: 720, alt: 'Emerald jewellery presentation box on deep velvet' },
     imagePosition: 'center center'
   });
-  const sections = content?.pages['gold-scheme']?.sections ?? {};
-  const introduction = record(sections.introduction);
-  const actionStory = record(sections.actionStory);
-  const steps = record(sections.steps);
+  const publishedSections = content?.pages['gold-scheme']?.sections ?? {};
+  const sections = publishedSections.sourceVersion === 'official-scheme-books-v3'
+    ? publishedSections
+    : {};
+  const heroExperience = record(sections.heroExperience);
+  const facts = record(sections.facts);
+  const schemes = record(sections.schemes);
+  const bandhanContent = record(schemes.bandhan);
+  const swarnanidhiContent = record(schemes.swarnanidhi);
+  const journey = record(sections.journey);
+  const planner = record(sections.planner);
+  const benefits = record(sections.benefits);
+  const payments = record(sections.payments);
+  const transparency = record(sections.transparency);
   const enquiry = record(sections.enquiry);
-  const managedSteps = [record(steps.first), record(steps.second), record(steps.third), record(steps.fourth)];
-  const actionPoster = managedImage(actionStory.poster, content, {
-    src: '/site/images/bandhan-progress-poster.webp', width: 1536, height: 864,
-    alt: 'Editorial Sunaar savings plan scene with monthly markers and a jewellery goal'
+  const faqs = resolveGoldSchemeFaqs(sections.faq);
+  const heroPoster = managedImage(heroExperience.poster, content, {
+    src: '/site/images/bandhan-hero-video-poster.webp', width: 1280, height: 720,
+    alt: 'Emerald jewellery presentation box on deep velvet'
   });
-  const actionVideo = managedVideo(actionStory.video, content, '/site/media/bandhan-progress-loop.mp4');
+  const heroVideo = managedVideo(heroExperience.video, content, '/site/media/bandhan-hero-loop.mp4');
+  const bandhanCover = managedImage(bandhanContent.cover, content, {
+    src: '/site/images/scheme-bandhan-official.webp', width: 1600, height: 858,
+    alt: 'Official Sunaar Bandhan gold purchase scheme customer book cover'
+  });
+  const swarnanidhiCover = managedImage(swarnanidhiContent.cover, content, {
+    src: '/site/images/scheme-swarnanidhi-official.webp', width: 1600, height: 858,
+    alt: 'Official Sunaar SwarnaNidhi gold purchase scheme customer book cover'
+  });
+  const journeyPoster = managedImage(journey.poster, content, {
+    src: '/site/images/bandhan-milestones-video-poster.webp', width: 1280, height: 720,
+    alt: 'Gold monthly milestones forming beside jewellery on a planning notebook'
+  });
+  const journeyVideo = managedVideo(journey.video, content, '/site/media/bandhan-milestones-loop.mp4');
+  const benefitsPoster = managedImage(benefits.poster, content, {
+    src: '/site/images/bandhan-milestones-video-poster.webp', width: 1280, height: 720,
+    alt: 'Gold monthly milestones forming beside jewellery on a planning notebook'
+  });
+  const benefitsVideo = managedVideo(benefits.video, content, '/site/media/bandhan-milestones-loop.mp4');
+  const schemeText = safeGoldSchemeText;
+  const schemeOptions = [
+    {
+      id: 'bandhan' as const,
+      name: schemeText(bandhanContent.name, 'Bandhan'),
+      eyebrow: schemeText(bandhanContent.eyebrow, '9-month gold purchase scheme'),
+      months: 9,
+      cover: bandhanCover,
+      mobileCover: {
+        src: '/site/images/scheme-bandhan-mobile-v2.webp',
+        width: 900,
+        height: 1950
+      },
+      summary: schemeText(
+        bandhanContent.summary,
+        'One fixed monthly installment for up to 9 months, with a minimum 6-month lock-in and jewellery redemption eligibility after completing at least 6 months under current terms.'
+      ),
+      amountNote: schemeText(
+        bandhanContent.amountNote,
+        'Choose one fixed monthly installment with the Sunaar team. The supplied passbook does not publish a general minimum or maximum installment for Bandhan.'
+      ),
+      benefit: schemeText(
+        bandhanContent.benefit,
+        'The applicable jewellery-purchase benefit depends on completed tenure from 6 to 9 months. Confirm the current written benefit schedule with Sunaar before enrolment.'
+      ),
+      highlights: [
+        ['Schedule', '9 fixed monthly installments'],
+        ['Minimum lock-in', '6 completed months'],
+        ['Redemption', 'Eligible after the lock-in, under current terms']
+      ] as const
+    },
+    {
+      id: 'swarnanidhi' as const,
+      name: schemeText(swarnanidhiContent.name, 'SwarnaNidhi'),
+      eyebrow: schemeText(swarnanidhiContent.eyebrow, '8-installment gold purchase scheme'),
+      months: 8,
+      cover: swarnanidhiCover,
+      mobileCover: {
+        src: '/site/images/scheme-swarnanidhi-mobile-v2.webp',
+        width: 900,
+        height: 1946
+      },
+      summary: schemeText(
+        swarnanidhiContent.summary,
+        'Eight fixed monthly installments toward a later jewellery purchase. The supplied wording around the 240-day maturity and redemption timing is inconsistent, so the exact eligible date must be confirmed in writing during enrolment.'
+      ),
+      amountNote: schemeText(
+        swarnanidhiContent.amountNote,
+        'Minimum Rs.1,000 per month, with higher installments in multiples of Rs.1,000, according to the supplied scheme book.'
+      ),
+      benefit: schemeText(
+        swarnanidhiContent.benefit,
+        'At scheme completion, the supplied passbook mentions 0% making charges on eligible gold jewellery and Flat 50% off on eligible diamond jewellery under applicable terms. Sunaar has also confirmed that selected eligible SwarnaNidhi customers may receive a stop-payment benefit; selection status and the effective installment must be confirmed in writing.'
+      ),
+      highlights: [
+        ['Schedule', '8 fixed monthly installments'],
+        ['Installment', 'Minimum Rs.1,000; multiples of Rs.1,000'],
+        ['Timing', 'Confirm the exact 240-day eligibility date in writing'],
+        ['Selected benefit', 'Stop-payment for eligible selected customers; written confirmation required']
+      ] as const
+    }
+  ];
+  const [activeScheme, setActiveScheme] = useState<GoldSchemeId>('bandhan');
+  const [monthlyContribution, setMonthlyContribution] = useState(10_000);
+  const selectedScheme = schemeOptions[activeScheme === 'bandhan' ? 0 : 1]!;
+  const contributionTotal = calculateGoldSchemeTotal(monthlyContribution, selectedScheme.months);
+  const animatedTotal = useSchemeCountUp(contributionTotal);
+  const whatsappUrl = data?.whatsappUrl ?? 'https://wa.me/917028970289';
+  const schemeEnquiryPrompt = `${selectedScheme.name} gold purchase scheme ki current details chahiye`;
+  const whatsappText = encodeURIComponent(schemeEnquiryPrompt);
+  const whatsappHref = `${whatsappUrl}${whatsappUrl.includes('?') ? '&' : '?'}text=${whatsappText}`;
   if (!hero.isVisible) return <NotFoundPage />;
-  return (
-    <>
-      <PageHero
-        kicker={hero.kicker}
-        title={hero.title}
-        body={hero.body}
-        className="page-hero--gold-scheme"
-        image={hero.image}
-        imagePosition={hero.imagePosition}
-      />
 
-      <section className="site-section scheme-intro">
-        <div data-reveal>
-          <p className="section-kicker">{managedText(introduction.eyebrow, 'A considered commitment')}</p>
-          <h2>{managedText(introduction.heading, 'Build the habit before the occasion arrives.')}</h2>
+  return (
+    <div className="bandhan-page">
+      <section className="bandhan-hero" aria-labelledby="bandhan-title">
+        <div className="bandhan-hero__media">
+          <EditorialLoopVideo
+            poster={heroPoster.src}
+            webmSrc="/site/media/bandhan-hero-loop.webm"
+            mp4Src="/site/media/bandhan-hero-loop.mp4"
+            managedSrc={heroVideo.src}
+            managedMimeType={heroVideo.mimeType}
+            label={heroVideo.label || heroPoster.alt}
+          />
         </div>
-        <div data-reveal>
-          <p>{managedText(introduction.paragraphOne, 'A savings scheme can support planned jewellery buying, but the right choice depends on current scheme rules and your own goal.')}</p>
-          <p>{managedText(introduction.paragraphTwo, 'Sunaar will confirm the exact contribution schedule, benefit, maturity and redemption conditions before enrolment.')}</p>
-          <button type="button" className="button-primary" onClick={() => openChat(managedText(introduction.chatPrompt, 'Sunaar Savings Scheme ki details chahiye'))}>
-            {managedText(introduction.ctaLabel, 'Ask about the scheme')} <MessageCircle size={16} />
+        <div className="bandhan-hero__veil" aria-hidden="true" />
+        <div className="bandhan-hero__content" data-text-reveal>
+          <p className="section-kicker">Sunaar gold purchase schemes</p>
+          <span className="text-motion-line" aria-hidden="true" />
+          <h1 id="bandhan-title">{schemeText(heroExperience.heading, 'Choose a monthly rhythm for your jewellery plan.')}</h1>
+          <p>{schemeText(heroExperience.description, 'Compare Bandhan and SwarnaNidhi using verified details from their official Sunaar scheme books.')}</p>
+          <div className="bandhan-hero__actions">
+            <a className="button-light" href="#scheme-compare">
+              {schemeText(heroExperience.primaryCta, 'Compare both schemes')} <ArrowRight size={16} />
+            </a>
+            <button type="button" className="button-outline-light" onClick={() => openChat('Sunaar gold purchase schemes compare karni hain')}>
+              {schemeText(heroExperience.secondaryCta, 'Ask the Sunaar team')} <MessageCircle size={16} />
+            </button>
+          </div>
+          <p className="bandhan-hero__note">Official scheme-book summary. Website par enrolment complete nahi hota.</p>
+        </div>
+      </section>
+
+      <section className="bandhan-facts" aria-label="Verified scheme facts">
+        <article data-reveal>
+          <CalendarDays size={19} aria-hidden="true" />
+          <span>{schemeText(facts.bandhanValue, 'Bandhan')}</span>
+          <p>{schemeText(facts.bandhanLabel, '9 fixed monthly installments')}</p>
+        </article>
+        <article data-reveal>
+          <CalendarDays size={19} aria-hidden="true" />
+          <span>{schemeText(facts.swarnanidhiValue, 'SwarnaNidhi')}</span>
+          <p>{schemeText(facts.swarnanidhiLabel, '8 fixed monthly installments')}</p>
+        </article>
+        <article data-reveal>
+          <WalletCards size={19} aria-hidden="true" />
+          <span>{schemeText(facts.rateValue, 'Purchase-day rate')}</span>
+          <p>{schemeText(facts.rateLabel, 'prevailing Sunaar gold rate')}</p>
+        </article>
+        <article data-reveal>
+          <Smartphone size={19} aria-hidden="true" />
+          <span>{schemeText(facts.paymentValue, 'App or showroom')}</span>
+          <p>{schemeText(facts.paymentLabel, 'ways to pay')}</p>
+        </article>
+        <p className="bandhan-facts__note">
+          <ShieldCheck size={15} aria-hidden="true" />
+          {schemeText(facts.note, GOLD_SCHEME_FACTS_DISCLAIMER)}
+        </p>
+      </section>
+
+      <section id="scheme-compare" className="scheme-choice site-section" aria-labelledby="scheme-choice-title">
+        <header data-reveal>
+          <p className="section-kicker">Compare the official schemes</p>
+          <h2 id="scheme-choice-title">Two purchase plans. Two distinct timelines.</h2>
+          <p>Choose a scheme below to see its verified schedule, planner and important conditions. Final enrolment always happens with the Sunaar team.</p>
+        </header>
+        <div className="scheme-choice__tabs" role="tablist" aria-label="Gold purchase scheme">
+          {schemeOptions.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              role="tab"
+              id={`scheme-tab-${option.id}`}
+              aria-selected={activeScheme === option.id}
+              aria-controls="active-scheme-detail"
+              tabIndex={activeScheme === option.id ? 0 : -1}
+              className={activeScheme === option.id ? 'is-active' : undefined}
+              onClick={() => setActiveScheme(option.id)}
+            >
+              <span>{option.name}</span>
+              <small>{option.months} months</small>
+            </button>
+          ))}
+        </div>
+        <p className="visually-hidden" aria-live="polite">
+          Showing {selectedScheme.name}, a {selectedScheme.months}-month gold purchase scheme.
+        </p>
+        <div className="scheme-choice__grid">
+          {schemeOptions.map((option) => (
+            <article key={option.id} className={activeScheme === option.id ? 'is-active' : undefined}>
+              <picture className="scheme-choice__media">
+                <source media="(max-width: 720px)" srcSet={option.mobileCover.src} />
+                <img
+                  src={option.cover.src}
+                  width={option.cover.width}
+                  height={option.cover.height}
+                  alt={option.cover.alt}
+                  loading="eager"
+                  decoding="async"
+                />
+              </picture>
+              <div>
+                <p className="section-kicker">{option.eyebrow}</p>
+                <h3>{option.name}</h3>
+                <p>{option.summary}</p>
+                <button type="button" className="button-text" onClick={() => setActiveScheme(option.id)}>
+                  View {option.name} details <ArrowRight size={15} />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
+        id="active-scheme-detail"
+        className="bandhan-journey scheme-action-feature"
+        role="tabpanel"
+        aria-labelledby={`scheme-tab-${selectedScheme.id}`}
+        data-active-scheme={selectedScheme.id}
+        data-scheme-panel-stable="true"
+      >
+        <div className="bandhan-journey__media scheme-action-media" data-scheme-live>
+          <EditorialLoopVideo
+            poster={journeyPoster.src}
+            webmSrc="/site/media/bandhan-milestones-loop.webm"
+            mp4Src="/site/media/bandhan-milestones-loop.mp4"
+            managedSrc={journeyVideo.src}
+            managedMimeType={journeyVideo.mimeType}
+            label={journeyVideo.label || journeyPoster.alt}
+          />
+          <small>{selectedScheme.name}: {selectedScheme.months} monthly steps, recorded against the official scheme schedule.</small>
+        </div>
+        <div className="bandhan-journey__copy scheme-action-copy" data-scheme-live>
+          <p className="section-kicker">{selectedScheme.eyebrow}</p>
+          <h2>{schemeText(journey.heading, 'A monthly rhythm backed by an official scheme record.')}</h2>
+          <p>{selectedScheme.summary}</p>
+          <ol className="bandhan-months" aria-label={`${selectedScheme.months}-month ${selectedScheme.name} contribution journey`}>
+            {Array.from({ length: selectedScheme.months }, (_, index) => (
+              <li key={index}>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <p>{index === 0 ? 'Choose and begin' : index === selectedScheme.months - 1 ? 'Complete the schedule' : 'Continue monthly'}</p>
+              </li>
+            ))}
+          </ol>
+          <ol className="bandhan-journey__steps" aria-label={`How ${selectedScheme.name} works`}>
+            {[
+              'Choose the scheme and fixed monthly installment with Sunaar.',
+              'Continue monthly using a supported payment mode.',
+              'Keep every official receipt and scheme-book entry.',
+              'Use the eligible scheme value toward jewellery under current terms.'
+            ].map((step, index) => (
+              <li key={step}>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <p>{step}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="bandhan-journey__confirmation"><Check size={16} /> {selectedScheme.amountNote}</p>
+        </div>
+      </section>
+
+      <section id="scheme-planner" className="bandhan-planner site-section" data-active-scheme={selectedScheme.id} data-scheme-panel-stable="true">
+        <div className="bandhan-planner__intro" data-scheme-live>
+          <p className="section-kicker">{schemeText(planner.eyebrow, 'Contribution planner')}</p>
+          <h2>{schemeText(planner.heading, 'Plan the contribution. Confirm the benefit separately.')}</h2>
+          <p>For {selectedScheme.name}, enter a proposed fixed monthly installment. The calculator multiplies it by {selectedScheme.months} only; it does not estimate any scheme benefit.</p>
+        </div>
+        <div className="bandhan-planner__tool" data-scheme-live>
+          <div className="bandhan-planner__scheme">
+            <span>Selected scheme</span>
+            <strong>{selectedScheme.name}</strong>
+          </div>
+          <label htmlFor="bandhan-monthly-contribution">Proposed fixed monthly installment</label>
+          <output className="bandhan-planner__monthly" htmlFor="bandhan-monthly-contribution">
+            {formatGoldSchemeAmount(monthlyContribution)}
+          </output>
+          <div className="bandhan-planner__amount-control">
+            <button
+              type="button"
+              aria-label="Reduce monthly installment by Rs.1,000"
+              onClick={() => setMonthlyContribution((value) => normalizeGoldSchemeContribution(value - 1_000))}
+            >
+              <Minus size={18} />
+            </button>
+            <input
+              id="bandhan-monthly-contribution"
+              type="number"
+              min="1000"
+              step="1000"
+              inputMode="numeric"
+              value={monthlyContribution}
+              aria-valuetext={`${formatGoldSchemeAmount(monthlyContribution)} per month`}
+              onChange={(event) => setMonthlyContribution(normalizeGoldSchemeContribution(Number(event.currentTarget.value)))}
+            />
+            <button
+              type="button"
+              aria-label="Increase monthly installment by Rs.1,000"
+              onClick={() => setMonthlyContribution((value) => normalizeGoldSchemeContribution(value + 1_000))}
+            >
+              <Plus size={18} />
+            </button>
+          </div>
+          <p className="bandhan-planner__amount-note">{selectedScheme.amountNote}</p>
+          <div className="bandhan-planner__result" aria-live="polite">
+            <span>{selectedScheme.months}-month contribution total</span>
+            <strong>{formatGoldSchemeAmount(animatedTotal)}</strong>
+            <p>{formatGoldSchemeAmount(monthlyContribution)} x {selectedScheme.months} months</p>
+          </div>
+          <p className="bandhan-planner__notice">
+            <ShieldCheck size={15} aria-hidden="true" />
+            {schemeText(planner.redemptionNote, GOLD_SCHEME_REDEMPTION_NOTE)}
+          </p>
+          <button type="button" className="button-primary" onClick={() => openChat(`${selectedScheme.name} me ${formatGoldSchemeAmount(monthlyContribution)} monthly installment ki current terms confirm karni hain`)}>
+            Confirm this option <ArrowRight size={16} />
           </button>
         </div>
       </section>
 
-      <section className="scheme-action-feature" data-scroll-video-section>
-        <div className="scheme-action-media" data-reveal>
-          <ScrollScrubVideo
-            poster={actionPoster.src}
-            webmSrc="/site/media/bandhan-progress-loop.webm"
-            mp4Src="/site/media/bandhan-progress-loop.mp4"
-            managedSrc={actionVideo.src}
-            managedMimeType={actionVideo.mimeType}
-            label={actionVideo.label || 'Editorial animation of the eighth monthly planning marker being placed beside a gold bangle goal'}
+      <section className="bandhan-scheme-benefit" data-active-scheme={selectedScheme.id} data-scheme-panel-stable="true">
+        <div className="bandhan-scheme-benefit__media" data-scheme-live>
+          <EditorialLoopVideo
+            poster={benefitsPoster.src}
+            webmSrc="/site/media/bandhan-milestones-loop.webm"
+            mp4Src="/site/media/bandhan-milestones-loop.mp4"
+            managedSrc={benefitsVideo.src}
+            managedMimeType={benefitsVideo.mimeType}
+            label={benefitsVideo.label || benefitsPoster.alt}
           />
-          <small>{managedText(actionStory.caption, 'Editorial planning visual. Current terms are confirmed by Sunaar.')}</small>
         </div>
-        <div className="scheme-action-copy" data-reveal>
-          <p className="section-kicker">{managedText(actionStory.eyebrow, 'Eight months / One planned goal')}</p>
-          <h2>{managedText(actionStory.heading, 'See the rhythm before you commit.')}</h2>
-          <p>{managedText(actionStory.description, 'Sunaar Savings Scheme is presented as a monthly savings scheme. Enrol only after the current group, contribution, stop payment eligibility and redemption terms are clear.')}</p>
-          <ol className="scheme-month-rhythm" aria-label="Eight-month contribution rhythm">
-            {Array.from({ length: 8 }, (_, index) => (
-              <li key={index}>
-                <span>{index + 1}</span>
-              </li>
+        <div className="bandhan-scheme-benefit__copy" data-scheme-live>
+          <p className="section-kicker">{selectedScheme.name} at a glance</p>
+          <h2>{schemeText(benefits.heading, 'Know the schedule before you commit.')}</h2>
+          <p>{selectedScheme.benefit}</p>
+          <dl>
+            {selectedScheme.highlights.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
             ))}
-          </ol>
-          <dl className="scheme-verified-facts">
-            <div>
-              <dt>Monthly contribution</dt>
-              <dd>{managedText(actionStory.monthlyContribution, 'Rs.2,000-Rs.6,000')}</dd>
-            </div>
-            <div>
-              <dt>Duration</dt>
-              <dd>{managedText(actionStory.duration, 'Fixed 8 months')}</dd>
-            </div>
-            <div>
-              <dt>Stop payment</dt>
-              <dd>{managedText(actionStory.stopPayment, 'Eligible cases only')}</dd>
-            </div>
           </dl>
+          <p className="bandhan-scheme-benefit__offer">
+            <BadgePercent size={18} aria-hidden="true" />
+            Both supplied scheme books mention 0% making charges on eligible 22KT gold jewellery and Flat 50% off on eligible diamond jewellery under applicable scheme terms.
+          </p>
+          {selectedScheme.id === 'swarnanidhi' ? (
+            <aside className="bandhan-selected-benefit" aria-label="Selected SwarnaNidhi customer benefit">
+              <Sparkles size={18} aria-hidden="true" />
+              <div>
+                <strong>Selected-customer stop-payment benefit</strong>
+                <p>Selected eligible SwarnaNidhi customers may receive this benefit. Selection status, the effective installment and current conditions require written Sunaar confirmation; this website does not guarantee or calculate it.</p>
+              </div>
+            </aside>
+          ) : null}
+          <button type="button" className="button-outline-light" onClick={() => openChat(`${selectedScheme.name} ki written benefit schedule samjhani hai`)}>
+            Confirm current benefits <MessageCircle size={16} />
+          </button>
         </div>
       </section>
 
-      <section className="scheme-steps">
-        {managedSteps.map((item, index) => (
-          <article key={index} data-reveal>
-            <span>{String(index + 1).padStart(2, '0')}</span>
-            <h2>{managedText(item.title, ['Share your goal', 'Review current terms', 'Keep confirmation', 'Redeem with clarity'][index] ?? '')}</h2>
-            <p>{managedText(item.description, [
-              'Tell the team the occasion, timeline and type of jewellery you are considering.',
-              'Understand contribution, benefit, maturity and redemption before enrolling.',
-              'Use the official receipt or scheme record for every contribution.',
-              'Choose the jewellery against applicable current scheme and showroom terms.'
-            ][index] ?? '')}</p>
+      <section className="bandhan-payments site-section">
+        <header data-reveal>
+          <p className="section-kicker">{schemeText(payments.eyebrow, 'Ways to pay')}</p>
+          <h2>{schemeText(payments.heading, 'Continue monthly through the app or at a showroom.')}</h2>
+        </header>
+        <div className="bandhan-payments__grid">
+          <article data-reveal>
+            <Smartphone size={24} aria-hidden="true" />
+            <span>01</span>
+            <h3>{schemeText(payments.appTitle, 'Sunaar mobile app')}</h3>
+            <p>{schemeText(payments.appDescription, 'Use the official Sunaar app for the applicable monthly payment flow and keep the digital confirmation for your records.')}</p>
           </article>
-        ))}
+          <article data-reveal>
+            <Store size={24} aria-hidden="true" />
+            <span>02</span>
+            <h3>{schemeText(payments.showroomTitle, 'Sunaar showroom')}</h3>
+            <p>{schemeText(payments.showroomDescription, 'The supplied scheme books list cash, card, online payment, cheque and demand draft through the showroom. Outstation cheques are not accepted.')}</p>
+          </article>
+        </div>
       </section>
 
-      <section className="page-form-band">
+      <section className="bandhan-transparency" aria-label="Important scheme information">
+        <article data-reveal>
+          <ShieldCheck size={21} aria-hidden="true" />
+          <h3>{schemeText(transparency.valueTitle, 'Jewellery value, not cash')}</h3>
+          <p>{schemeText(transparency.valueDescription, 'The scheme books describe installments as an advance toward jewellery. Refund, transfer and closure conditions depend on the selected scheme.')}</p>
+        </article>
+        <article data-reveal>
+          <BadgePercent size={21} aria-hidden="true" />
+          <h3>{schemeText(transparency.makingTitle, 'Benefits follow written terms')}</h3>
+          <p>{schemeText(transparency.makingDescription, 'Benefit eligibility depends on the selected scheme, completed tenure, eligible jewellery and current written terms.')}</p>
+        </article>
+        <article data-reveal>
+          <Check size={21} aria-hidden="true" />
+          <h3>{schemeText(transparency.structureTitle, 'Purchase-day gold rate')}</h3>
+          <p>{schemeText(transparency.structureDescription, 'The prevailing Sunaar gold rate on the jewellery purchase date is used for the invoice.')}</p>
+        </article>
+        <article data-reveal>
+          <Store size={21} aria-hidden="true" />
+          <h3>{schemeText(transparency.enrolmentTitle, 'Official record for every payment')}</h3>
+          <p>{schemeText(transparency.enrolmentDescription, 'Keep the customer book updated or collect a computerised receipt from the showroom for every installment.')}</p>
+        </article>
+        <article data-reveal>
+          <CalendarDays size={21} aria-hidden="true" />
+          <h3>{schemeText(transparency.disciplineTitle, 'Missed-payment terms matter')}</h3>
+          <p>{schemeText(transparency.disciplineDescription, 'The supplied terms say that failing to pay more than three monthly installments may suspend the account. Confirm how this applies to your selected scheme.')}</p>
+        </article>
+        <article data-reveal>
+          <WalletCards size={21} aria-hidden="true" />
+          <h3>{schemeText(transparency.closureTitle, 'Premature closure is jewellery-led')}</h3>
+          <p>{schemeText(transparency.closureDescription, 'The supplied books allow accumulated installments to be used toward jewellery without the scheme discount on premature closure; they do not promise a cash payout.')}</p>
+        </article>
+        <article data-reveal>
+          <ShieldCheck size={21} aria-hidden="true" />
+          <h3>{schemeText(transparency.bookTitle, 'Bring the original customer book')}</h3>
+          <p>{schemeText(transparency.bookDescription, 'The original scheme book and payment records are required for redemption. The Bandhan passbook also lists a Rs.200 returned-cheque charge.')}</p>
+        </article>
+        <article data-reveal>
+          <Check size={21} aria-hidden="true" />
+          <h3>{schemeText(transparency.confirmationTitle, 'Confirm before you begin')}</h3>
+          <p>{schemeText(transparency.confirmationDescription, 'Identity documents, bank details, installment amount, current benefit schedule and redemption terms are confirmed during enrolment.')}</p>
+        </article>
+      </section>
+
+      <section className="bandhan-faq site-section">
+        <header data-reveal>
+          <p className="section-kicker">Questions, answered clearly</p>
+          <h2>Understand the scheme before you decide.</h2>
+        </header>
+        <div className="bandhan-faq__list">
+          {faqs.map((faq, index) => (
+            <details key={faq.question} data-reveal>
+              <summary>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                {faq.question}
+                <ArrowRight size={18} aria-hidden="true" />
+              </summary>
+              <p>{faq.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="page-form-band bandhan-enquiry">
+        <div className="bandhan-enquiry__direct" data-reveal>
+          <p className="section-kicker">Current details, personally confirmed</p>
+          <h2>Ask before you enrol.</h2>
+          <p>Share your city, selected scheme and proposed monthly installment. Sunaar will confirm the current written terms and enrolment documents.</p>
+          <div className="bandhan-enquiry__actions">
+            <a className="button-outline-light" href={whatsappHref} target="_blank" rel="noreferrer">
+              {schemeText(enquiry.whatsappCta, 'WhatsApp Sunaar')} <ArrowUpRight size={16} />
+            </a>
+            <button type="button" className="button-outline-light" onClick={() => openChat(schemeEnquiryPrompt)}>
+              {schemeText(enquiry.chatCta, 'Chat with Sunaar')} <MessageCircle size={16} />
+            </button>
+          </div>
+        </div>
         <EnquiryForm
-          defaultInterest={managedText(enquiry.defaultInterest, 'Sunaar Savings Scheme')}
-          title={managedText(enquiry.title, 'Speak with the scheme team')}
-          intro={managedText(enquiry.introduction, 'Share your city and callback details. No enrolment is completed through this website form.')}
+          defaultInterest={`${selectedScheme.name} Gold Purchase Scheme`}
+          title={schemeText(enquiry.title, 'Speak with the scheme team')}
+          intro={schemeText(enquiry.introduction, 'Share your city and callback details. This website does not complete enrolment.')}
         />
       </section>
-    </>
+    </div>
   );
 }
 

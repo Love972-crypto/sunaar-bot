@@ -99,7 +99,7 @@ type MediaRow = {
 };
 
 let seedPromise: Promise<void> | null = null;
-const SITE_CONTENT_SCHEMA_VERSION = 3;
+const SITE_CONTENT_SCHEMA_VERSION = 7;
 
 export async function ensureSiteContentSeed() {
   if (!seedPromise) {
@@ -204,7 +204,12 @@ async function upgradeSitePageDrafts(execute: QueryExecutor) {
     const row = result.rows[0];
     if (!row) continue;
     const currentDraft = parseJson<SitePageContent>(row.draft_content, defaults);
-    const mergedDraft = mergeMissingContent(defaults, currentDraft) as SitePageContent;
+    const mergedDraft = slug === 'gold-scheme' && currentVersion < 7
+      ? {
+          ...defaults,
+          isVisible: typeof currentDraft.isVisible === 'boolean' ? currentDraft.isVisible : defaults.isVisible
+        }
+      : mergeMissingContent(defaults, currentDraft) as SitePageContent;
     const serialized = stringify(mergedDraft);
     if (serialized === row.draft_content) continue;
     const nextVersion = Number(row.draft_version) + 1;
@@ -218,6 +223,35 @@ async function upgradeSitePageDrafts(execute: QueryExecutor) {
       `INSERT OR IGNORE INTO site_page_revisions(page_id, version_number, content, revision_status)
        VALUES($1,$2,$3,'draft')`,
       [row.id, nextVersion, serialized]
+    );
+  }
+
+  if (currentVersion < 7) {
+    const publicName = defaultSiteBusinessFacts.find((fact) => fact.key === 'scheme.public_name');
+    const officialTerms = defaultSiteBusinessFacts.find((fact) => fact.key === 'scheme.official_terms');
+    if (publicName) {
+      await execute(
+        `UPDATE site_business_facts
+         SET label = $2, draft_value = $3, published_value = $3, is_public = 1,
+             shared_with_bot = 1, draft_version = draft_version + 1,
+             published_version = published_version + 1, updated_at = datetime('now')
+         WHERE fact_key = $1`,
+        [publicName.key, publicName.label, stringify(publicName.value)]
+      );
+    }
+    if (officialTerms) {
+      await execute(
+        `UPDATE site_business_facts
+         SET label = $2, draft_value = $3, published_value = $3, is_public = 1,
+             shared_with_bot = 1, updated_at = datetime('now')
+         WHERE fact_key = $1`,
+        [officialTerms.key, officialTerms.label, stringify(officialTerms.value)]
+      );
+    }
+    await execute(
+      `UPDATE site_business_facts
+       SET is_public = 0, shared_with_bot = 0, updated_at = datetime('now')
+       WHERE fact_key = 'scheme.stop_payment'`
     );
   }
 
