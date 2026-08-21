@@ -1,4 +1,5 @@
 import { DependencyList, RefObject, useLayoutEffect, useRef } from 'react';
+import type { MotionTier } from '../site/motion/motionCapabilities';
 
 export type PublicMotionTheme = 'signature' | 'gallery' | 'craft' | 'value' | 'location' | 'editorial';
 
@@ -33,7 +34,14 @@ export function resolvePublicMotionTheme(pathname: string): PublicMotionTheme {
   return 'editorial';
 }
 
-export function usePublicMotion<T extends HTMLElement>(dependencies: DependencyList = []): RefObject<T> {
+export function shouldAnimatePublicReveals(tier: MotionTier, prefersReducedMotion: boolean) {
+  return !prefersReducedMotion && (tier === 'cinematic' || tier === 'balanced');
+}
+
+export function usePublicMotion<T extends HTMLElement>(
+  dependencies: DependencyList = [],
+  tier: MotionTier = 'balanced'
+): RefObject<T> {
   const rootRef = useRef<T>(null);
 
   useLayoutEffect(() => {
@@ -43,7 +51,7 @@ export function usePublicMotion<T extends HTMLElement>(dependencies: DependencyL
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     root.dataset.motionTheme = resolvePublicMotionTheme(window.location.pathname);
 
-    if (prefersReducedMotion) {
+    if (!shouldAnimatePublicReveals(tier, prefersReducedMotion)) {
       root.classList.remove('motion-ready', 'motion-entered');
       root.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach((item) => item.classList.remove('is-visible'));
       return () => {

@@ -19,7 +19,7 @@ import { api } from '../api';
 import { useChatDock } from './ChatDockContext';
 import { DeferredImage } from './DeferredImage';
 import { isValidPublicPhone } from './leadValidation';
-import { useSiteContext } from './SiteContext';
+import { focalPointStyle, useSiteContext } from './SiteContext';
 import type { PublicShowroom } from './SiteContext';
 import type { JewelleryPiece, SiteImage } from './siteData';
 
@@ -70,6 +70,8 @@ export function PageHero({
   imagePosition?: string;
   className?: string;
 }) {
+  const focalStyle = focalPointStyle(image);
+
   return (
     <section className={['page-hero', className].filter(Boolean).join(' ')}>
       <img
@@ -79,7 +81,10 @@ export function PageHero({
         alt={image.alt}
         loading="eager"
         decoding="async"
-        style={{ objectPosition: imagePosition ?? `${(image.focalX ?? 0.5) * 100}% ${(image.focalY ?? 0.5) * 100}%` }}
+        style={{
+          ...focalStyle,
+          objectPosition: imagePosition ?? focalStyle?.objectPosition ?? '50% 50%'
+        }}
         {...{ fetchpriority: 'high' }}
       />
       <div className="page-hero-shade" aria-hidden="true" />

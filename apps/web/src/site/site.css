@@ -8610,6 +8610,11 @@ body.heritage-editorial-visible .chat-launcher {
   }
 }
 
+html[data-motion-tier="lite"] .site-route-transition,
+html[data-motion-tier="reduced"] .site-route-transition {
+  display: none;
+}
+
 /* Release-quality discovery, keyboard focus and mobile legibility. */
 .visually-hidden {
   position: absolute !important;

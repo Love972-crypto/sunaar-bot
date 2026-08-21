@@ -19,7 +19,7 @@ import { PremiumPointerEffects } from './PremiumPointerEffects';
 import { SiteSeo } from './SiteSeo';
 import { SiteContextProvider, usePublishedCollections, useSiteContext } from './SiteContext';
 import { SunaarBrand } from './SunaarBrand';
-import { MotionRuntimeProvider } from './motion/MotionRuntime';
+import { MotionRuntimeProvider, useMotionRuntime } from './motion/MotionRuntime';
 import { collections } from './siteData';
 
 const primaryLinks = [
@@ -308,31 +308,39 @@ function SiteFooter() {
   );
 }
 
-function SiteFrame() {
-  const location = useLocation();
+function SiteExperience({ pathname }: { pathname: string }) {
   const { previewMode } = useSiteContext();
-  const motionRootRef = usePublicMotion<HTMLDivElement>([location.pathname]);
+  const { tier } = useMotionRuntime();
+  const motionRootRef = usePublicMotion<HTMLDivElement>([pathname, tier], tier);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [location.pathname]);
+  }, [pathname]);
 
   return (
-    <MotionRuntimeProvider pathname={location.pathname}>
-      <div className="public-site" ref={motionRootRef}>
-        <a className="skip-link" href="#site-content">
-          Skip to content
-        </a>
-        {previewMode ? <div className="private-draft-preview-indicator">Private draft preview</div> : null}
-        <SiteSeo />
-        <SiteHeader />
-        <main id="site-content" className="site-content">
-          <Outlet />
-        </main>
-        <SiteFooter />
-        <PremiumPointerEffects />
-        <PublicWidget />
-      </div>
+    <div className="public-site" ref={motionRootRef}>
+      <a className="skip-link" href="#site-content">
+        Skip to content
+      </a>
+      {previewMode ? <div className="private-draft-preview-indicator">Private draft preview</div> : null}
+      <SiteSeo />
+      <SiteHeader />
+      <main id="site-content" className="site-content">
+        <Outlet />
+      </main>
+      <SiteFooter />
+      <PremiumPointerEffects />
+      <PublicWidget />
+    </div>
+  );
+}
+
+function SiteFrame() {
+  const { pathname } = useLocation();
+
+  return (
+    <MotionRuntimeProvider pathname={pathname}>
+      <SiteExperience pathname={pathname} />
     </MotionRuntimeProvider>
   );
 }

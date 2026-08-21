@@ -30,4 +30,28 @@ describe('shared editorial text motion', () => {
     expect(markup).toContain('data-text-reveal="true"');
     expect(markup).toContain('class="text-motion-line"');
   });
+
+  it('preserves separate desktop and mobile focal points on shared page heroes', () => {
+    const markup = renderToStaticMarkup(
+      <PageHero
+        kicker="Sunaar story"
+        title="A clear point of view."
+        body="Public jewellery guidance."
+        image={{
+          src: '/hero.webp',
+          width: 1200,
+          height: 800,
+          alt: 'Editorial jewellery',
+          focalX: 0.7,
+          focalY: 0.4,
+          focalMobileX: 0.25,
+          focalMobileY: 0.6
+        }}
+        imagePosition="72% 42%"
+      />
+    );
+
+    expect(markup).toContain('object-position:72% 42%');
+    expect(markup).toContain('--sunaar-mobile-focal:25% 60%');
+  });
 });

@@ -477,7 +477,12 @@ export function resolvePublishedImage(reference: PublishedMediaReference, conten
 }
 
 export function focalPointStyle(image: Pick<SiteImage, 'focalX' | 'focalY' | 'focalMobileX' | 'focalMobileY'>): CSSProperties | undefined {
-  if (image.focalX === undefined && image.focalY === undefined) return undefined;
+  if (
+    image.focalX === undefined
+    && image.focalY === undefined
+    && image.focalMobileX === undefined
+    && image.focalMobileY === undefined
+  ) return undefined;
   return {
     objectPosition: `${(image.focalX ?? 0.5) * 100}% ${(image.focalY ?? 0.5) * 100}%`,
     '--sunaar-mobile-focal': `${(image.focalMobileX ?? image.focalX ?? 0.5) * 100}% ${(image.focalMobileY ?? image.focalY ?? 0.5) * 100}%`
