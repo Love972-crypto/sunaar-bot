@@ -61,4 +61,15 @@ describe('responsive public-site imagery', () => {
     expect(css).toContain('@media (min-width: 1920px)');
     expect(css).toContain('object-fit: contain !important');
   });
+
+  it('keeps the original Diamond Love product photograph on every device at a compact phone size', () => {
+    const home = readFileSync(resolve(process.cwd(), 'src/site/HomePage.tsx'), 'utf8');
+    const css = readFileSync(resolve(process.cwd(), 'src/site/responsiveCompatibility.css'), 'utf8');
+
+    expect(home).toContain("src: '/site/images/diamond-03.webp'");
+    expect(home).toContain('tablet={diamondStoryImage}');
+    expect(home).toContain('mobile={diamondStoryImage}');
+    expect(css).toContain('height: clamp(268px, 39svh, 328px)');
+    expect(css).toContain('max-width: min(76vw, 310px)');
+  });
 });
