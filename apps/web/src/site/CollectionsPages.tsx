@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useChatDock } from './ChatDockContext';
 import { DeferredImage } from './DeferredImage';
 import { EnquiryForm, JewelleryGallery, PageHero, SectionHeading } from './SiteComponents';
+import { ResponsiveSiteImage, resolveCollectionDeviceImage } from './ResponsiveSiteImage';
 import { focalPointStyle, useManagedPageHero, usePublishedCollections, usePublishedPage } from './SiteContext';
 import { collections, type Collection } from './siteData';
 
@@ -122,12 +123,11 @@ export function CollectionsPage() {
               <div
                 className={`collection-index-media collection-index-media--${collection.heroMode ?? 'wide'}`}
               >
-                <DeferredImage
-                  src={collection.hero.src}
-                  width={collection.hero.width}
-                  height={collection.hero.height}
-                  alt={collection.hero.alt}
-                  style={focalPointStyle(collection.hero)}
+                <ResponsiveSiteImage
+                  desktop={collection.hero}
+                  tablet={resolveCollectionDeviceImage(collection)}
+                  mobile={resolveCollectionDeviceImage(collection)}
+                  pictureClassName="collection-art-picture"
                   rootMargin="700px 0px"
                 />
                 <span>{String(index + 1).padStart(2, '0')}</span>
@@ -215,15 +215,13 @@ export function CollectionDetailPage() {
           `collection-detail-hero--${collection.slug}`
         ].join(' ')}
       >
-        <img
-          src={collection.hero.src}
-          width={collection.hero.width}
-          height={collection.hero.height}
-          alt={collection.hero.alt}
-          style={focalPointStyle(collection.hero)}
+        <ResponsiveSiteImage
+          desktop={collection.hero}
+          tablet={resolveCollectionDeviceImage(collection)}
+          mobile={resolveCollectionDeviceImage(collection)}
+          pictureClassName="collection-detail-art"
           loading="eager"
-          decoding="async"
-          {...{ fetchpriority: 'high' }}
+          fetchPriority="high"
         />
         <div className="collection-detail-shade" aria-hidden="true" />
         <div className="collection-breadcrumb">

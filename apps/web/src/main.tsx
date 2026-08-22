@@ -5,6 +5,7 @@ import { App } from './ui/App';
 import './styles.css';
 import './public.css';
 import './site/site.css';
+import './site/responsiveCompatibility.css';
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

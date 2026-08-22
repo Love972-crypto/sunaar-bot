@@ -423,7 +423,11 @@ export function AboutPage() {
     kicker: 'Our story',
     title: 'Purity and purpose, from the beginning.',
     body: 'Sunaar emerged in July 2022 with a clear purpose: to reimagine the jewellery experience through purity, pricing integrity and partnership.',
-    image: { src: '/site/images/about-official.webp', width: 1600, height: 832, alt: 'Sunaar The Jeweller brand campaign' },
+    image: {
+      src: '/site/images/about-official.webp', width: 1600, height: 832,
+      alt: 'Sunaar The Jeweller brand campaign', focalX: 0.68, focalY: 0.34,
+      focalMobileX: 0.72, focalMobileY: 0.3
+    },
     imagePosition: 'center top'
   });
   const sections = content?.pages.about?.sections ?? {};
@@ -503,7 +507,11 @@ export function PromisesPage() {
     kicker: 'Our promises',
     title: 'Clarity you can carry with you.',
     body: "Every fact shown here comes from Sunaar's verified public information. Final item details remain showroom-confirmed.",
-    image: { src: '/site/images/editorial-craft.webp', width: 1536, height: 1024, alt: 'Editorial Sunaar craftsmanship scene focused on careful jewellery inspection' },
+    image: {
+      src: '/site/images/editorial-craft.webp', width: 1536, height: 1024,
+      alt: 'Editorial Sunaar craftsmanship scene focused on careful jewellery inspection',
+      focalX: 0.48, focalY: 0.5, focalMobileX: 0.42, focalMobileY: 0.48
+    },
     imagePosition: 'center'
   });
   const sections = content?.pages.promises?.sections ?? {};
@@ -566,7 +574,11 @@ export function ServicesPage() {
     kicker: 'Services & jewellery care',
     title: 'Care that begins with a close look.',
     body: 'Cleaning, repairs, ring sizing and stone-setting guidance begin with a showroom assessment of the exact piece.',
-    image: { src: '/site/images/services-clean-v2.webp', width: 1867, height: 842, alt: 'Text-free editorial jewellery care visual created for Sunaar' },
+    image: {
+      src: '/site/images/services-clean-v2.webp', width: 1867, height: 842,
+      alt: 'Text-free editorial jewellery care visual created for Sunaar',
+      focalX: 0.32, focalY: 0.5, focalMobileX: 0.26, focalMobileY: 0.5
+    },
     imagePosition: 'center'
   });
   const sections = content?.pages.services?.sections ?? {};

@@ -5,6 +5,7 @@ import { useChatDock } from './ChatDockContext';
 import { DeferredImage } from './DeferredImage';
 import { GoldAssemblyFeature } from './GoldAssemblyFeature';
 import { FlowJewelleryFeature } from './FlowJewelleryFeature';
+import { ResponsiveSiteImage, resolveCollectionDeviceImage } from './ResponsiveSiteImage';
 import { useMotionRuntime } from './motion/MotionRuntime';
 import { useHomeEditorialMotion } from './motion/useHomeEditorialMotion';
 import { useHomeOpeningMotion } from './motion/useHomeOpeningMotion';
@@ -19,7 +20,7 @@ import {
   type PublishedMediaReference,
   type PublishedSiteSnapshot
 } from './SiteContext';
-import { blogStories, collections, featuredPieces, publicPromises, services } from './siteData';
+import { blogStories, collections, featuredPieces, publicPromises, services, type SiteImage } from './siteData';
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -36,7 +37,7 @@ function amount(value: unknown, fallback: number) {
 function publishedImage(
   value: unknown,
   content: PublishedSiteSnapshot | null,
-  fallback: { src: string; width: number; height: number; alt: string; focalX?: number; focalY?: number }
+  fallback: SiteImage
 ) {
   const candidate = record(value);
   if (!content || (!candidate.assetId && !candidate.src)) return fallback;
@@ -48,8 +49,8 @@ function publishedImage(
     height: typeof candidate.height === 'number' ? candidate.height : null,
     focalX: amount(candidate.focalX, fallback.focalX ?? 0.5),
     focalY: amount(candidate.focalY, fallback.focalY ?? 0.5),
-    focalMobileX: typeof candidate.focalMobileX === 'number' ? candidate.focalMobileX : undefined,
-    focalMobileY: typeof candidate.focalMobileY === 'number' ? candidate.focalMobileY : undefined
+    focalMobileX: typeof candidate.focalMobileX === 'number' ? candidate.focalMobileX : fallback.focalMobileX,
+    focalMobileY: typeof candidate.focalMobileY === 'number' ? candidate.focalMobileY : fallback.focalMobileY
   } satisfies PublishedMediaReference, content);
 }
 
@@ -99,7 +100,8 @@ export default function HomePage() {
   const diamondPercentage = amount(diamondOfferFact?.amount, amount(diamondOfferSection.percentage, 50));
   const heroImage = publishedImage(heroSection.media, content, {
     src: '/site/images/editorial-hero.webp', width: 1672, height: 941,
-    alt: 'Luxury Indian jewellery editorial created for the Sunaar website', focalX: 0.68, focalY: 0.36
+    alt: 'Luxury Indian jewellery editorial created for the Sunaar website',
+    focalX: 0.68, focalY: 0.36, focalMobileX: 0.69, focalMobileY: 0.3
   });
   const diamondImage = publishedImage(diamondOfferSection.media, content, {
     src: '/site/images/diamond-editorial-official.webp', width: 1400, height: 1751,
@@ -120,19 +122,23 @@ export default function HomePage() {
   const antiqueVideo = publishedAssetSource(antiqueStory.video, content, '/site/media/antique-necklace-scroll.mp4');
   const servicesStoryImage = publishedImage(servicesStory.media, content, {
     src: '/site/images/editorial-craft.webp', width: 1536, height: 1024,
-    alt: 'Editorial image of fine jewellery craftsmanship created for the Sunaar story', focalX: 0.5, focalY: 0.5
+    alt: 'Editorial image of fine jewellery craftsmanship created for the Sunaar story',
+    focalX: 0.46, focalY: 0.5, focalMobileX: 0.42, focalMobileY: 0.5
   });
   const showroomStoryImage = publishedImage(showroomStory.media, content, {
     src: '/site/images/showrooms-official.webp', width: 1800, height: 862,
-    alt: 'Sunaar showroom network and team', focalX: 0.5, focalY: 0.5
+    alt: 'Sunaar showroom network and team', focalX: 0.5, focalY: 0.5,
+    focalMobileX: 0.5, focalMobileY: 0.5
   });
   const schemeStoryImage = publishedImage(schemeStory.media, content, {
     src: '/site/images/scheme-editorial-v2.webp', width: 1672, height: 941,
-    alt: 'Text-free editorial gold planning visual created for Sunaar', focalX: 0.5, focalY: 0.5
+    alt: 'Text-free editorial gold planning visual created for Sunaar',
+    focalX: 0.72, focalY: 0.52, focalMobileX: 0.75, focalMobileY: 0.5
   });
   const brandStoryImage = publishedImage(brandStory.media, content, {
     src: '/site/images/about-official.webp', width: 1600, height: 832,
-    alt: 'Sunaar The Jeweller brand story', focalX: 0.5, focalY: 0.5
+    alt: 'Sunaar The Jeweller brand story', focalX: 0.68, focalY: 0.34,
+    focalMobileX: 0.72, focalMobileY: 0.3
   });
   const activePromises = publicPromises.map((promise, index) => {
     const copy = record([
@@ -438,12 +444,11 @@ export default function HomePage() {
               data-collection-reveal-step={index % 3}
               data-interactive-tile
             >
-              <DeferredImage
-                src={collection.hero.src}
-                width={collection.hero.width}
-                height={collection.hero.height}
-                alt={collection.hero.alt}
-                style={focalPointStyle(collection.hero)}
+              <ResponsiveSiteImage
+                desktop={collection.hero}
+                tablet={resolveCollectionDeviceImage(collection)}
+                mobile={resolveCollectionDeviceImage(collection)}
+                pictureClassName="collection-art-picture"
                 rootMargin="800px 0px"
               />
               <span className="collection-tile-shade" aria-hidden="true" />

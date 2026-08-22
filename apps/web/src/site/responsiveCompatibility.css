@@ -1,0 +1,421 @@
+/* Final responsive safety layer. Desktop art remains unchanged; narrower devices get explicit art direction. */
+.public-site {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+@supports not (overflow: clip) {
+  .public-site {
+    overflow-x: hidden;
+  }
+}
+
+.public-site :where(main, section, article, header, footer, div, a, picture) {
+  min-width: 0;
+}
+
+.public-site :where(img, video, canvas, svg) {
+  max-width: 100%;
+}
+
+.responsive-site-picture {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.responsive-site-picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.collection-tile > .collection-art-picture,
+.collection-index-media > .collection-art-picture {
+  width: 100%;
+  height: 100%;
+}
+
+.collection-tile > .collection-art-picture {
+  position: absolute;
+  inset: 0;
+}
+
+.collection-detail-hero > .collection-detail-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.collection-detail-hero > .collection-detail-art > img {
+  object-fit: cover;
+}
+
+.collection-detail-hero--portrait > .collection-detail-art {
+  right: 0;
+  left: auto;
+  width: min(52vw, 820px);
+}
+
+.collection-detail-hero--portrait > .collection-detail-art > img {
+  object-fit: contain;
+  object-position: right top;
+}
+
+@media (max-width: 1024px) {
+  .public-site img[style*="--sunaar-mobile-focal"] {
+    object-position: var(--sunaar-mobile-focal) !important;
+  }
+
+  .collection-tile,
+  .collection-index-media {
+    background: #eee9e1;
+  }
+
+  .collection-tile .collection-art-picture,
+  .collection-index-media .collection-art-picture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .collection-tile .collection-art-picture > img,
+  .collection-index-media .collection-art-picture > img {
+    padding: clamp(8px, 1.6vw, 18px);
+    object-fit: contain !important;
+    object-position: center !important;
+    transform: none;
+  }
+
+  .collection-tile:hover .collection-art-picture > img,
+  .collection-index-grid a:hover .collection-art-picture > img {
+    transform: none;
+  }
+
+  .collection-tile-shade {
+    background: linear-gradient(0deg, rgba(18, 13, 11, 0.88) 0%, rgba(18, 13, 11, 0.08) 62%, transparent 78%);
+  }
+
+  .collection-detail-hero {
+    height: clamp(680px, calc(100svh - 103px), 960px);
+    min-height: 680px;
+    background: #102a23;
+  }
+
+  .collection-detail-hero > .collection-detail-art,
+  .collection-detail-hero--portrait > .collection-detail-art {
+    top: 0;
+    right: 0;
+    left: 0;
+    width: 100%;
+    height: 66%;
+    padding: clamp(12px, 2.4vw, 28px);
+    background: #eee9e1;
+  }
+
+  .collection-detail-hero > .collection-detail-art > img,
+  .collection-detail-hero--portrait > .collection-detail-art > img {
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .collection-detail-hero .collection-detail-shade,
+  .collection-detail-hero--portrait .collection-detail-shade {
+    background: linear-gradient(0deg, rgba(11, 28, 23, 1) 0%, rgba(11, 28, 23, 0.96) 34%, rgba(11, 28, 23, 0.42) 58%, transparent 76%);
+  }
+
+  .collection-breadcrumb {
+    padding: 8px 10px;
+    color: #fffaf0;
+    background: rgba(16, 42, 35, 0.88);
+    border: 1px solid rgba(231, 205, 143, 0.34);
+  }
+
+  .collection-detail-copy {
+    bottom: clamp(34px, 5vw, 58px);
+  }
+
+  .collection-detail-copy h1 {
+    font-size: clamp(48px, 8vw, 70px);
+    line-height: 0.94;
+  }
+
+  .showroom-story-image {
+    height: auto;
+    min-height: 0;
+    padding: clamp(10px, 2.2vw, 24px);
+    background: #162b25;
+  }
+
+  .showroom-story-image img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1800 / 862;
+    object-fit: contain !important;
+    object-position: center !important;
+  }
+
+  .brand-story-media {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+
+  .brand-story-media img {
+    object-position: var(--sunaar-mobile-focal, 70% 34%) !important;
+  }
+
+  .services-story-media {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+
+  .services-story-media img {
+    object-position: var(--sunaar-mobile-focal, 46% 50%) !important;
+  }
+
+  .scheme-story > img {
+    object-position: var(--sunaar-mobile-focal, 75% 50%) !important;
+  }
+
+  .trust-lab-jewellery-media img {
+    object-fit: contain !important;
+    object-position: center !important;
+  }
+
+  .page-hero {
+    height: clamp(650px, calc(100svh - 103px), 920px);
+    min-height: 650px;
+  }
+
+  .page-hero-copy {
+    max-width: 680px;
+  }
+}
+
+@media (max-width: 620px) {
+  .site-section,
+  .customer-voices-section,
+  .footer-main,
+  .footer-cta {
+    padding-right: max(18px, env(safe-area-inset-right));
+    padding-left: max(18px, env(safe-area-inset-left));
+  }
+
+  .page-hero {
+    height: clamp(650px, calc(100svh - 111px), 820px);
+    min-height: 650px;
+  }
+
+  .page-hero-copy {
+    right: 18px;
+    bottom: 36px;
+    left: 18px;
+    width: auto;
+  }
+
+  .page-hero-copy h1,
+  .collection-detail-copy h1 {
+    font-size: clamp(41px, 12.2vw, 54px);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .page-hero-copy > p:last-child,
+  .collection-detail-copy > p:not(.section-kicker) {
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .collection-detail-hero {
+    height: clamp(680px, calc(100svh - 111px), 820px);
+    min-height: 680px;
+  }
+
+  .collection-detail-hero > .collection-detail-art,
+  .collection-detail-hero--portrait > .collection-detail-art {
+    height: 59%;
+    padding: 10px;
+  }
+
+  .collection-detail-copy {
+    right: 18px;
+    bottom: 30px;
+    left: 18px;
+    width: auto;
+  }
+
+  .collection-detail-copy .button-light {
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .collection-breadcrumb {
+    top: 16px;
+    left: 16px;
+    max-width: calc(100% - 32px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .collection-index-media {
+    height: clamp(280px, 88vw, 390px);
+  }
+
+  .collection-tile-copy {
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+  }
+
+  .collection-tile-copy strong {
+    font-size: clamp(24px, 7.2vw, 31px);
+  }
+
+  .showroom-story-image {
+    padding: 8px;
+  }
+
+  .showroom-story-image img {
+    min-height: 210px;
+  }
+
+  .brand-story-media,
+  .services-story-media {
+    aspect-ratio: 3 / 4;
+  }
+
+  .journal-grid > a > div,
+  .blog-index > a > div {
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  .journal-grid img,
+  .blog-index img {
+    object-position: var(--sunaar-mobile-focal, center) !important;
+  }
+
+  .piece-media,
+  .collection-enquiry-image {
+    min-height: 0;
+    aspect-ratio: 1;
+  }
+
+  .piece-media img,
+  .collection-enquiry-image img {
+    object-fit: contain !important;
+    object-position: center !important;
+  }
+}
+
+@media (min-width: 621px) and (max-width: 1024px) {
+  .site-section,
+  .customer-voices-section {
+    padding-right: clamp(28px, 5vw, 52px);
+    padding-left: clamp(28px, 5vw, 52px);
+  }
+
+  .collection-index-grid {
+    gap: 54px 24px;
+  }
+
+  .collection-index-media {
+    height: clamp(340px, 48vw, 470px);
+  }
+
+  .page-hero-copy h1 {
+    font-size: clamp(56px, 8vw, 78px);
+  }
+}
+
+@media (max-width: 1024px) and (max-height: 620px) and (orientation: landscape) {
+  .page-hero,
+  .collection-detail-hero {
+    height: max(480px, calc(100svh - 82px));
+    min-height: 480px;
+  }
+
+  .page-hero-copy {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 24px;
+    width: min(47%, 480px);
+    transform: translateY(-50%);
+  }
+
+  .page-hero-copy h1,
+  .collection-detail-copy h1 {
+    margin-bottom: 12px;
+    font-size: clamp(36px, 6.2vw, 58px);
+  }
+
+  .page-hero-shade {
+    background: linear-gradient(90deg, rgba(15, 10, 8, 0.94), rgba(15, 10, 8, 0.56) 48%, rgba(15, 10, 8, 0.08) 78%);
+  }
+
+  .collection-detail-hero > .collection-detail-art,
+  .collection-detail-hero--portrait > .collection-detail-art {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: 52%;
+    height: 100%;
+  }
+
+  .collection-detail-hero .collection-detail-shade,
+  .collection-detail-hero--portrait .collection-detail-shade {
+    background: linear-gradient(90deg, rgba(11, 28, 23, 1) 0%, rgba(11, 28, 23, 0.94) 46%, rgba(11, 28, 23, 0.28) 70%, transparent 88%);
+  }
+
+  .collection-detail-copy {
+    top: 54%;
+    right: auto;
+    bottom: auto;
+    left: 24px;
+    width: 44%;
+    transform: translateY(-50%);
+  }
+
+  .collection-detail-copy > p:not(.section-kicker) {
+    margin-bottom: 14px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+}
+
+@media (min-width: 1920px) {
+  .page-hero,
+  .collection-detail-hero {
+    height: calc(100svh - 113px);
+    min-height: 900px;
+    max-height: none;
+  }
+
+  .home-page-editorial .home-opening .home-hero-image {
+    object-position: 68% top;
+  }
+
+  .collection-mosaic {
+    grid-auto-rows: 126px;
+  }
+
+  .showroom-story-image {
+    height: min(680px, 40vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .responsive-site-picture > img,
+  .collection-art-picture > img,
+  .collection-detail-art > img {
+    transition: none !important;
+    transform: none !important;
+  }
+}
