@@ -46,7 +46,7 @@ export function resolveMotionTier(snapshot: MotionCapabilitySnapshot): MotionTie
 }
 
 export function allowsScrollScrub(tier: MotionTier) {
-  return tier === 'cinematic';
+  return tier !== 'reduced';
 }
 
 export function allowsPointerEffects(tier: MotionTier, coarsePointer: boolean) {

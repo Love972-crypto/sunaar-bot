@@ -55,7 +55,9 @@ describe('motion capability tiers', () => {
 
   it('only enables expensive input effects when the tier supports them', () => {
     expect(allowsScrollScrub('cinematic')).toBe(true);
-    expect(allowsScrollScrub('balanced')).toBe(false);
+    expect(allowsScrollScrub('balanced')).toBe(true);
+    expect(allowsScrollScrub('lite')).toBe(true);
+    expect(allowsScrollScrub('reduced')).toBe(false);
     expect(allowsPointerEffects('balanced', false)).toBe(true);
     expect(allowsPointerEffects('cinematic', true)).toBe(false);
   });

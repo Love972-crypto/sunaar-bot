@@ -111,6 +111,10 @@ export default function HomePage() {
     src: '/site/images/diamond-03.webp', width: 697, height: 840,
     alt: 'Diamond rings and bracelet from the authentic Sunaar Diamond Love collection', focalX: 0.5, focalY: 0.5
   });
+  const diamondLoveCollection = activeCollections.find((collection) => collection.slug === 'diamond-love');
+  const diamondStoryDeviceImage = diamondLoveCollection
+    ? resolveCollectionDeviceImage(diamondLoveCollection)
+    : diamondStoryImage;
   const flagshipImage = publishedImage(flagshipStory.media, content, {
     src: '/site/images/editorial-flagship.webp', width: 1536, height: 1024,
     alt: 'Editorial jewellery moment created for the Sunaar brand story', focalX: 0.5, focalY: 0.5
@@ -476,12 +480,11 @@ export default function HomePage() {
           </div>
           <div className="diamond-motion-media">
             <span className="diamond-motion-index" aria-hidden="true" />
-            <DeferredImage
-              src={diamondStoryImage.src}
-              width={diamondStoryImage.width}
-              height={diamondStoryImage.height}
-              alt={diamondStoryImage.alt}
-              style={focalPointStyle(diamondStoryImage)}
+            <ResponsiveSiteImage
+              desktop={diamondStoryImage}
+              tablet={diamondStoryDeviceImage}
+              mobile={diamondStoryDeviceImage}
+              pictureClassName="diamond-motion-picture"
               rootMargin="800px 0px"
             />
             <p>{text(diamondStory.caption, 'Authentic Sunaar collection imagery')}</p>

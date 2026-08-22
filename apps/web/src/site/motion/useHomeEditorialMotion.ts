@@ -85,7 +85,7 @@ export function useHomeEditorialMotion({
 
     flagshipSection?.setAttribute('data-editorial-mode', 'scroll');
     diamondSection?.setAttribute('data-editorial-mode', 'scroll');
-    const scrub = tier === 'cinematic' ? 0.36 : tier === 'balanced' ? 0.18 : true;
+    const scrub = true;
 
     if (flagshipSection) {
       const state = { progress: 0 };
@@ -134,8 +134,8 @@ export function useHomeEditorialMotion({
     const video = antiqueVideo.current;
     if (!section || !video) return;
 
-    const staticMode = tier === 'lite' || tier === 'reduced';
-    const scrubMode = !staticMode && scrollScrubEnabled && !coarsePointer;
+    const staticMode = tier === 'reduced';
+    const scrubMode = !staticMode && scrollScrubEnabled;
     const playbackMode = !staticMode && !scrubMode;
     section.dataset.antiqueMode = staticMode ? 'static' : scrubMode ? 'scrub' : 'playback';
 
@@ -243,12 +243,18 @@ export function useHomeEditorialMotion({
 
     const state = { progress: 0 };
     const bounds = () => scrollBounds(section);
+    let targetVideoTime = 0;
+    const writeTargetVideoTime = () => {
+      if (video.seeking || !Number.isFinite(video.duration) || video.duration <= 0) return;
+      const boundedTarget = Math.min(video.duration - 0.04, Math.max(0, targetVideoTime));
+      if (Math.abs(video.currentTime - boundedTarget) > 0.035) video.currentTime = boundedTarget;
+    };
     const syncScrub = () => {
       const progress = clamp(state.progress);
       applyProgress(progress);
       if (Number.isFinite(video.duration) && video.duration > 0) {
-        const targetTime = Math.min(video.duration - 0.04, progress * video.duration);
-        if (Math.abs(video.currentTime - targetTime) > 0.035) video.currentTime = targetTime;
+        targetVideoTime = progress * video.duration;
+        writeTargetVideoTime();
       }
     };
     const scrubTween = gsap.to(state, {
@@ -259,7 +265,7 @@ export function useHomeEditorialMotion({
         trigger: section,
         start: () => `top top+=${bounds().stickyTop}`,
         end: () => `+=${bounds().travel}`,
-        scrub: 0.36,
+        scrub: true,
         invalidateOnRefresh: true,
         onEnter: requestMedia,
         onEnterBack: requestMedia
@@ -268,6 +274,7 @@ export function useHomeEditorialMotion({
 
     video.addEventListener('loadedmetadata', syncScrub);
     video.addEventListener('durationchange', syncScrub);
+    video.addEventListener('seeked', writeTargetVideoTime);
 
     return () => {
       video.pause();
@@ -276,6 +283,7 @@ export function useHomeEditorialMotion({
       mediaObserver?.disconnect();
       video.removeEventListener('loadedmetadata', syncScrub);
       video.removeEventListener('durationchange', syncScrub);
+      video.removeEventListener('seeked', writeTargetVideoTime);
       video.removeEventListener('canplay', markReady);
       video.removeEventListener('error', markError);
       delete section.dataset.antiqueMode;

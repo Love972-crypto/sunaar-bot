@@ -86,6 +86,13 @@ describe('Sunaar official gold purchase schemes page', () => {
       '/site/images/scheme-swarnanidhi-official.webp'
     ]);
     expect(container.querySelectorAll('.bandhan-journey__steps li')).toHaveLength(4);
+    expect(container.querySelectorAll('[data-scroll-video-section]')).toHaveLength(3);
+    expect(container.querySelectorAll('.scroll-video-composition')).toHaveLength(3);
+    expect(container.querySelectorAll('video')).toHaveLength(3);
+    expect(container.querySelector('video source[src="/site/media/bandhan-hero-scrub.mp4"]')).toBeTruthy();
+    expect(container.querySelector('video source[src="/site/media/bandhan-milestones-scrub.mp4"]')).toBeTruthy();
+    expect(container.querySelector('video source[src="/site/media/bandhan-redemption-scrub.mp4"]')).toBeTruthy();
+    expect(container.querySelector('video[autoplay]')).toBeNull();
     expect(container.querySelectorAll('.bandhan-faq details')).toHaveLength(9);
     expect(copy).not.toContain('200 accounts');
     expect(copy).not.toContain('Rs.2,000-Rs.6,000');

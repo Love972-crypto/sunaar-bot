@@ -40,7 +40,7 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
     []
   );
   const [segmentIndex, setSegmentIndex] = useState(0);
-  const staticMode = prefersStaticExperience || tier === 'lite' || tier === 'reduced';
+  const staticMode = prefersStaticExperience || tier === 'reduced';
   const playbackMode = shouldUseStorePlayback(tier, mobileMode) && !calibrationBeat;
   const segmentedPlaybackMode = shouldUseSegmentedStorePlayback(tier, mobileMode) && !calibrationBeat;
   const currentSegment = STORE_FILM_SEGMENTS[segmentIndex] ?? STORE_FILM_SEGMENTS[0];
@@ -107,6 +107,18 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
     let lastPublishedProgress = -1;
     const overlaySyncTolerance = 0.9;
     const progressState = { value: 0 };
+    const stickyViewport = section.firstElementChild as HTMLElement | null;
+
+    const scrollBounds = () => {
+      const stickyTop = stickyViewport
+        ? Number.parseFloat(window.getComputedStyle(stickyViewport).top) || 0
+        : 0;
+      const viewportHeight = stickyViewport?.offsetHeight ?? Math.max(1, window.innerHeight - stickyTop);
+      return {
+        stickyTop,
+        travel: Math.max(1, section.offsetHeight - viewportHeight)
+      };
+    };
 
     const syncOverlay = () => {
       if (calibrationBeat) return;
@@ -160,9 +172,9 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
         onUpdate: publishProgress,
         scrollTrigger: {
           trigger: section,
-          start: 'top top',
-          end: () => `+=${Math.max(1, section.offsetHeight - window.innerHeight)}`,
-          scrub: 0.36,
+          start: () => `top top+=${scrollBounds().stickyTop}`,
+          end: () => `+=${scrollBounds().travel}`,
+          scrub: true,
           invalidateOnRefresh: true,
           onRefresh: publishProgress
         }

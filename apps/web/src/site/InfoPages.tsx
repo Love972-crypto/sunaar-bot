@@ -53,15 +53,11 @@ type ScrollScrubVideoProps = {
   poster: string;
   webmSrc: string;
   mp4Src: string;
+  scrubSrc?: string;
   label: string;
   managedSrc?: string;
   managedMimeType?: string;
 };
-
-function playMedia(video: HTMLVideoElement) {
-  const playback = video.play();
-  if (playback) void playback.catch(() => undefined);
-}
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -102,7 +98,7 @@ function managedVideo(value: unknown, content: PublishedSiteSnapshot | null, fal
   };
 }
 
-function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedMimeType }: ScrollScrubVideoProps) {
+function ScrollScrubVideo({ poster, webmSrc, mp4Src, scrubSrc, label, managedSrc, managedMimeType }: ScrollScrubVideoProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -116,12 +112,32 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
     if (!container || !video) return;
 
     const scrollSection = container.closest<HTMLElement>('[data-scroll-video-section]');
+    const siteHeader = document.querySelector<HTMLElement>('.site-header');
     let mediaRequested = false;
     let mediaObserver: IntersectionObserver | undefined;
-    let playbackObserver: IntersectionObserver | undefined;
-    let playbackVisible = false;
     let scrubTween: gsap.core.Tween | null = null;
     const scrubState = { progress: 0 };
+    let targetVideoTime = 0;
+    let headerObserver: ResizeObserver | undefined;
+
+    const syncPinOffset = () => {
+      if (!scrollSection) return;
+      const headerHeight = Math.ceil(siteHeader?.getBoundingClientRect().height ?? 0);
+      scrollSection.style.setProperty('--scroll-pin-top', `${headerHeight}px`);
+      scrubTween?.scrollTrigger?.refresh();
+    };
+    const clearPinOffset = () => {
+      window.removeEventListener('resize', syncPinOffset);
+      headerObserver?.disconnect();
+      scrollSection?.style.removeProperty('--scroll-pin-top');
+    };
+
+    syncPinOffset();
+    window.addEventListener('resize', syncPinOffset, { passive: true });
+    if (siteHeader && typeof ResizeObserver !== 'undefined') {
+      headerObserver = new ResizeObserver(syncPinOffset);
+      headerObserver.observe(siteHeader);
+    }
 
     const requestMedia = () => {
       if (mediaRequested) return;
@@ -133,14 +149,13 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
 
     const markMediaReady = () => {
       video.dataset.mediaState = 'ready';
-      if (videoMode === 'playback' && playbackVisible) playMedia(video);
     };
 
     container.dataset.videoMode = videoMode;
     if (scrollSection) scrollSection.dataset.mediaMotion = videoMode;
     video.dataset.mediaState = 'waiting';
     video.pause();
-    video.loop = videoMode === 'playback';
+    video.loop = false;
     video.addEventListener('canplay', markMediaReady);
 
     if ('IntersectionObserver' in window) {
@@ -157,56 +172,24 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
       requestMedia();
     }
 
+    const writeTargetVideoTime = () => {
+      if (video.seeking || !Number.isFinite(video.duration) || video.duration <= 0) return;
+      const boundedTarget = Math.min(video.duration - 0.04, Math.max(0, targetVideoTime));
+      if (Math.abs(video.currentTime - boundedTarget) > 0.035) video.currentTime = boundedTarget;
+    };
     const publishProgress = (progress: number) => {
       const bounded = Math.min(1, Math.max(0, progress));
       container.style.setProperty('--scroll-video-progress', bounded.toFixed(3));
       if (Number.isFinite(video.duration) && video.duration > 0) {
-        const targetTime = Math.min(video.duration - 0.04, bounded * video.duration);
-        if (!video.seeking && Math.abs(video.currentTime - targetTime) > 0.035) {
-          video.currentTime = targetTime;
-        }
+        targetVideoTime = bounded * video.duration;
+        writeTargetVideoTime();
       }
     };
 
-    if (videoMode === 'playback') {
-      const publishPlaybackProgress = () => {
-        const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 1;
-        container.style.setProperty('--scroll-video-progress', (video.currentTime / duration).toFixed(3));
-      };
-      const playIfVisible = () => {
-        if (!playbackVisible) return;
-        requestMedia();
-        playMedia(video);
-      };
-
-      video.addEventListener('timeupdate', publishPlaybackProgress);
-      if ('IntersectionObserver' in window) {
-        playbackObserver = new IntersectionObserver(
-          ([entry]) => {
-            playbackVisible = Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.12);
-            if (playbackVisible) playIfVisible();
-            else video.pause();
-          },
-          { rootMargin: '120px 0px', threshold: [0, 0.12, 0.5] }
-        );
-        playbackObserver.observe(container);
-      } else {
-        playbackVisible = true;
-        playIfVisible();
-      }
-
-      return () => {
-        video.pause();
-        video.removeEventListener('timeupdate', publishPlaybackProgress);
-        video.removeEventListener('canplay', markMediaReady);
-        mediaObserver?.disconnect();
-        playbackObserver?.disconnect();
-        delete container.dataset.videoMode;
-        if (scrollSection) delete scrollSection.dataset.mediaMotion;
-      };
-    }
-
     const trigger = scrollSection ?? container;
+    const pinOffset = () => Number.parseFloat(
+      scrollSection ? window.getComputedStyle(scrollSection).getPropertyValue('--scroll-pin-top') : '0'
+    ) || 0;
     const syncScrub = () => publishProgress(scrubState.progress);
     scrubTween = gsap.to(scrubState, {
       progress: 1,
@@ -214,11 +197,11 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
       onUpdate: syncScrub,
       scrollTrigger: {
         trigger,
-        start: scrollSection ? 'top top+=110' : 'top bottom',
+        start: scrollSection ? () => `top top+=${pinOffset()}` : 'top bottom',
         end: scrollSection
-          ? () => `+=${Math.max(1, scrollSection.offsetHeight - (window.innerHeight - 110))}`
+          ? () => `+=${Math.max(1, scrollSection.offsetHeight - (window.innerHeight - pinOffset()))}`
           : 'bottom top',
-        scrub: 0.36,
+        scrub: true,
         invalidateOnRefresh: true,
         onEnter: requestMedia,
         onEnterBack: requestMedia,
@@ -227,14 +210,17 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
     });
     video.addEventListener('loadedmetadata', syncScrub);
     video.addEventListener('durationchange', syncScrub);
+    video.addEventListener('seeked', writeTargetVideoTime);
 
     return () => {
       video.pause();
       scrubTween?.scrollTrigger?.kill();
       scrubTween?.kill();
       mediaObserver?.disconnect();
+      clearPinOffset();
       video.removeEventListener('loadedmetadata', syncScrub);
       video.removeEventListener('durationchange', syncScrub);
+      video.removeEventListener('seeked', writeTargetVideoTime);
       video.removeEventListener('canplay', markMediaReady);
       delete container.dataset.videoMode;
       if (scrollSection) delete scrollSection.dataset.mediaMotion;
@@ -274,7 +260,6 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
       <video
         ref={videoRef}
         muted
-        loop={videoMode === 'playback'}
         playsInline
         preload="none"
         aria-hidden="true"
@@ -283,106 +268,9 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedM
         {managedSrc && managedSrc !== webmSrc && managedSrc !== mp4Src
           ? <source src={managedSrc} type={managedMimeType} />
           : null}
-        <source src={webmSrc} type="video/webm" />
-        <source src={mp4Src} type="video/mp4" />
+        <source src={scrubSrc ?? mp4Src} type="video/mp4" />
       </video>
       <span className="editorial-scroll-progress" aria-hidden="true" />
-    </div>
-  );
-}
-
-function EditorialLoopVideo({ poster, webmSrc, mp4Src, label, managedSrc, managedMimeType }: ScrollScrubVideoProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [videoFailed, setVideoFailed] = useState(false);
-  const { tier } = useMotionRuntime();
-  const staticMode = tier === 'lite' || tier === 'reduced';
-
-  useEffect(() => {
-    if (staticMode || videoFailed) return;
-    const container = containerRef.current;
-    const video = videoRef.current;
-    if (!container || !video) return;
-
-    let visible = false;
-    const play = () => {
-      video.preload = 'auto';
-      video.dataset.mediaState = 'loading';
-      if (video.readyState === 0) video.load();
-      playMedia(video);
-    };
-    const pause = () => video.pause();
-    const markReady = () => {
-      video.dataset.mediaState = 'ready';
-      if (visible) playMedia(video);
-    };
-
-    video.addEventListener('canplay', markReady);
-
-    if (!('IntersectionObserver' in window)) {
-      visible = true;
-      play();
-      return () => {
-        pause();
-        video.removeEventListener('canplay', markReady);
-      };
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        visible = Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.12);
-        if (visible) play();
-        else pause();
-      },
-      { rootMargin: '240px 0px', threshold: 0.12 }
-    );
-    observer.observe(container);
-    return () => {
-      observer.disconnect();
-      pause();
-      video.removeEventListener('canplay', markReady);
-    };
-  }, [staticMode, videoFailed]);
-
-  if (staticMode || videoFailed) {
-    return (
-      <DeferredImage
-        className="editorial-loop-fallback"
-        src={poster}
-        width={1920}
-        height={1080}
-        alt={label}
-        rootMargin="800px 0px"
-      />
-    );
-  }
-
-  return (
-    <div ref={containerRef} className="editorial-loop editorial-loop--autoplay" role="img" aria-label={label}>
-      <DeferredImage
-        className="editorial-loop-poster"
-        src={poster}
-        width={1920}
-        height={1080}
-        alt=""
-        rootMargin="800px 0px"
-        aria-hidden="true"
-      />
-      <video
-        ref={videoRef}
-        muted
-        loop
-        playsInline
-        preload="none"
-        aria-hidden="true"
-        onError={() => setVideoFailed(true)}
-      >
-        {managedSrc && managedSrc !== webmSrc && managedSrc !== mp4Src
-          ? <source src={managedSrc} type={managedMimeType} />
-          : null}
-        <source src={webmSrc} type="video/webm" />
-        <source src={mp4Src} type="video/mp4" />
-      </video>
     </div>
   );
 }
@@ -605,27 +493,30 @@ export function ServicesPage() {
         imagePosition={hero.imagePosition}
       />
 
-      <section className="service-action-feature" data-scroll-video-section>
-        <div className="service-action-copy" data-reveal>
-          <p className="section-kicker">{managedText(actionStory.eyebrow, 'Care in motion')}</p>
-          <h2>{managedText(actionStory.heading, 'Inspection is an action, not a promise on paper.')}</h2>
-          <p>{managedText(actionStory.description, 'A close look at the setting, surface and construction comes before a service recommendation, timeline or charge.')}</p>
-          <div className="service-action-points">
-            <span>{managedText(actionStory.pointOne, 'Inspect the exact piece')}</span>
-            <span>{managedText(actionStory.pointTwo, 'Explain the recommended work')}</span>
-            <span>{managedText(actionStory.pointThree, 'Proceed after confirmation')}</span>
+      <section className="service-action-feature scroll-video-story" data-scroll-video-section>
+        <div className="service-action-composition scroll-video-composition">
+          <div className="service-action-copy" data-reveal>
+            <p className="section-kicker">{managedText(actionStory.eyebrow, 'Care in motion')}</p>
+            <h2>{managedText(actionStory.heading, 'Inspection is an action, not a promise on paper.')}</h2>
+            <p>{managedText(actionStory.description, 'A close look at the setting, surface and construction comes before a service recommendation, timeline or charge.')}</p>
+            <div className="service-action-points">
+              <span>{managedText(actionStory.pointOne, 'Inspect the exact piece')}</span>
+              <span>{managedText(actionStory.pointTwo, 'Explain the recommended work')}</span>
+              <span>{managedText(actionStory.pointThree, 'Proceed after confirmation')}</span>
+            </div>
           </div>
-        </div>
-        <div className="service-action-media" data-reveal>
-          <ScrollScrubVideo
-            poster={actionPoster.src}
-            webmSrc="/site/media/service-care-action-loop.webm"
-            mp4Src="/site/media/service-care-action-loop.mp4"
-            managedSrc={actionVideo.src}
-            managedMimeType={actionVideo.mimeType}
-            label={actionVideo.label || 'Editorial animation of a jeweller carefully inspecting and polishing a ring'}
-          />
-          <small>{managedText(actionStory.caption, 'Editorial service simulation')}</small>
+          <div className="service-action-media" data-reveal>
+            <ScrollScrubVideo
+              poster={actionPoster.src}
+              webmSrc="/site/media/service-care-action-loop.webm"
+              mp4Src="/site/media/service-care-action-loop.mp4"
+              scrubSrc="/site/media/service-care-action-loop.mp4"
+              managedSrc={actionVideo.src}
+              managedMimeType={actionVideo.mimeType}
+              label={actionVideo.label || 'Editorial animation of a jeweller carefully inspecting and polishing a ring'}
+            />
+            <small>{managedText(actionStory.caption, 'Editorial service simulation')}</small>
+          </div>
         </div>
       </section>
 
@@ -818,32 +709,35 @@ export function GoldSchemePage() {
 
   return (
     <div className="bandhan-page">
-      <section className="bandhan-hero" aria-labelledby="bandhan-title">
-        <div className="bandhan-hero__media">
-          <EditorialLoopVideo
-            poster={heroPoster.src}
-            webmSrc="/site/media/bandhan-hero-loop.webm"
-            mp4Src="/site/media/bandhan-hero-loop.mp4"
-            managedSrc={heroVideo.src}
-            managedMimeType={heroVideo.mimeType}
-            label={heroVideo.label || heroPoster.alt}
-          />
-        </div>
-        <div className="bandhan-hero__veil" aria-hidden="true" />
-        <div className="bandhan-hero__content" data-text-reveal>
-          <p className="section-kicker">Sunaar gold purchase schemes</p>
-          <span className="text-motion-line" aria-hidden="true" />
-          <h1 id="bandhan-title">{schemeText(heroExperience.heading, 'Choose a monthly rhythm for your jewellery plan.')}</h1>
-          <p>{schemeText(heroExperience.description, 'Compare Bandhan and SwarnaNidhi using verified details from their official Sunaar scheme books.')}</p>
-          <div className="bandhan-hero__actions">
-            <a className="button-light" href="#scheme-compare">
-              {schemeText(heroExperience.primaryCta, 'Compare both schemes')} <ArrowRight size={16} />
-            </a>
-            <button type="button" className="button-outline-light" onClick={() => openChat('Sunaar gold purchase schemes compare karni hain')}>
-              {schemeText(heroExperience.secondaryCta, 'Ask the Sunaar team')} <MessageCircle size={16} />
-            </button>
+      <section className="bandhan-hero scroll-video-story" data-scroll-video-section aria-labelledby="bandhan-title">
+        <div className="bandhan-hero__sticky scroll-video-composition">
+          <div className="bandhan-hero__media">
+            <ScrollScrubVideo
+              poster={heroPoster.src}
+              webmSrc="/site/media/bandhan-hero-loop.webm"
+              mp4Src="/site/media/bandhan-hero-loop.mp4"
+              scrubSrc="/site/media/bandhan-hero-scrub.mp4"
+              managedSrc={heroVideo.src}
+              managedMimeType={heroVideo.mimeType}
+              label={heroVideo.label || heroPoster.alt}
+            />
           </div>
-          <p className="bandhan-hero__note">Official scheme-book summary. Website par enrolment complete nahi hota.</p>
+          <div className="bandhan-hero__veil" aria-hidden="true" />
+          <div className="bandhan-hero__content" data-text-reveal>
+            <p className="section-kicker">Sunaar gold purchase schemes</p>
+            <span className="text-motion-line" aria-hidden="true" />
+            <h1 id="bandhan-title">{schemeText(heroExperience.heading, 'Choose a monthly rhythm for your jewellery plan.')}</h1>
+            <p>{schemeText(heroExperience.description, 'Compare Bandhan and SwarnaNidhi using verified details from their official Sunaar scheme books.')}</p>
+            <div className="bandhan-hero__actions">
+              <a className="button-light" href="#scheme-compare">
+                {schemeText(heroExperience.primaryCta, 'Compare both schemes')} <ArrowRight size={16} />
+              </a>
+              <button type="button" className="button-outline-light" onClick={() => openChat('Sunaar gold purchase schemes compare karni hain')}>
+                {schemeText(heroExperience.secondaryCta, 'Ask the Sunaar team')} <MessageCircle size={16} />
+              </button>
+            </div>
+            <p className="bandhan-hero__note">Official scheme-book summary. Website par enrolment complete nahi hota.</p>
+          </div>
         </div>
       </section>
 
@@ -935,19 +829,22 @@ export function GoldSchemePage() {
         aria-labelledby={`scheme-tab-${selectedScheme.id}`}
         data-active-scheme={selectedScheme.id}
         data-scheme-panel-stable="true"
+        data-scroll-video-section
       >
-        <div className="bandhan-journey__media scheme-action-media" data-scheme-live>
-          <EditorialLoopVideo
-            poster={journeyPoster.src}
-            webmSrc="/site/media/bandhan-milestones-loop.webm"
-            mp4Src="/site/media/bandhan-milestones-loop.mp4"
-            managedSrc={journeyVideo.src}
-            managedMimeType={journeyVideo.mimeType}
-            label={journeyVideo.label || journeyPoster.alt}
-          />
-          <small>{selectedScheme.name}: {selectedScheme.months} monthly steps, recorded against the official scheme schedule.</small>
-        </div>
-        <div className="bandhan-journey__copy scheme-action-copy" data-scheme-live>
+        <div className="bandhan-journey__sticky scroll-video-composition">
+          <div className="bandhan-journey__media scheme-action-media" data-scheme-live>
+            <ScrollScrubVideo
+              poster={journeyPoster.src}
+              webmSrc="/site/media/bandhan-milestones-loop.webm"
+              mp4Src="/site/media/bandhan-milestones-loop.mp4"
+              scrubSrc="/site/media/bandhan-milestones-scrub.mp4"
+              managedSrc={journeyVideo.src}
+              managedMimeType={journeyVideo.mimeType}
+              label={journeyVideo.label || journeyPoster.alt}
+            />
+            <small>{selectedScheme.name}: {selectedScheme.months} monthly steps, recorded against the official scheme schedule.</small>
+          </div>
+          <div className="bandhan-journey__copy scheme-action-copy" data-scheme-live>
           <p className="section-kicker">{selectedScheme.eyebrow}</p>
           <h2>{schemeText(journey.heading, 'A monthly rhythm backed by an official scheme record.')}</h2>
           <p>{selectedScheme.summary}</p>
@@ -972,7 +869,8 @@ export function GoldSchemePage() {
               </li>
             ))}
           </ol>
-          <p className="bandhan-journey__confirmation"><Check size={16} /> {selectedScheme.amountNote}</p>
+            <p className="bandhan-journey__confirmation"><Check size={16} /> {selectedScheme.amountNote}</p>
+          </div>
         </div>
       </section>
 
@@ -1033,18 +931,20 @@ export function GoldSchemePage() {
         </div>
       </section>
 
-      <section className="bandhan-scheme-benefit" data-active-scheme={selectedScheme.id} data-scheme-panel-stable="true">
-        <div className="bandhan-scheme-benefit__media" data-scheme-live>
-          <EditorialLoopVideo
-            poster={benefitsPoster.src}
-            webmSrc="/site/media/bandhan-milestones-loop.webm"
-            mp4Src="/site/media/bandhan-milestones-loop.mp4"
-            managedSrc={benefitsVideo.src}
-            managedMimeType={benefitsVideo.mimeType}
-            label={benefitsVideo.label || benefitsPoster.alt}
-          />
-        </div>
-        <div className="bandhan-scheme-benefit__copy" data-scheme-live>
+      <section className="bandhan-scheme-benefit scroll-video-story" data-active-scheme={selectedScheme.id} data-scheme-panel-stable="true" data-scroll-video-section>
+        <div className="bandhan-scheme-benefit__sticky scroll-video-composition">
+          <div className="bandhan-scheme-benefit__media" data-scheme-live>
+            <ScrollScrubVideo
+              poster={benefitsPoster.src}
+              webmSrc="/site/media/bandhan-redemption-loop.webm"
+              mp4Src="/site/media/bandhan-redemption-loop.mp4"
+              scrubSrc="/site/media/bandhan-redemption-scrub.mp4"
+              managedSrc={benefitsVideo.src}
+              managedMimeType={benefitsVideo.mimeType}
+              label={benefitsVideo.label || benefitsPoster.alt}
+            />
+          </div>
+          <div className="bandhan-scheme-benefit__copy" data-scheme-live>
           <p className="section-kicker">{selectedScheme.name} at a glance</p>
           <h2>{schemeText(benefits.heading, 'Know the schedule before you commit.')}</h2>
           <p>{selectedScheme.benefit}</p>
@@ -1069,9 +969,10 @@ export function GoldSchemePage() {
               </div>
             </aside>
           ) : null}
-          <button type="button" className="button-outline-light" onClick={() => openChat(`${selectedScheme.name} ki written benefit schedule samjhani hai`)}>
-            Confirm current benefits <MessageCircle size={16} />
-          </button>
+            <button type="button" className="button-outline-light" onClick={() => openChat(`${selectedScheme.name} ki written benefit schedule samjhani hai`)}>
+              Confirm current benefits <MessageCircle size={16} />
+            </button>
+          </div>
         </div>
       </section>
 

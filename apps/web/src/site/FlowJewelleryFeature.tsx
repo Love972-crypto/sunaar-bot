@@ -142,7 +142,7 @@ export function FlowJewelleryFeature() {
       return { stickyTop, travel };
     };
     const state = { progress: 0 };
-    const scrub = tier === 'cinematic' ? 0.36 : tier === 'balanced' ? 0.18 : true;
+    const scrub = true;
 
     applyProgress(0);
     const progressTween = gsap.to(state, {

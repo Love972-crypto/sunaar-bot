@@ -53,7 +53,10 @@ export function useHomeOpeningMotion({
       const travel = Math.max(1, section.offsetHeight - (sticky?.offsetHeight ?? window.innerHeight));
       return { stickyTop, travel };
     };
-    const scrub = tier === 'cinematic' ? 0.36 : tier === 'balanced' ? 0.16 : true;
+    // Keep the rendered state locked to the actual scroll position. A numeric
+    // scrub delay can leave the animation catching up after the sticky frame
+    // has already released into the next section.
+    const scrub = true;
 
     if (offerSection) {
       const bounds = () => scrollBounds(offerSection);

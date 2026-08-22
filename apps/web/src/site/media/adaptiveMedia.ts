@@ -8,17 +8,19 @@ export type MediaFocalPoint = {
 export type AdaptiveVideoProfile = {
   master: string;
   desktopScrub: string;
+  mobileScrub: string;
   mobilePlayback: string;
   poster: string;
   reducedPoster: string;
   focalPoint: MediaFocalPoint;
 };
 
-export type EditorialVideoMode = 'scrub' | 'playback' | 'static';
+export type EditorialVideoMode = 'scrub' | 'static';
 
 export const GOLD_ASSEMBLY_MEDIA: AdaptiveVideoProfile = {
   master: '/site/media/sunaar-gold-assembly-flow.mp4',
   desktopScrub: '/site/media/sunaar-gold-assembly-flow-scrub.mp4',
+  mobileScrub: '/site/media/sunaar-gold-assembly-flow-mobile-scrub.mp4',
   mobilePlayback: '/site/media/sunaar-gold-assembly-flow-mobile-playback.mp4',
   poster: '/site/images/sunaar-gold-assembly-start.webp',
   reducedPoster: '/site/images/sunaar-gold-assembly-complete.webp',
@@ -66,29 +68,25 @@ export function selectGoldAssemblyVideo(
   tier: MotionTier,
   coarsePointer: boolean
 ): string | null {
-  if (tier === 'reduced' || tier === 'lite') return null;
-  if (coarsePointer) return GOLD_ASSEMBLY_MEDIA.mobilePlayback;
-  if (tier === 'cinematic') return GOLD_ASSEMBLY_MEDIA.desktopScrub;
-  return GOLD_ASSEMBLY_MEDIA.master;
+  if (tier === 'reduced') return null;
+  if (coarsePointer) return GOLD_ASSEMBLY_MEDIA.mobileScrub;
+  return GOLD_ASSEMBLY_MEDIA.desktopScrub;
 }
 
 export function selectEditorialVideoMode(
   tier: MotionTier,
-  coarsePointer: boolean,
-  scrollScrubEnabled: boolean
+  _coarsePointer: boolean,
+  _scrollScrubEnabled: boolean
 ): EditorialVideoMode {
-  if (tier === 'reduced' || tier === 'lite') return 'static';
-  if (tier === 'cinematic' && !coarsePointer && scrollScrubEnabled) return 'scrub';
-  return 'playback';
+  return tier === 'reduced' ? 'static' : 'scrub';
 }
 
-export function shouldUseSegmentedStorePlayback(tier: MotionTier, mobileMode: boolean) {
-  if (tier === 'reduced' || tier === 'lite') return false;
-  return mobileMode || tier === 'balanced';
+export function shouldUseSegmentedStorePlayback(_tier: MotionTier, _mobileMode: boolean) {
+  return false;
 }
 
-export function shouldUseStorePlayback(tier: MotionTier, mobileMode: boolean) {
-  return mobileMode || tier !== 'cinematic';
+export function shouldUseStorePlayback(_tier: MotionTier, _mobileMode: boolean) {
+  return false;
 }
 
 export function getStoreSegmentProgress(segment: StoreFilmSegment, currentTime: number) {

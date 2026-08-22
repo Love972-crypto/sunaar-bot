@@ -419,3 +419,392 @@
     transform: none !important;
   }
 }
+
+/* Scroll-complete cinematic media. The measured header offset is written by the media runtime. */
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-video-story {
+    --scroll-pin-top: 113px;
+    --scroll-frame-height: max(1px, calc(100svh - var(--scroll-pin-top)));
+    --scroll-travel: 320svh;
+    position: relative !important;
+    height: auto !important;
+    min-height: calc(var(--scroll-frame-height) + var(--scroll-travel)) !important;
+    display: block !important;
+    overflow: clip;
+  }
+
+  .scroll-video-composition {
+    position: sticky !important;
+    top: var(--scroll-pin-top) !important;
+    width: 100%;
+    height: var(--scroll-frame-height) !important;
+    min-height: 0 !important;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .service-action-feature.scroll-video-story {
+    --scroll-travel: 300svh;
+    color: #fffaf0;
+    background: var(--site-black);
+  }
+
+  .service-action-composition {
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    color: #fffaf0;
+    background: var(--site-black);
+  }
+
+  .service-action-composition > .service-action-copy,
+  .service-action-composition > .service-action-media {
+    position: relative !important;
+    top: auto !important;
+    width: 100%;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  .service-action-composition .editorial-loop,
+  .service-action-composition .editorial-loop > video,
+  .service-action-composition .editorial-loop > img {
+    width: 100%;
+    height: 100%;
+  }
+
+  .bandhan-hero.scroll-video-story {
+    --scroll-travel: 380svh;
+    color: #fffaf0;
+    background: #121611;
+  }
+
+  .bandhan-hero__sticky {
+    color: #fffaf0;
+    background: #121611;
+  }
+
+  .bandhan-hero__content {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .bandhan-journey[data-scroll-video-section] {
+    --scroll-pin-top: 113px;
+    --scroll-frame-height: max(1px, calc(100svh - var(--scroll-pin-top)));
+    --scroll-travel: 400svh;
+    position: relative !important;
+    height: auto !important;
+    min-height: calc(var(--scroll-frame-height) + var(--scroll-travel)) !important;
+    display: block !important;
+    overflow: clip;
+    background: #651d30;
+  }
+
+  .bandhan-journey__sticky {
+    position: sticky !important;
+    top: var(--scroll-pin-top) !important;
+    width: 100%;
+    height: var(--scroll-frame-height) !important;
+    min-height: 0 !important;
+    display: grid;
+    grid-template-columns: 1fr;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .bandhan-journey__sticky > .scheme-action-media,
+  .bandhan-journey__sticky > .scheme-action-copy {
+    grid-area: 1 / 1;
+    position: relative !important;
+    top: auto !important;
+    width: 100%;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  .bandhan-scheme-benefit.scroll-video-story {
+    --scroll-travel: 380svh;
+    color: #fffaf0;
+    background: #141310;
+  }
+
+  .bandhan-scheme-benefit__sticky {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(440px, 0.95fr);
+    color: #fffaf0;
+    background: #141310;
+  }
+
+  .bandhan-scheme-benefit__sticky > .bandhan-scheme-benefit__media,
+  .bandhan-scheme-benefit__sticky > .bandhan-scheme-benefit__copy {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .home-page-editorial .home-opening-scroll.home-opening {
+    height: calc(var(--home-frame-height) + 180svh);
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story {
+    height: calc(var(--home-frame-height) + 190svh);
+  }
+
+  .home-page-editorial .diamond-motion-story {
+    height: calc(var(--home-frame-height) + 240svh);
+  }
+
+  .home-page-editorial .flagship-story {
+    height: calc(var(--home-frame-height) + 270svh);
+  }
+
+  .home-page-editorial .antique-motion-story {
+    height: calc(var(--home-frame-height) + 300svh);
+  }
+
+  .home-page-editorial .flow-jewellery-story {
+    height: calc(var(--home-frame-height) + 320svh);
+  }
+
+  .home-page-editorial :is(
+    .diamond-motion-sticky,
+    .flagship-sticky,
+    .antique-motion-sticky,
+    .flow-jewellery-sticky
+  ) {
+    position: sticky !important;
+    top: var(--home-header-height) !important;
+    height: var(--home-frame-height) !important;
+    min-height: 0 !important;
+  }
+}
+
+.diamond-motion-picture {
+  width: 100%;
+  height: 100%;
+}
+
+.diamond-motion-picture > img {
+  width: min(36vw, 610px);
+  max-width: 100%;
+  height: auto;
+  max-height: 84svh;
+  margin: auto;
+  object-fit: contain;
+  transform: translate3d(0, var(--diamond-y), 0) scale(var(--diamond-scale));
+  transform-origin: 56% 46%;
+  filter: drop-shadow(0 28px 32px rgba(34, 14, 20, 0.22));
+}
+
+@media (max-width: 1024px) {
+  .diamond-motion-media {
+    background: #f2eee7;
+  }
+
+  .diamond-motion-picture {
+    padding: clamp(18px, 3vw, 34px);
+  }
+
+  .diamond-motion-picture > img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: contain !important;
+    object-position: center !important;
+    transform-origin: center;
+  }
+}
+
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .service-action-composition .editorial-loop video,
+  .service-action-composition .editorial-loop-poster,
+  .bandhan-hero__sticky .editorial-loop video,
+  .bandhan-hero__sticky .editorial-loop-poster,
+  .bandhan-journey__sticky .editorial-loop video,
+  .bandhan-journey__sticky .editorial-loop-poster,
+  .bandhan-scheme-benefit__sticky .editorial-loop video,
+  .bandhan-scheme-benefit__sticky .editorial-loop-poster,
+  .antique-motion-media video,
+  .antique-motion-media .antique-motion-poster {
+    object-fit: contain !important;
+    object-position: center !important;
+    background: #11130f;
+  }
+
+  .service-action-composition {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 44%) minmax(0, 56%);
+  }
+
+  .service-action-composition > .service-action-copy {
+    padding: clamp(22px, 5vw, 44px);
+  }
+
+  .service-action-composition > .service-action-media {
+    grid-row: 2;
+  }
+
+  .service-action-copy h2 {
+    margin-bottom: 14px;
+    font-size: clamp(34px, 7vw, 52px);
+  }
+
+  .service-action-points {
+    margin-top: 16px;
+  }
+
+  .service-action-points span {
+    min-height: 34px;
+  }
+
+  .bandhan-journey__sticky,
+  .bandhan-scheme-benefit__sticky {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .bandhan-journey__sticky > .bandhan-journey__media,
+  .bandhan-journey__sticky > .bandhan-journey__copy,
+  .bandhan-scheme-benefit__sticky > .bandhan-scheme-benefit__media,
+  .bandhan-scheme-benefit__sticky > .bandhan-scheme-benefit__copy {
+    grid-area: 1 / 1;
+  }
+
+  .bandhan-journey__media::after,
+  .bandhan-scheme-benefit__media::after {
+    z-index: 1;
+    background: linear-gradient(0deg, rgba(10, 12, 10, 0.98) 0%, rgba(10, 12, 10, 0.88) 58%, rgba(10, 12, 10, 0.22) 100%);
+    box-shadow: none;
+  }
+
+  .bandhan-journey__copy,
+  .bandhan-scheme-benefit__copy {
+    z-index: 2;
+    overflow: hidden;
+    justify-content: flex-end;
+    background: transparent;
+  }
+
+  .bandhan-journey__copy {
+    padding: clamp(18px, 3.4vw, 34px);
+  }
+
+  .bandhan-journey__copy h2 {
+    margin-bottom: 10px;
+    font-size: clamp(34px, 7.2vw, 50px);
+  }
+
+  .bandhan-journey__copy > p:not(.section-kicker):not(.bandhan-journey__confirmation) {
+    font-size: 12px;
+    line-height: 1.48;
+  }
+
+  .bandhan-months {
+    margin: 14px 0 12px;
+  }
+
+  .bandhan-journey__steps {
+    margin-top: 10px;
+  }
+
+  .bandhan-journey__steps li {
+    padding: 10px;
+  }
+
+  .bandhan-journey__confirmation {
+    margin-top: 10px;
+    padding: 10px 12px;
+  }
+
+  .bandhan-scheme-benefit__copy {
+    padding: clamp(18px, 4vw, 38px);
+  }
+
+  .bandhan-scheme-benefit__copy h2 {
+    margin-bottom: 10px;
+    font-size: clamp(34px, 7.4vw, 50px);
+  }
+
+  .bandhan-scheme-benefit__copy > p:not(.section-kicker):not(.bandhan-scheme-benefit__offer) {
+    font-size: 12px;
+    line-height: 1.48;
+  }
+
+  .bandhan-scheme-benefit__copy dl {
+    margin: 12px 0;
+  }
+
+  .bandhan-scheme-benefit__copy dl > div {
+    padding: 8px 0;
+  }
+
+  .bandhan-scheme-benefit__offer,
+  .bandhan-selected-benefit {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    font-size: 10px;
+    line-height: 1.42;
+  }
+}
+
+@media (max-width: 620px) {
+  .diamond-motion-media {
+    background: #f2eee7;
+  }
+
+  .diamond-motion-picture {
+    padding: 22px 16px 34px;
+  }
+
+  .diamond-motion-picture > img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: contain !important;
+    object-position: center !important;
+    transform: translate3d(0, var(--diamond-y), 0) scale(var(--diamond-scale));
+    transform-origin: center;
+    filter: drop-shadow(0 16px 22px rgba(34, 14, 20, 0.18));
+  }
+}
+
+@media (max-width: 430px) and (prefers-reduced-motion: no-preference) {
+  .service-action-composition {
+    grid-template-rows: minmax(0, 48%) minmax(0, 52%);
+  }
+
+  .service-action-copy > p:not(.section-kicker) {
+    font-size: 11px;
+    line-height: 1.48;
+  }
+
+  .bandhan-hero__content {
+    padding-top: 24svh;
+    padding-bottom: 24px;
+  }
+
+  .bandhan-journey__copy h2,
+  .bandhan-scheme-benefit__copy h2 {
+    font-size: clamp(30px, 9vw, 39px);
+  }
+
+  .bandhan-months {
+    gap: 8px 4px;
+  }
+
+  .bandhan-months p,
+  .bandhan-journey__steps p {
+    font-size: 8px;
+    line-height: 1.35;
+  }
+
+  .bandhan-scheme-benefit__copy dl > div {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .bandhan-scheme-benefit__copy dt,
+  .bandhan-scheme-benefit__copy dd {
+    font-size: 9px;
+  }
+}

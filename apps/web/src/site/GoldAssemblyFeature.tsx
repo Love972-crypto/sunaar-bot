@@ -8,7 +8,7 @@ import { useMotionRuntime } from './motion/MotionRuntime';
 
 export const GOLD_ASSEMBLY_MASTER_VIDEO = GOLD_ASSEMBLY_MEDIA.master;
 export const GOLD_ASSEMBLY_VIDEO = GOLD_ASSEMBLY_MEDIA.desktopScrub;
-export const GOLD_ASSEMBLY_MOBILE_VIDEO = GOLD_ASSEMBLY_MEDIA.mobilePlayback;
+export const GOLD_ASSEMBLY_MOBILE_VIDEO = GOLD_ASSEMBLY_MEDIA.mobileScrub;
 export const GOLD_ASSEMBLY_POSTER = GOLD_ASSEMBLY_MEDIA.poster;
 export const GOLD_ASSEMBLY_REDUCED_POSTER = GOLD_ASSEMBLY_MEDIA.reducedPoster;
 
@@ -24,10 +24,10 @@ export function GoldAssemblyFeature() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<AssemblyPhase>('introduction');
   const [mediaState, setMediaState] = useState<AssemblyMediaState>('waiting');
-  const { tier, coarsePointer, scrollScrubEnabled } = useMotionRuntime();
+  const { tier, coarsePointer } = useMotionRuntime();
   const videoSource = selectGoldAssemblyVideo(tier, coarsePointer);
   const staticMode = videoSource === null;
-  const playbackMode = !staticMode && (coarsePointer || !scrollScrubEnabled);
+  const playbackMode = false;
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -178,13 +178,19 @@ export function GoldAssemblyFeature() {
     }
 
     const progressState = { value: 0 };
+    let targetVideoTime = 0;
+    const writeTargetVideoTime = () => {
+      if (video.seeking || !Number.isFinite(video.duration) || video.duration <= 0) return;
+      const boundedTarget = Math.min(video.duration - 0.04, Math.max(0, targetVideoTime));
+      if (Math.abs(video.currentTime - boundedTarget) > 0.035) video.currentTime = boundedTarget;
+    };
     const syncScrubFrame = () => {
       const progress = clamp(progressState.value);
       const videoProgress = range(progress, 0.05, 0.93);
       applyProgress(progress);
       if (Number.isFinite(video.duration) && video.duration > 0) {
-        const targetTime = Math.min(video.duration - 0.04, videoProgress * video.duration);
-        if (Math.abs(video.currentTime - targetTime) > 0.035) video.currentTime = targetTime;
+        targetVideoTime = videoProgress * video.duration;
+        writeTargetVideoTime();
       }
     };
     const bounds = () => {
@@ -200,7 +206,7 @@ export function GoldAssemblyFeature() {
         trigger: section,
         start: () => `top top+=${bounds().stickyTop}`,
         end: () => `+=${bounds().travel}`,
-        scrub: 0.36,
+        scrub: true,
         invalidateOnRefresh: true,
         onEnter: requestMedia,
         onEnterBack: requestMedia
@@ -211,6 +217,7 @@ export function GoldAssemblyFeature() {
     syncScrubFrame();
     video.addEventListener('loadedmetadata', syncScrubFrame);
     video.addEventListener('durationchange', syncScrubFrame);
+    video.addEventListener('seeked', writeTargetVideoTime);
     video.addEventListener('canplay', markMediaReady);
     video.addEventListener('error', markMediaError);
 
@@ -222,6 +229,7 @@ export function GoldAssemblyFeature() {
       document.body.classList.remove('flow-jewellery-visible');
       video.removeEventListener('loadedmetadata', syncScrubFrame);
       video.removeEventListener('durationchange', syncScrubFrame);
+      video.removeEventListener('seeked', writeTargetVideoTime);
       video.removeEventListener('canplay', markMediaReady);
       video.removeEventListener('error', markMediaError);
     };
