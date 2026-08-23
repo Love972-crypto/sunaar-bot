@@ -27,6 +27,15 @@ const optionalSha256Digest = z.preprocess(
 
 const graphApiVersion = z.string().regex(/^v\d+\.\d+$/).or(z.literal('')).default('');
 
+export type GoldRateFallbackMode = 'disabled' | 'official_site';
+
+export function resolveGoldRateFallbackMode(
+  nodeEnv: 'development' | 'test' | 'production',
+  configured?: GoldRateFallbackMode
+): GoldRateFallbackMode {
+  return configured ?? (nodeEnv === 'production' ? 'disabled' : 'official_site');
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(4000),
@@ -50,6 +59,7 @@ const envSchema = z.object({
   MAX_UPLOAD_MB: z.coerce.number().default(25),
   UPLOAD_DIR: z.string().default('uploads'),
   SITE_MEDIA_DIR: z.string().default('data/site-media'),
+  GOLD_RATE_FALLBACK_MODE: z.enum(['disabled', 'official_site']).optional(),
   AI_PROVIDER: z.enum(['local', 'openai', 'ollama', 'gemini']).default('local'),
   AI_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
@@ -102,7 +112,15 @@ const envSchema = z.object({
   CHANNEL_EVENT_STALE_AFTER_SECONDS: z.coerce.number().int().min(30).max(3600).default(300)
 });
 
-export const config = envSchema.parse(process.env);
+const parsedConfig = envSchema.parse(process.env);
+
+export const config = {
+  ...parsedConfig,
+  GOLD_RATE_FALLBACK_MODE: resolveGoldRateFallbackMode(
+    parsedConfig.NODE_ENV,
+    parsedConfig.GOLD_RATE_FALLBACK_MODE
+  )
+};
 
 const weakJwtSecrets = new Set([
   'development-secret-change-before-production',

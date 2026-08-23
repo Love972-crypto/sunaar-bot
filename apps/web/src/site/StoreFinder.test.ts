@@ -8,6 +8,7 @@ describe('Sunaar showroom finder', () => {
     ['lajpat', 'delhi'],
     ['rajouri', 'delhi'],
     ['pitampura', 'delhi'],
+    ['noida', 'delhi'],
     ['jaipur', 'jaipur']
   ] as const)('groups %s under the %s region', (showroomId, expectedRegion) => {
     expect(getShowroomRegion(showroomId)).toBe(expectedRegion);
@@ -27,5 +28,15 @@ describe('Sunaar showroom finder', () => {
     expect(url).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
     expect(decodeURIComponent(url)).toContain('Jaipur C Scheme showroom');
     expect(decodeURIComponent(url)).toContain('Jaipuria Mansion');
+  });
+
+  it('uses the owner-published directions URL when one is available', () => {
+    const directionsUrl = 'https://www.google.com/maps/search/?api=1&query=Wave%20One%20Noida';
+    expect(getShowroomDirectionsUrl({
+      name: 'Wave One, Sector 18',
+      address: 'Sector 18, Noida 201301',
+      city: 'Noida',
+      directionsUrl
+    })).toBe(directionsUrl);
   });
 });

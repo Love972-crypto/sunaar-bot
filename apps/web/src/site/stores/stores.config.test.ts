@@ -13,21 +13,21 @@ import {
 } from './stores.config';
 
 describe('cinematic stores configuration', () => {
-  it('keeps six unique stores represented across the geographic beats', () => {
-    expect(STORES).toHaveLength(6);
-    expect(new Set(STORES.map((store) => store.id)).size).toBe(6);
+  it('keeps seven unique stores represented across the geographic beats', () => {
+    expect(STORES).toHaveLength(7);
+    expect(new Set(STORES.map((store) => store.id)).size).toBe(7);
     expect(new Set(BEATS.flatMap((beat) => beat.stores))).toEqual(new Set(STORES.map((store) => store.id)));
   });
 
   it('keeps Delhi card placements separated vertically', () => {
     const offsets = STORES.filter((store) => store.group === 'delhi').map((store) => store.card.offsetY);
-    expect(new Set(offsets).size).toBe(3);
-    expect(Math.max(...offsets) - Math.min(...offsets)).toBeGreaterThanOrEqual(180);
+    expect(new Set(offsets).size).toBe(4);
+    expect(Math.max(...offsets) - Math.min(...offsets)).toBeGreaterThanOrEqual(300);
   });
 
   it('keeps mobile pins inside the portrait sharp-plate zone', () => {
     expect(STORE_VIDEO_MOBILE).toBe('/site/video/stores/stores-scrub-mobile.mp4');
-    expect(Object.keys(PIN_POSITIONS_MOBILE)).toHaveLength(6);
+    expect(Object.keys(PIN_POSITIONS_MOBILE)).toHaveLength(7);
     Object.values(PIN_POSITIONS_MOBILE).forEach((position) => {
       expect(position.x).toBeGreaterThanOrEqual(34);
       expect(position.x).toBeLessThanOrEqual(72);
@@ -48,6 +48,14 @@ describe('cinematic stores configuration', () => {
         'Jaipuria Mansion, Plot No. A-1, Arvind Marg, Panch Batti, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001',
       phone: '+91 9875932144',
       pin: { x: 48, y: 33 }
+    });
+    expect(STORES.find((store) => store.id === 'noida')).toMatchObject({
+      city: 'Noida',
+      name: 'Wave One, Sector 18',
+      address: 'Block G, GF, FF, SF, SCO/07, Wave One, Plot L2A, Sector 18, Noida, Uttar Pradesh 201301',
+      phone: '+91 7028970289',
+      hours: '11:00 AM - 8:30 PM',
+      email: 'n18.sunaar@thestjgroup.com'
     });
   });
 

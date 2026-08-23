@@ -109,7 +109,7 @@ describe('published Website Admin store facts used by the public bot', () => {
           pincode: '143001',
           directionsUrl: 'https://maps.example/amritsar-flagship'
         },
-        displayOrder: 6,
+        displayOrder: 7,
         isVisible: true
       },
       owner.id
@@ -126,7 +126,7 @@ describe('published Website Admin store facts used by the public bot', () => {
     expect(byPincode?.answer).toContain('Hall Bazaar');
 
     const count = await brain!.answerWithPublicTemplateBrain('how many showrooms does Sunaar have?');
-    expect(count?.answer).toContain('7');
+    expect(count?.answer).toContain('8');
     expect(count?.answer).toContain('Amritsar Flagship showroom');
 
     const bootstrap = await content!.getWebsiteAdminBootstrap(owner);

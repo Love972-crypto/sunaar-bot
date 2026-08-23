@@ -46,6 +46,16 @@ describe('website content draft and publication lifecycle', () => {
   it('keeps drafts private until one atomic publication and can roll back to the first snapshot', async () => {
     const initial = await content!.getPublishedSiteSnapshot();
     expect(initial?.version).toBe(1);
+    expect(initial?.schemaVersion).toBe(1);
+    expect(initial?.stores).toHaveLength(7);
+    expect(initial?.stores).toContainEqual(expect.objectContaining({
+      key: 'noida',
+      name: 'Wave One, Sector 18',
+      city: 'Noida',
+      pincode: '201301',
+      email: 'n18.sunaar@thestjgroup.com',
+      phone: '+91 7028970289'
+    }));
     const bootstrap = await content!.getWebsiteAdminBootstrap(owner);
     const firstPublicationId = bootstrap.publications.find((publication) => publication.version === 1)?.id;
     expect(firstPublicationId).toBeTruthy();
@@ -55,21 +65,101 @@ describe('website content draft and publication lifecycle', () => {
       'home',
       {
         ...home.draft!,
-        title: 'Draft-only Sunaar homepage'
+        title: 'Draft-only Sunaar homepage',
+        seo: {
+          ...home.draft!.seo,
+          noIndex: true,
+          author: 'Sunaar Editorial Team',
+          reviewedAt: '2026-08-23'
+        }
       },
       owner.id
     );
 
     expect((await content!.getPublishedSiteSnapshot())?.pages.home.title).toBe('Sunaar The Jeweller');
     expect((await content!.getDraftSitePreview()).snapshot.pages.home.title).toBe('Draft-only Sunaar homepage');
+    expect((await content!.getDraftSitePreview()).snapshot.pages.home.seo).toMatchObject({
+      noIndex: true,
+      author: 'Sunaar Editorial Team',
+      reviewedAt: '2026-08-23'
+    });
 
     const publication = await content!.publishSiteDraft(owner);
     expect(publication.published).toBe(true);
     expect((await content!.getPublishedSiteSnapshot())?.pages.home.title).toBe('Draft-only Sunaar homepage');
+    expect((await content!.getPublishedSiteSnapshot())?.pages.home.seo.noIndex).toBe(true);
 
     const rollback = await content!.rollbackSitePublication(firstPublicationId!, owner);
     expect(rollback.rolledBack).toBe(true);
-    expect((await content!.getPublishedSiteSnapshot())?.pages.home.title).toBe('Sunaar The Jeweller');
+    const rolledBackSnapshot = await content!.getPublishedSiteSnapshot();
+    expect(rolledBackSnapshot?.pages.home.title).toBe('Sunaar The Jeweller');
+    expect(rolledBackSnapshot?.stores).toContainEqual(expect.objectContaining({
+      key: 'noida',
+      email: 'n18.sunaar@thestjgroup.com'
+    }));
+  });
+
+  it('validates the verified Noida email before a store draft can be saved', async () => {
+    const bootstrap = await content!.getWebsiteAdminBootstrap(owner);
+    const noida = bootstrap.stores.find((store) => store.key === 'noida')!;
+
+    await expect(content!.updateSiteStoreDraft(
+      noida.key,
+      {
+        content: { ...noida.draft!, email: 'not-an-email' },
+        displayOrder: noida.displayOrder,
+        isVisible: true
+      },
+      owner.id
+    )).rejects.toBeTruthy();
+
+    expect((await content!.getPublishedSiteSnapshot())?.stores).toContainEqual(expect.objectContaining({
+      key: 'noida',
+      email: 'n18.sunaar@thestjgroup.com'
+    }));
+
+    const chandigarh = bootstrap.stores.find((store) => store.key === 'chandigarh')!;
+    await expect(content!.updateSiteStoreDraft(
+      chandigarh.key,
+      {
+        content: { ...chandigarh.draft!, email: '' },
+        displayOrder: chandigarh.displayOrder,
+        isVisible: true
+      },
+      owner.id
+    )).resolves.toBeTruthy();
+    expect(
+      (await content!.getWebsiteAdminBootstrap(owner)).stores.find((store) => store.key === 'chandigarh')?.draft?.email
+    ).toBeNull();
+  });
+
+  it('upgrades a schema-7 store network with Noida in deterministic display order', async () => {
+    await db!.query("DELETE FROM site_stores WHERE store_key = 'noida'");
+    await db!.query("UPDATE site_stores SET display_order = 5 WHERE store_key = 'jaipur'");
+    await db!.query('UPDATE site_content_schema_state SET schema_version = 7 WHERE singleton_id = 1');
+    await db!.closeDb();
+
+    vi.resetModules();
+    db = await import('../db.js');
+    content = await import('../services/siteContentService.js');
+    await content.ensureSiteContentSeed();
+
+    const bootstrap = await content.getWebsiteAdminBootstrap(owner);
+    expect(bootstrap.stores.map((store) => store.key)).toEqual([
+      'chandigarh',
+      'manimajra',
+      'lajpat',
+      'rajouri',
+      'pitampura',
+      'noida',
+      'jaipur'
+    ]);
+    expect(bootstrap.stores.map((store) => store.displayOrder)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect((await content.getPublishedSiteSnapshot())?.stores).toContainEqual(expect.objectContaining({
+      key: 'noida',
+      name: 'Wave One, Sector 18',
+      email: 'n18.sunaar@thestjgroup.com'
+    }));
   });
 
   it('blocks a publish when a protected bot fact changes or prohibited public wording appears', async () => {

@@ -418,6 +418,24 @@
       "derivedFrom": "/site/media/bandhan-milestones-loop.mp4"
     },
     {
+      "file": "/site/media/bandhan-coin-journey.mp4",
+      "width": 1280,
+      "height": 720,
+      "source": "Three owner-supplied Google Flow clips joined with frame-aligned transitions on 2026-08-23"
+    },
+    {
+      "file": "/site/media/bandhan-coin-journey.webm",
+      "width": 1280,
+      "height": 720,
+      "derivedFrom": "/site/media/bandhan-coin-journey.mp4"
+    },
+    {
+      "file": "/site/images/bandhan-coin-journey-poster.webp",
+      "width": 1280,
+      "height": 720,
+      "derivedFrom": "/site/media/bandhan-coin-journey.mp4"
+    },
+    {
       "file": "/site/media/bandhan-redemption-loop.mp4",
       "width": 1280,
       "height": 720,

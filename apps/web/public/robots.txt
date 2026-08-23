@@ -1,5 +1,19 @@
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /internal
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /internal
+Disallow: /api/
+
+User-agent: GPTBot
+Disallow: /
+
 User-agent: *
 Allow: /
 Disallow: /internal
+Disallow: /api/
 
 Sitemap: https://sunaarbystj.com/sitemap.xml

@@ -120,8 +120,8 @@ export const defaultSitePages: Record<string, SitePageContent> = {
       },
       showroomStory: {
         eyebrow: 'Visit Sunaar',
-        heading: 'Six verified showrooms. One warm welcome.',
-        description: 'Choose Chandigarh, Manimajra, Delhi or Jaipur for a verified address, phone number and current timing.',
+        heading: 'Seven verified showrooms. One warm welcome.',
+        description: 'Choose Chandigarh, Manimajra, Delhi NCR or Jaipur for a verified address, phone number and current timing.',
         cta: { label: 'All showroom details', href: '/stores' },
         media: { src: '/site/images/showrooms-official.webp', alt: 'Sunaar showroom network and team', width: 1800, height: 862, focalX: 0.5, focalY: 0.5 }
       },
@@ -306,8 +306,8 @@ export const defaultSitePages: Record<string, SitePageContent> = {
       },
       journey: {
         heading: 'A monthly rhythm backed by an official scheme record.',
-        poster: { src: '/site/images/bandhan-milestones-video-poster.webp', alt: 'Gold monthly milestones forming beside jewellery on a planning notebook', width: 1280, height: 720, focalX: 0.5, focalY: 0.5 },
-        video: { src: '/site/media/bandhan-milestones-loop.mp4', alt: 'Gold monthly milestones forming one by one', width: 1280, height: 720, focalX: 0.5, focalY: 0.5 }
+        poster: { src: '/site/images/bandhan-coin-journey-poster.webp', alt: 'Gold coins transforming into an ornate bracelet', width: 1280, height: 720, focalX: 0.5, focalY: 0.5 },
+        video: { src: '/site/media/bandhan-coin-journey.mp4', alt: 'Gold coins transforming into an ornate bracelet', width: 1280, height: 720, focalX: 0.5, focalY: 0.5 }
       },
       planner: {
         eyebrow: 'Contribution planner',
@@ -379,14 +379,14 @@ export const defaultSitePages: Record<string, SitePageContent> = {
         gold: '15 Lacs & above',
         platinum: '25 Lacs & above',
         validity: 'Badges valid for 2 years. Points valid for 12 months under the current official program terms.',
-        officialUrl: 'https://sunaarbystj.com/loyalty-program/'
+        officialUrl: '/contact'
       }
     }
   ),
   stores: page(
     'Our Showrooms',
     'Find verified Sunaar showroom addresses, phone numbers and visit timings.',
-    { hero: { eyebrow: 'Visit Sunaar', heading: 'Six destinations. One personal welcome.' } }
+    { hero: { eyebrow: 'Visit Sunaar', heading: 'Seven destinations. One personal welcome.' } }
   ),
   contact: page(
     'Contact Sunaar',
@@ -395,7 +395,7 @@ export const defaultSitePages: Record<string, SitePageContent> = {
       hero: { eyebrow: 'Contact Sunaar', heading: 'Tell us what you are looking for.', description: 'A collection, a service, an exchange question or the nearest showroom. Start wherever you are.' },
       directContact: { phoneLabel: 'Call or WhatsApp', botLabel: 'Multilingual help', botTitle: 'Ask Sunaar Bot' },
       enquiry: { title: 'Request a callback', introduction: 'Share a few details and a Sunaar representative can contact you.' },
-      locations: { eyebrow: 'Verified locations', heading: 'Six places to meet Sunaar.' }
+      locations: { eyebrow: 'Verified locations', heading: 'Seven places to meet Sunaar.' }
     }
   ),
   blog: page(
@@ -404,9 +404,9 @@ export const defaultSitePages: Record<string, SitePageContent> = {
     {
       hero: { eyebrow: 'The Sunaar journal', heading: 'Guidance, craft and the choices behind jewellery.', description: 'Explore selected stories from the official Sunaar journal.' },
       articles: {
-        first: { title: 'Jewellery choices that begin with clarity', excerpt: 'A closer look at the questions worth asking before a showroom visit.', href: 'https://sunaarbystj.com/blog/', media: { src: '/site/images/blog-01.webp', alt: 'Traditional jewellery styling by Sunaar', width: 900, height: 1241, focalX: 0.5, focalY: 0.5 } },
-        second: { title: 'How to approach a bridal jewellery consultation', excerpt: 'Bring the outfit, occasion, preferred silhouette and budget into one considered conversation.', href: 'https://sunaarbystj.com/blog/', media: { src: '/site/images/blog-02.webp', alt: 'Sunaar bridal jewellery styling', width: 900, height: 1241, focalX: 0.5, focalY: 0.5 } },
-        third: { title: 'Understanding the details behind diamond value', excerpt: 'Carat, cut, setting, certification and current offer terms all shape the final quote.', href: 'https://sunaarbystj.com/blog/', media: { src: '/site/images/blog-03.webp', alt: 'Sunaar diamond jewellery detail', width: 900, height: 1241, focalX: 0.5, focalY: 0.5 } }
+        first: { title: 'Traditional necklaces, thoughtfully styled', excerpt: 'A practical guide to matching necklace form with a saree and occasion.', href: '/blog/traditional-necklace-for-saree', media: { src: '/site/images/blog-01.webp', alt: 'Traditional jewellery styling by Sunaar', width: 900, height: 1241, focalX: 0.5, focalY: 0.5 } },
+        second: { title: 'Finding the right jewellery showroom', excerpt: 'What to look for when comparing guidance, selection and after-care.', href: '/blog/best-jewellery-showroom-near-me', media: { src: '/site/images/blog-02.webp', alt: 'Fine jewellery editorial by Sunaar', width: 900, height: 1351, focalX: 0.5, focalY: 0.5 } },
+        third: { title: 'Gold and diamond, in balance', excerpt: 'How metal, setting and wearability shape a considered jewellery choice.', href: '/blog/diamond-jewellery-in-chandigarh', media: { src: '/site/images/blog-03.webp', alt: 'Gold and diamond jewellery story by Sunaar', width: 1200, height: 717, focalX: 0.5, focalY: 0.5 } }
       }
     }
   )
@@ -534,5 +534,16 @@ export const defaultSiteStores: SiteStoreContent[] = [
   { key: 'lajpat', name: 'New Delhi Lajpat Nagar showroom', city: 'New Delhi', address: 'E 23 A Central Market, Lajpat Nagar-2, New Delhi 110024', phone: '+91 90569-04615', timing: '10:45 AM to 8:30 PM', pincode: '110024' },
   { key: 'rajouri', name: 'New Delhi Rajouri Garden showroom', city: 'New Delhi', address: 'A-21, Block D, Opp. Metro Pillar 403, Vishal Enclave, New Delhi 110027', phone: '+91 9875929296', timing: '10:45 AM to 8:30 PM', pincode: '110027' },
   { key: 'pitampura', name: 'New Delhi Pitampura showroom', city: 'New Delhi', address: '35, Nishant Kunj, Metro Pillar 334, North EX, Pitampura, Delhi 110034', phone: '+91 90569-05222', timing: '10:45 AM to 8:30 PM', pincode: '110034' },
+  {
+    key: 'noida',
+    name: 'Wave One, Sector 18',
+    city: 'Noida',
+    address: 'Block G, GF, FF, SF, SCO/07, Wave One, Plot L2A, Sector 18, Noida, Uttar Pradesh 201301',
+    phone: '+91 7028970289',
+    timing: '11:00 AM to 8:30 PM',
+    email: 'n18.sunaar@thestjgroup.com',
+    pincode: '201301',
+    directionsUrl: 'https://www.google.com/maps/search/?api=1&query=Block%20G%2C%20GF%2C%20FF%2C%20SF%2C%20SCO%2F07%2C%20Wave%20One%2C%20Plot%20L2A%2C%20Sector%2018%2C%20Noida%2C%20Uttar%20Pradesh%20201301'
+  },
   { key: 'jaipur', name: 'Jaipur showroom', city: 'Jaipur', address: 'Jaipuria Mansion, Plot No. A-1, Arvind Marg, Panch Batti, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001', phone: '+91 9875932144', timing: '11:00 AM to 8:30 PM', pincode: '302001' }
 ];

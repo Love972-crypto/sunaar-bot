@@ -21,6 +21,7 @@ const SHOWROOM_NAMES = [
   "New Delhi Lajpat Nagar showroom",
   "New Delhi Rajouri Garden showroom",
   "New Delhi Pitampura showroom",
+  "Wave One, Sector 18 showroom",
   "Jaipur showroom",
 ];
 const PUBLIC_PHONE_DIGITS = new Set([

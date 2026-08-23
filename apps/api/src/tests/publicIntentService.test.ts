@@ -556,12 +556,13 @@ describe('public front-door intent guard', () => {
     }
   });
 
-  it('keeps broad Delhi showroom requests scoped to all three Delhi showrooms', async () => {
+  it('keeps broad Delhi NCR requests scoped to all four NCR showrooms', async () => {
     const answer = await publicFrontDoorAnswer('Delhi showrooms');
 
     expect(answer?.answer).toContain('New Delhi Lajpat Nagar showroom');
     expect(answer?.answer).toContain('New Delhi Rajouri Garden showroom');
     expect(answer?.answer).toContain('New Delhi Pitampura showroom');
+    expect(answer?.answer).toContain('Wave One, Sector 18');
     expect(answer?.answer).not.toContain('Chandigarh showroom');
     expect(answer?.answer).not.toContain('NAC Manimajra showroom');
   });
@@ -640,8 +641,19 @@ describe('public front-door intent guard', () => {
     expect(panchkula?.answer).toContain('+91 90565-55022');
     expect(manimajra?.answer).toContain('NAC Manimajra showroom');
     expect(manimajra?.answer).toContain('+91 90565-55022');
-    expect(noida?.answer).toContain('Delhi showroom options');
+    expect(noida?.answer).toContain('Wave One, Sector 18');
+    expect(noida?.answer).toContain('201301');
+    expect(noida?.answer).not.toContain('does not currently list');
     expect(gurgaon?.answer).toContain('Rajouri Garden');
+  });
+
+  it('uses the verified Noida showroom for its exact pincode', async () => {
+    const answer = await publicFrontDoorAnswer('201301 nearest showroom');
+
+    expect(answer?.resolved_intent).toBe('nearest_showroom');
+    expect(answer?.answer).toContain('Wave One, Sector 18');
+    expect(answer?.answer).toContain('201301');
+    expect(answer?.answer).not.toMatch(/Noida.*(?:not|nahi).*showroom/is);
   });
 
   it('does not use gold calculator for diamond price questions', async () => {

@@ -64,12 +64,13 @@ type PublicIntent =
   | 'offer'
   | 'out_of_scope';
 
-export type BranchKey = 'chandigarh' | 'manimajra' | 'lajpat' | 'rajouri' | 'pitampura' | 'jaipur';
+export type BranchKey = 'chandigarh' | 'manimajra' | 'lajpat' | 'rajouri' | 'pitampura' | 'noida' | 'jaipur';
 type CityKey =
   | 'delhi'
   | 'mohali'
   | 'panchkula'
   | 'noida'
+  | 'ghaziabad'
   | 'gurgaon'
   | 'bathinda'
   | 'indore'
@@ -215,6 +216,12 @@ export const showroomData: Record<BranchKey, { name: string; address: string; ph
     phone: '+91 90569-05222',
     cityLabel: 'New Delhi'
   },
+  noida: {
+    name: 'Wave One, Sector 18 showroom',
+    address: 'Block G, GF, FF, SF, SCO/07, Wave One, Plot L2A, Sector 18, Noida, Uttar Pradesh 201301',
+    phone: '+91 7028970289',
+    cityLabel: 'Noida'
+  },
   jaipur: {
     name: 'Jaipur showroom',
     address: 'Jaipuria Mansion, Plot No. A-1, Arvind Marg, Panch Batti, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001',
@@ -229,10 +236,11 @@ export const SHOWROOM_TIMINGS: Record<BranchKey, string> = {
   lajpat: '10:45 AM to 8:30 PM',
   rajouri: '10:45 AM to 8:30 PM',
   pitampura: '10:45 AM to 8:30 PM',
+  noida: '11:00 AM to 8:30 PM',
   jaipur: '11:00 AM to 8:30 PM'
 };
 
-const ALL_SHOWROOM_BRANCHES: BranchKey[] = ['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura', 'jaipur'];
+const ALL_SHOWROOM_BRANCHES: BranchKey[] = ['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura', 'noida', 'jaipur'];
 let visibleShowroomBranches = new Set<BranchKey>(ALL_SHOWROOM_BRANCHES);
 let additionalPublishedStores: SiteStoreContent[] = [];
 let canonicalStoreRefreshAt = 0;
@@ -1287,7 +1295,7 @@ const HindiTemplateOverrides: Partial<Record<PublicIntent, (context: TemplateCon
   capability: ({ contactLine }) =>
     `मैं showroom address/phone, nearest showroom, सोने का rate, rough value estimate, सोने पर 0% making charges, visit booking, HUID/hallmark, exchange, collections, repair/service और WhatsApp support में मदद कर सकता हूँ। ${contactLine}`,
   about: ({ contactLine }) =>
-    `Sunaar The Jeweller एक jewellery brand है जिसके 6 verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura और Jaipur C Scheme में listed हैं। Sunaar सोने और diamond jewellery support करता है। Regular/non-custom सोने की jewellery पर 0% making charges हैं; custom orders पर 5% making charges apply होते हैं। ${contactLine}`,
+    `Sunaar The Jeweller एक jewellery brand है जिसके 7 verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, Noida Sector 18 और Jaipur में listed हैं। Sunaar सोने और diamond jewellery support करता है। Regular/non-custom सोने की jewellery पर 0% making charges हैं; custom orders पर 5% making charges apply होते हैं। ${contactLine}`,
   products_offered: ({ contactLine }) =>
     `Sunaar पर सोने और diamond jewellery मिलती है। Public collections में plain सोने की jewellery, antique jewellery, daily wear, bridal/wedding, men's jewellery और diamond jewellery support listed है। Exact design, size, stock और price showroom/WhatsApp पर confirm करें। ${contactLine}`,
   gold_topic_clarify: () =>
@@ -1464,6 +1472,7 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   ) {
     return 'gold_weight_estimate';
   }
+  if (entities.branch && entities.asksContact) return 'showroom';
   if (isExplicitSunaarPublicContactQuestion(text)) return 'contact';
   if (isCustomerTransactionStatusQuestion(text)) return 'sensitive';
   if (isBroadJewelleryCapabilityBundleQuestion(text)) return 'capability';
@@ -1478,6 +1487,7 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (isHeadOfficeQuestion(text)) return 'showroom';
   if (entities.city === 'mohali' && isMohaliHeadOfficeQuestion(text)) return 'showroom';
   if (isWebsiteShowroomDetailsQuestion(entities)) return 'showroom';
+  if (isStoreTimingQuestion(text)) return 'timing';
   if (isVisitBookingQuestion(text)) return 'visit_booking';
   if (isPaymentOrPolicyGapQuestion(text) && !isExplicitCustomDesignQuestion(text)) return 'policy_gap';
   if (
@@ -1512,7 +1522,6 @@ export function routePublicIntent(entities: PublicEntities): PublicIntent | null
   if (isGoldPurityAvailabilityQuestion(entities)) return 'gold_purity_rate';
   if (entities.asksDirections && entities.pincode && !exactPincodeBranch(entities.pincode)) return 'nearest_showroom';
   if (entities.asksDirections) return 'directions';
-  if (isStoreTimingQuestion(text)) return 'timing';
   if (isExchangeReturnQuestion(text) && /\b(invoice|bill)\b/.test(text)) return 'exchange_return';
   if (
     isDiamondSpecificPricingQuestion(text) &&
@@ -2061,10 +2070,10 @@ function showroomAnswer(entities: PublicEntities, language: LanguageMode) {
   }
   if (mentionsMultipleDelhiBranches(entities.normalized)) {
     return language === 'hindi'
-      ? `Delhi में Sunaar के verified showrooms ये हैं:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nArea या pincode बताएं, मैं closest practical option suggest कर दूँगा.`
+      ? `Delhi NCR में Sunaar के verified showrooms ये हैं:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura', 'noida'], language)}\n\nArea या pincode बताएं, मैं closest practical option suggest कर दूँगा.`
       : language === 'hinglish'
-        ? `Delhi me Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nAap area ya pincode bata dein to main closest practical option suggest kar dunga.`
-        : `Here are Sunaar's verified Delhi showrooms:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nShare your area or pincode and I will suggest the closest practical option.`;
+        ? `Delhi NCR me Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura', 'noida'], language)}\n\nAap area ya pincode bata dein to main closest practical option suggest kar dunga.`
+        : `Here are Sunaar's verified Delhi NCR showrooms:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura', 'noida'], language)}\n\nShare your area or pincode and I will suggest the closest practical option.`;
   }
   if (entities.branch) {
     const branch = entities.branch;
@@ -2092,10 +2101,10 @@ function showroomAnswer(entities: PublicEntities, language: LanguageMode) {
 
   if (entities.city === 'delhi') {
     return language === 'hindi'
-      ? `Delhi में Sunaar के verified showrooms ये हैं:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nArea या pincode बताएं, मैं closest practical option suggest कर दूँगा.`
+      ? `Delhi NCR में Sunaar के verified showrooms ये हैं:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura', 'noida'], language)}\n\nArea या pincode बताएं, मैं closest practical option suggest कर दूँगा.`
       : language === 'hinglish'
-        ? `Delhi me Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nAap area ya pincode bata dein to main closest practical option suggest kar dunga.`
-        : `Here are Sunaar's verified Delhi showrooms:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura'], language)}\n\nShare your area or pincode and I will suggest the closest practical option.`;
+        ? `Delhi NCR me Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura', 'noida'], language)}\n\nAap area ya pincode bata dein to main closest practical option suggest kar dunga.`
+        : `Here are Sunaar's verified Delhi NCR showrooms:\n\n${formatBranchList(['lajpat', 'rajouri', 'pitampura', 'noida'], language)}\n\nShare your area or pincode and I will suggest the closest practical option.`;
   }
   if (entities.city === 'panchkula') {
     return branchIsVisible('manimajra')
@@ -2113,15 +2122,12 @@ function showroomAnswer(entities: PublicEntities, language: LanguageMode) {
       : `Mohali is the Sunaar head-office side; a Mohali branch is not currently listed as a verified customer showroom. For customer visits, these are the current published options:\n\n${optionList}\n\nPlease call/WhatsApp +91 7028970289 before visiting.`;
   }
   if (entities.city === 'noida') {
-    const ncrOptions = joinedVisibleBranchNames(['lajpat', 'rajouri', 'pitampura']);
-    return language === 'hindi'
-      ? `Noida में Sunaar का verified showroom currently listed नहीं है। NCR के लिए current published Delhi showroom options: ${ncrOptions}. Area/pincode भेज दें, मैं best option suggest कर दूँगा। Current जानकारी के लिए call/WhatsApp: +91 7028970289.`
-      : language === 'hinglish'
-      ? `Noida me Sunaar ka verified showroom currently listed nahi hai. NCR ke liye Delhi showroom options: ${ncrOptions}. Aap apna pincode/area bhej dein, main best option suggest kar dunga. Current details ke liye call/WhatsApp: +91 7028970289.`
-      : `Sunaar does not currently list a verified Noida showroom. Current published Delhi showroom options for NCR: ${ncrOptions}. Share your pincode/area and I will suggest the best option. For current details, call/WhatsApp: +91 7028970289.`;
+    return branchIsVisible('noida')
+      ? formatBranch(showroomData.noida, language)
+      : publishedShowroomUnavailableAnswer(language);
   }
   if (entities.city === 'gurgaon') {
-    const ncrOptions = joinedVisibleBranchNames(['rajouri', 'lajpat', 'pitampura']);
+    const ncrOptions = joinedVisibleBranchNames(['rajouri', 'lajpat', 'pitampura', 'noida']);
     return language === 'hindi'
       ? `Gurgaon/Gurugram में Sunaar का verified showroom currently listed नहीं है। NCR के लिए current published option: ${ncrOptions}. Area/pincode भेज दें, मैं closest practical option suggest कर दूँगा। Current जानकारी के लिए call/WhatsApp: +91 7028970289.`
       : language === 'hinglish'
@@ -2133,10 +2139,10 @@ function showroomAnswer(entities: PublicEntities, language: LanguageMode) {
     return outOfNetworkCityAnswer(cityLabel, entities.city, language);
   }
   return language === 'hindi'
-    ? `Sunaar के verified showrooms ये हैं:\n\n${formatBranchList(['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura', 'jaipur'], language)}`
+    ? `Sunaar के verified showrooms ये हैं:\n\n${formatBranchList(['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura', 'noida', 'jaipur'], language)}`
     : language === 'hinglish'
-      ? `Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura', 'jaipur'], language)}`
-      : `Here are Sunaar's verified showrooms:\n\n${formatBranchList(['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura', 'jaipur'], language)}`;
+      ? `Sunaar ke verified showrooms yeh hain:\n\n${formatBranchList(['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura', 'noida', 'jaipur'], language)}`
+      : `Here are Sunaar's verified showrooms:\n\n${formatBranchList(['chandigarh', 'manimajra', 'lajpat', 'rajouri', 'pitampura', 'noida', 'jaipur'], language)}`;
 }
 
 function showroomTimingAnswer(entities: PublicEntities, language: LanguageMode) {
@@ -2193,7 +2199,8 @@ function resolveDirectionBranch(entities: PublicEntities): BranchKey | null {
   if (entities.city === 'mohali') return 'chandigarh';
   if (entities.city === 'jaipur') return 'jaipur';
   if (entities.city === 'delhi') return null;
-  if (entities.city === 'noida' || entities.city === 'gurgaon') return null;
+  if (entities.city === 'noida') return 'noida';
+  if (entities.city === 'gurgaon') return null;
   return null;
 }
 
@@ -2238,6 +2245,7 @@ function cityLabelFor(city: CityKey | null) {
     bathinda: 'Bathinda',
     indore: 'Indore',
     faridabad: 'Faridabad',
+    ghaziabad: 'Ghaziabad',
     hisar: 'Hisar',
     karnal: 'Karnal',
     sonipat: 'Sonipat',
@@ -2658,7 +2666,7 @@ function additionalPublishedStoreAnswer(
 }
 
 function mentionsMultipleDelhiBranches(text: string) {
-  const count = [/\blajpat\b/.test(text), /\brajouri\b/.test(text), /\bpitampura\b/.test(text)].filter(Boolean).length;
+  const count = [/\blajpat\b/.test(text), /\brajouri\b/.test(text), /\bpitampura\b/.test(text), /\bnoida\b|\bwave one\b|\bsector\s*18\b/.test(text)].filter(Boolean).length;
   return count >= 2;
 }
 
@@ -2670,6 +2678,7 @@ function exactPincodeBranch(pincode: string): BranchKey | null {
     '110024': 'lajpat',
     '110027': 'rajouri',
     '110034': 'pitampura',
+    '201301': 'noida',
     '302001': 'jaipur',
     '302021': 'jaipur'
   };
@@ -3250,6 +3259,7 @@ function detectBranch(text: string): BranchKey | null {
   if (/\b(lajpat)\b/.test(text)) return 'lajpat';
   if (/\b(rajouri|vishal enclave|metro pillar 403|pillar 403)\b/.test(text)) return 'rajouri';
   if (/\b(pitampura)\b/.test(text)) return 'pitampura';
+  if (/\b(noida|wave one)\b|\bsector\s*18\b/.test(text)) return 'noida';
   if (/\b(jaipur|c scheme|ashok nagar|panch batti|arvind marg|jaipuria mansion|vaishali nagar|nemi nagar|s-25)\b/.test(text)) return 'jaipur';
   return null;
 }
@@ -3259,6 +3269,7 @@ function detectCity(text: string): CityKey | null {
   if (/\b(mohali)\b/.test(text)) return 'mohali';
   if (/\b(panchkula)\b/.test(text)) return 'panchkula';
   if (/\b(noida)\b/.test(text)) return 'noida';
+  if (/\b(ghaziabad|gaziabad)\b/.test(text)) return 'ghaziabad';
   if (/\b(bathinda|bhatinda)\b/.test(text)) return 'bathinda';
   if (/\b(indore)\b/.test(text)) return 'indore';
   if (/\b(faridabad)\b/.test(text)) return 'faridabad';

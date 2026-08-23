@@ -1,9 +1,15 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { resolvePublishedImage, usePublishedCollections, useSiteContext } from './SiteContext';
+import type { PublicShowroom } from './SiteContext';
 import { resolveGoldSchemeFaqs } from './goldSchemeContent';
 import { collectionBySlug, collections } from './siteData';
 import { getStoreDirectionsUrl, STORES } from './stores/stores.config';
+import {
+  SEO_GUIDE_BY_PATH,
+  storeRouteDefinitionForPath,
+  storeRouteForId
+} from './seoContent';
 
 export const SITE_ORIGIN = 'https://sunaarbystj.com';
 
@@ -18,7 +24,7 @@ export type SiteMetadata = {
 const defaultMetadata: SiteMetadata = {
   title: 'Sunaar The Jeweller | Gold, Diamond & Bridal Jewellery',
   description:
-    'Explore Sunaar gold, diamond and bridal jewellery, verified showroom guidance, jewellery care and stores across Chandigarh, Delhi and Jaipur.',
+    'Explore Sunaar gold, diamond and bridal jewellery, verified showroom guidance, jewellery care and seven showrooms across Chandigarh, Delhi NCR, Noida and Jaipur.',
   image: '/site/images/editorial-hero.webp',
   type: 'website'
 };
@@ -82,9 +88,9 @@ const staticMetadata: Record<string, SiteMetadata> = {
     type: 'website'
   },
   '/stores': {
-    title: 'Sunaar Showrooms | Chandigarh, Delhi & Jaipur',
+    title: 'Sunaar Showrooms | Chandigarh, Delhi NCR, Noida & Jaipur',
     description:
-      'Find verified Sunaar showroom addresses and contact details across Chandigarh, Delhi and Jaipur, including C Scheme.',
+      'Find seven verified Sunaar showroom addresses and contact details across Chandigarh, Delhi NCR, Noida and Jaipur.',
     image: '/site/images/showrooms-official.webp',
     type: 'website'
   },
@@ -101,6 +107,27 @@ const staticMetadata: Record<string, SiteMetadata> = {
       'Read Sunaar jewellery guidance on traditional styling, choosing a showroom and understanding diamond jewellery.',
     image: '/site/images/blog-01.webp',
     type: 'website'
+  },
+  '/blog/traditional-necklace-for-saree': {
+    title: 'Traditional Necklace for Saree | Sunaar Jewellery Guide',
+    description:
+      'Explore practical Sunaar guidance for choosing a traditional necklace for a saree by neckline, drape, occasion, comfort and personal style.',
+    image: '/site/images/blog-01.webp',
+    type: 'article'
+  },
+  '/blog/best-jewellery-showroom-near-me': {
+    title: 'Best Jewellery Showroom Near Me | Sunaar Guide',
+    description:
+      'Learn what to check when choosing a jewellery showroom, from hallmark and HUID guidance to transparent quotes, invoices and after-care.',
+    image: '/site/images/blog-02.webp',
+    type: 'article'
+  },
+  '/blog/diamond-jewellery-in-chandigarh': {
+    title: 'Diamond Jewellery in Chandigarh | Sunaar Guide',
+    description:
+      'Explore Sunaar guidance on diamond cut, carat, certification, settings and showroom-confirmed quotes for diamond jewellery in Chandigarh.',
+    image: '/site/images/blog-03.webp',
+    type: 'article'
   },
   '/privacy': {
     title: 'Privacy Policy | Sunaar The Jeweller',
@@ -129,7 +156,7 @@ function normalizeTelephone(phone: string) {
 }
 
 function openingHoursFor(timing: string) {
-  const match = timing.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)\s*-\s*(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  const match = timing.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)\s*(?:-|to)\s*(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
   if (!match) return undefined;
   const to24Hour = (hourText: string, minute: string, period: string) => {
     const hour = Number(hourText) % 12 + (period.toUpperCase() === 'PM' ? 12 : 0);
@@ -145,6 +172,7 @@ function postalCodeFor(address: string) {
 }
 
 function addressRegionFor(address: string, city: string) {
+  if (/uttar\s+pradesh|noida/i.test(`${address} ${city}`)) return 'Uttar Pradesh';
   if (/rajasthan|jaipur/i.test(address)) return 'Rajasthan';
   if (/chandigarh/i.test(address)) return 'Chandigarh';
   if (/delhi/i.test(address)) return 'Delhi';
@@ -152,13 +180,67 @@ function addressRegionFor(address: string, city: string) {
 }
 
 function addressLocalityFor(address: string, city: string) {
+  if (/noida/i.test(`${address} ${city}`)) return 'Noida';
   if (/jaipur/i.test(address)) return 'Jaipur';
   if (/manimajra/i.test(address)) return 'Manimajra';
   return city;
 }
 
+function fallbackStructuredShowrooms(): PublicShowroom[] {
+  return STORES.map((store) => ({
+    id: store.id,
+    name: store.name,
+    city: store.city,
+    address: store.address,
+    phone: store.phone,
+    timing: store.hours,
+    pincode: postalCodeFor(store.address),
+    email: store.email,
+    directionsUrl: store.directionsUrl ?? getStoreDirectionsUrl(store),
+    latitude: store.coords?.lat,
+    longitude: store.coords?.lng
+  }));
+}
+
+function resolveStructuredShowrooms(publishedShowrooms: PublicShowroom[]) {
+  const fallbackShowrooms = fallbackStructuredShowrooms();
+  if (!publishedShowrooms.length) return fallbackShowrooms;
+
+  const matchedPublishedIds = new Set<string>();
+  const mergedShowrooms = fallbackShowrooms.map((fallback) => {
+    const published = publishedShowrooms.find((showroom) => (
+      showroom.id === fallback.id ||
+      showroom.address === fallback.address ||
+      showroom.name === fallback.name
+    ));
+    if (!published) return fallback;
+
+    matchedPublishedIds.add(published.id);
+    return {
+      ...fallback,
+      ...published,
+      pincode: published.pincode ?? fallback.pincode,
+      email: published.email ?? fallback.email,
+      directionsUrl: published.directionsUrl ?? fallback.directionsUrl,
+      latitude: published.latitude ?? fallback.latitude,
+      longitude: published.longitude ?? fallback.longitude
+    };
+  });
+
+  return [
+    ...mergedShowrooms,
+    ...publishedShowrooms.filter((showroom) => !matchedPublishedIds.has(showroom.id))
+  ];
+}
+
 export function resolveSiteMetadata(pathname: string): SiteMetadata {
   const path = normalizePath(pathname);
+  const storeRoute = storeRouteDefinitionForPath(path);
+  if (storeRoute) return storeRoute.metadata;
+
+  const guide = SEO_GUIDE_BY_PATH.get(path);
+  if (guide) return guide.metadata;
+
   const collectionMatch = path.match(/^\/collections\/([^/]+)$/);
   const collectionSlug = collectionMatch?.[1];
   if (collectionSlug) {
@@ -243,7 +325,7 @@ export function SiteSeo() {
             description: publishedPage.seo.description,
             image: shareImage,
             type: 'website',
-            noIndex: publishedPage.isVisible === false
+            noIndex: publishedPage.isVisible === false || publishedPage.seo.noIndex === true
           }
         : fallbackMetadata;
     const canonical = `${SITE_ORIGIN}${path === '/' ? '/' : path}`;
@@ -262,35 +344,45 @@ export function SiteSeo() {
     upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title' }, metadata.title);
     upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description' }, metadata.description);
     upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image' }, image);
+    upsertMeta('meta[name="author"]', { name: 'author' }, publishedPage?.seo.author?.trim() || 'Sunaar The Jeweller');
+    if (publishedPage?.seo.reviewedAt) {
+      upsertMeta('meta[property="article:modified_time"]', { property: 'article:modified_time' }, publishedPage.seo.reviewedAt);
+    } else {
+      document.querySelector('meta[property="article:modified_time"]')?.remove();
+    }
     upsertCanonical(canonical);
 
+    const structuredShowrooms = resolveStructuredShowrooms(data?.showrooms ?? []);
+    const storeRoute = storeRouteDefinitionForPath(path);
+    const currentShowroom = storeRoute
+      ? structuredShowrooms.find((showroom) => (
+          showroom.id === storeRoute.id || storeRoute.aliases.includes(showroom.id)
+        ))
+      : undefined;
+    const guide = SEO_GUIDE_BY_PATH.get(path);
     const organizationId = `${SITE_ORIGIN}/#organization`;
-    const primaryStore = STORES.find((store) => store.id === 'chandigarh');
-    const organizationOpeningHours = Array.from(
-      new Set(STORES.map((store) => openingHoursFor(store.hours)).filter((value): value is string => Boolean(value)))
-    );
+    const primaryStore = structuredShowrooms.find((store) => store.id === 'chandigarh');
     const graph: Record<string, unknown>[] = [
       {
-        '@type': 'JewelryStore',
+        '@type': 'Organization',
         '@id': organizationId,
         name: data?.brandName ?? 'Sunaar The Jeweller',
         url: `${SITE_ORIGIN}/`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${SITE_ORIGIN}/site/images/sunaar-brand-lockup.png`
+        },
         image: new URL(defaultMetadata.image, SITE_ORIGIN).toString(),
-        telephone: '+917028970289',
-        ...(primaryStore
-          ? {
-              address: {
-                '@type': 'PostalAddress',
-                streetAddress: primaryStore.address,
-                addressLocality: primaryStore.city,
-                addressRegion: 'Chandigarh',
-                postalCode: postalCodeFor(primaryStore.address),
-                addressCountry: 'IN'
-              }
-            }
-          : {}),
-        openingHours: organizationOpeningHours,
-        priceRange: 'INR',
+        contactPoint: {
+          '@type': 'ContactPoint',
+          telephone: normalizeTelephone(primaryStore?.phone ?? '+917028970289'),
+          contactType: 'customer service',
+          areaServed: 'IN',
+          availableLanguage: ['English', 'Hindi', 'Punjabi']
+        },
+        location: structuredShowrooms.map((showroom) => ({
+          '@id': `${SITE_ORIGIN}${storeRouteForId(showroom.id)}#store`
+        })),
         sameAs: [
           'https://www.instagram.com/sunaarbystj/',
           'https://www.facebook.com/profile.php?id=100090309297595'
@@ -304,13 +396,24 @@ export function SiteSeo() {
         publisher: { '@id': organizationId }
       },
       {
-        '@type': collection ? 'CollectionPage' : 'WebPage',
+        '@type': collection ? 'CollectionPage' : metadata.type === 'article' ? 'Article' : 'WebPage',
         '@id': `${canonical}#webpage`,
         url: canonical,
         name: metadata.title,
         description: metadata.description,
         isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
         primaryImageOfPage: { '@type': 'ImageObject', url: image },
+        ...(metadata.type === 'article'
+          ? {
+              headline: metadata.title,
+              image,
+              mainEntityOfPage: canonical,
+              publisher: { '@id': organizationId },
+              author: { '@id': organizationId },
+              dateModified: content?.publishedAt?.split('T')[0] ?? '2026-08-23'
+            }
+          : {}),
+        ...(currentShowroom ? { mainEntity: { '@id': `${canonical}#store` } } : {}),
         ...(collection
           ? {
               mainEntity: {
@@ -328,16 +431,26 @@ export function SiteSeo() {
       }
     ];
 
-    const structuredShowrooms = data?.showrooms.length
-      ? data.showrooms
-      : STORES.map((store) => ({
-          id: store.id,
-          name: store.name,
-          city: store.city,
-          address: store.address,
-          phone: store.phone,
-          timing: store.hours
-      }));
+    if (path !== '/') {
+      const breadcrumbItems: Array<{ name: string; item: string }> = [
+        { name: 'Home', item: `${SITE_ORIGIN}/` }
+      ];
+      if (path.startsWith('/collections/')) breadcrumbItems.push({ name: 'Collections', item: `${SITE_ORIGIN}/collections` });
+      if (path.startsWith('/stores/')) breadcrumbItems.push({ name: 'Showrooms', item: `${SITE_ORIGIN}/stores` });
+      if (path.startsWith('/gold-scheme/')) breadcrumbItems.push({ name: 'Gold schemes', item: `${SITE_ORIGIN}/gold-scheme` });
+      if (path.startsWith('/blog/')) breadcrumbItems.push({ name: 'Journal', item: `${SITE_ORIGIN}/blog` });
+      breadcrumbItems.push({ name: metadata.title, item: canonical });
+      graph.push({
+        '@type': 'BreadcrumbList',
+        '@id': `${canonical}#breadcrumb`,
+        itemListElement: breadcrumbItems.map((item, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: item.name,
+          item: item.item
+        }))
+      });
+    }
 
     if (path === '/gold-scheme') {
       const schemeFaqs = resolveGoldSchemeFaqs(content?.pages['gold-scheme']?.sections.faq);
@@ -355,23 +468,65 @@ export function SiteSeo() {
       });
     }
 
-    structuredShowrooms.forEach((showroom) => {
+    if (guide?.faqs.length) {
+      graph.push({
+        '@type': 'FAQPage',
+        '@id': `${canonical}#faq`,
+        mainEntity: guide.faqs.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: { '@type': 'Answer', text: faq.answer }
+        }))
+      });
+    }
+
+    if (path === '/testimonials') {
+      [
+        ['story-01', 'A visit, remembered.', 'PT40S', '/site/video/testimonials/story-01.mp4', '/site/video/testimonials/story-01-poster.webp'],
+        ['story-02', 'A choice made with confidence.', 'PT24S', '/site/video/testimonials/story-02.mp4', '/site/video/testimonials/story-02-poster.webp'],
+        ['story-03', 'A showroom story, first-hand.', 'PT19S', '/site/video/testimonials/story-03.mp4', '/site/video/testimonials/story-03-poster.webp']
+      ].forEach(([id, name, duration, contentUrl, thumbnailUrl]) => {
+        graph.push({
+          '@type': 'VideoObject',
+          '@id': `${canonical}#${id}`,
+          name,
+          description: 'Official Sunaar customer showroom video testimonial.',
+          duration,
+          contentUrl: new URL(contentUrl ?? '', SITE_ORIGIN).toString(),
+          thumbnailUrl: new URL(thumbnailUrl ?? '', SITE_ORIGIN).toString(),
+          uploadDate: '2026-08-15'
+        });
+      });
+    }
+
+    const showroomsForPage = path === '/' || path === '/stores'
+      ? structuredShowrooms
+      : currentShowroom ? [currentShowroom] : [];
+    showroomsForPage.forEach((showroom) => {
       const canonicalStore = STORES.find(
         (store) => store.id === showroom.id || store.name === showroom.name || store.address === showroom.address
       );
       const publishedStore = content?.stores.find(
         (store) => store.key === showroom.id || store.address === showroom.address
       );
-      const latitude = publishedStore?.latitude ?? canonicalStore?.coords?.lat;
-      const longitude = publishedStore?.longitude ?? canonicalStore?.coords?.lng;
-      const hasMap = publishedStore?.directionsUrl
+      const latitude = showroom.latitude ?? publishedStore?.latitude ?? canonicalStore?.coords?.lat;
+      const longitude = showroom.longitude ?? publishedStore?.longitude ?? canonicalStore?.coords?.lng;
+      const hasMap = showroom.directionsUrl
+        ?? publishedStore?.directionsUrl
         ?? (canonicalStore
           ? getStoreDirectionsUrl(canonicalStore)
           : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(showroom.address)}`);
+      const email = showroom.email ?? publishedStore?.email ?? canonicalStore?.email;
+      const postalCode = showroom.pincode
+        ?? publishedStore?.pincode
+        ?? postalCodeFor(showroom.address);
+      const route = storeRouteForId(showroom.id);
+      const storeCanonical = route === '/stores' ? `${SITE_ORIGIN}/stores` : `${SITE_ORIGIN}${route}`;
       graph.push({
         '@type': 'JewelryStore',
-        '@id': `${SITE_ORIGIN}/stores#${showroom.id}`,
+        '@id': `${storeCanonical}#store`,
         name: showroom.name,
+        url: currentShowroom && showroom.id === currentShowroom.id ? canonical : storeCanonical,
         parentOrganization: { '@id': organizationId },
         telephone: normalizeTelephone(showroom.phone),
         address: {
@@ -379,9 +534,10 @@ export function SiteSeo() {
           streetAddress: showroom.address,
           addressLocality: addressLocalityFor(showroom.address, showroom.city),
           addressRegion: addressRegionFor(showroom.address, showroom.city),
-          postalCode: postalCodeFor(showroom.address),
+          postalCode,
           addressCountry: 'IN'
         },
+        ...(email ? { email } : {}),
         ...(typeof latitude === 'number' && typeof longitude === 'number'
           ? {
               geo: {
@@ -396,6 +552,21 @@ export function SiteSeo() {
         priceRange: 'INR'
       });
     });
+
+    if (path === '/stores') {
+      graph.push({
+        '@type': 'ItemList',
+        '@id': `${canonical}#showrooms`,
+        name: 'Seven verified Sunaar showrooms',
+        numberOfItems: structuredShowrooms.length,
+        itemListElement: structuredShowrooms.map((showroom, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: showroom.name,
+          url: `${SITE_ORIGIN}${storeRouteForId(showroom.id)}`
+        }))
+      });
+    }
 
     let script = document.head.querySelector<HTMLScriptElement>('script#sunaar-structured-data');
     if (!script) {

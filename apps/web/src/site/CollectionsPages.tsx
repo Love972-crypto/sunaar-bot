@@ -171,7 +171,7 @@ export function CollectionsPage() {
         <article data-reveal>
           <Store />
           <h2>Showroom-first</h2>
-          <p>See the scale, finish and fit in person across Sunaar’s six verified showrooms.</p>
+          <p>See the scale, finish and fit in person across Sunaar’s seven verified showrooms.</p>
         </article>
         <article data-reveal>
           <MessageCircle />

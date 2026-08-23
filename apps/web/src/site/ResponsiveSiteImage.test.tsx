@@ -62,6 +62,16 @@ describe('responsive public-site imagery', () => {
     expect(css).toContain('object-fit: contain !important');
   });
 
+  it('keeps Gold Scheme autoplay media fully visible in normal mobile and tablet flow', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/site/responsiveCompatibility.css'), 'utf8');
+
+    expect(css).toContain('Gold Scheme autoplay: ordinary page scrolling, with no pinned video runway.');
+    expect(css).toContain('.bandhan-page [data-gold-scheme-autoplay]');
+    expect(css).toContain('grid-template-rows: auto auto !important');
+    expect(css).toContain('aspect-ratio: 16 / 9');
+    expect(css).toContain('object-fit: contain !important');
+  });
+
   it('keeps the original Diamond Love product photograph on every device at a compact phone size', () => {
     const home = readFileSync(resolve(process.cwd(), 'src/site/HomePage.tsx'), 'utf8');
     const css = readFileSync(resolve(process.cwd(), 'src/site/responsiveCompatibility.css'), 'utf8');

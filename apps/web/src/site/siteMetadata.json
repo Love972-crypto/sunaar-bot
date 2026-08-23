@@ -1,7 +1,7 @@
 {
   "/": {
     "title": "Sunaar The Jeweller | Gold, Diamond & Bridal Jewellery",
-    "description": "Explore Sunaar gold, diamond and bridal jewellery, verified showroom guidance, jewellery care and stores across Chandigarh, Delhi and Jaipur.",
+    "description": "Explore Sunaar gold, diamond and bridal jewellery, verified showroom guidance, jewellery care and seven showrooms across Chandigarh, Delhi NCR, Noida and Jaipur.",
     "image": "/site/images/editorial-hero.webp",
     "type": "website"
   },
@@ -102,8 +102,8 @@
     "type": "website"
   },
   "/stores": {
-    "title": "Sunaar Showrooms | Chandigarh, Delhi & Jaipur",
-    "description": "Find verified Sunaar showroom addresses and contact details across Chandigarh, Delhi and Jaipur, including C Scheme.",
+    "title": "Sunaar Showrooms | Chandigarh, Delhi NCR, Noida & Jaipur",
+    "description": "Find seven verified Sunaar showroom addresses and contact details across Chandigarh, Delhi NCR, Noida and Jaipur.",
     "image": "/site/images/showrooms-official.webp",
     "type": "website"
   },

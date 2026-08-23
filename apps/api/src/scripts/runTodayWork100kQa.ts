@@ -2043,8 +2043,43 @@ function regressionSeed(): Omit<TodayCase, 'no'>[] {
       category: 'silent_agreement_showroom_plain',
       question: 'Where is the showroom?',
       expect: {
-        required: [/verified showrooms/i, /Chandigarh/i, /Jaipur showroom/i, /\bC Scheme\b/i],
+        required: [/verified showrooms/i, /Chandigarh/i, /Wave One, Sector 18/i, /Jaipur showroom/i, /\bC Scheme\b/i],
         forbidden: [/10:30 AM|10:45 AM/i],
+        expectedRoutes: ['showroom']
+      }
+    },
+    {
+      category: 'noida_verified_showroom',
+      question: 'Noida showroom details',
+      expect: {
+        required: [/Wave One, Sector 18/i, /201301/i, /\+?91\s*70289\s*70289/i],
+        forbidden: [/does not have a showroom|showroom nahi/i],
+        expectedRoutes: ['showroom']
+      }
+    },
+    {
+      category: 'noida_exact_pincode',
+      question: '201301 nearest showroom',
+      expect: {
+        required: [/Wave One, Sector 18/i, /201301/i, /\+?91\s*70289\s*70289/i],
+        forbidden: [/does not have a showroom|showroom nahi/i],
+        expectedRoutes: ['nearest_showroom']
+      }
+    },
+    {
+      category: 'noida_sector_timing',
+      question: 'Sector 18 showroom timing',
+      expect: {
+        required: [/Wave One, Sector 18/i, /11:00 AM to 8:30 PM/i, /\+?91\s*70289\s*70289/i],
+        expectedRoutes: ['showroom']
+      }
+    },
+    {
+      category: 'ghaziabad_unverified_showroom',
+      question: 'Ghaziabad showroom details',
+      expect: {
+        required: [/Ghaziabad/i, /does not have a showroom|showroom nahi hai/i],
+        forbidden: [/Wave One, Sector 18/i, /verified showroom hai/i],
         expectedRoutes: ['showroom']
       }
     },

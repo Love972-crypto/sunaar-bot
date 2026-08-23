@@ -22,7 +22,10 @@ export const sitePageContentSchema = z
       .object({
         title: z.string().min(1).max(160),
         description: z.string().min(1).max(500),
-        shareImage: siteMediaReferenceSchema.nullable().optional()
+        shareImage: siteMediaReferenceSchema.nullable().optional(),
+        noIndex: z.boolean().optional(),
+        author: z.string().trim().min(1).max(160).optional(),
+        reviewedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional()
       })
       .strict(),
     sections: z.record(z.unknown())
@@ -77,6 +80,10 @@ export const siteStoreContentSchema = z
     address: z.string().min(5).max(1000),
     phone: z.string().min(7).max(40),
     timing: z.string().min(3).max(160),
+    email: z.preprocess(
+      (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+      z.string().trim().email().max(254).nullable().optional()
+    ),
     pincode: z.string().regex(/^\d{6}$/).nullable().optional(),
     directionsUrl: z.string().max(1500).nullable().optional(),
     latitude: z.number().min(-90).max(90).nullable().optional(),

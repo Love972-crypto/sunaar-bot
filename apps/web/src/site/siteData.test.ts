@@ -1,7 +1,14 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blogStories, collectionBySlug, collections, featuredPieces } from './siteData';
+import {
+  blogArticleBySlug,
+  blogArticles,
+  blogStories,
+  collectionBySlug,
+  collections,
+  featuredPieces
+} from './siteData';
 
 const expectedSlugs = [
   'turkish-treasure',
@@ -69,5 +76,30 @@ describe('premium public website data', () => {
       });
     });
     expect(featuredPieces).toHaveLength(6);
+  });
+
+  it('keeps the selected journal stories local, complete and customer-safe', () => {
+    const expectedArticles = [
+      'traditional-necklace-for-saree',
+      'best-jewellery-showroom-near-me',
+      'diamond-jewellery-in-chandigarh'
+    ];
+
+    expect(blogStories.map((story) => story.href)).toEqual(
+      expectedArticles.map((slug) => `/blog/${slug}`)
+    );
+    expect(blogArticles.map((article) => article.slug)).toEqual(expectedArticles);
+    expectedArticles.forEach((slug) => {
+      const article = blogArticleBySlug(slug);
+      expect(article?.sections).toHaveLength(3);
+      expect(article?.sections.every((section) => section.paragraphs.length > 0)).toBe(true);
+      expect(article?.cta.href).toMatch(/^\//);
+    });
+    expect(blogArticleBySlug('retired-wordpress-post')).toBeUndefined();
+
+    const publicCopy = JSON.stringify({ blogStories, blogArticles });
+    expect(publicCopy).not.toMatch(/https?:\/\/sunaarbystj\.com\//i);
+    expect(publicCopy).not.toMatch(/\b(kitty|lucky draw|revenue|profit|daily sale|purchase rate)\b/i);
+    expect(publicCopy).not.toMatch(/\b(add to cart|checkout|buy now|online order)\b/i);
   });
 });

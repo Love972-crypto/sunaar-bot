@@ -21,6 +21,7 @@ import { SiteContextProvider, usePublishedCollections, useSiteContext } from './
 import { SunaarBrand } from './SunaarBrand';
 import { MotionRuntimeProvider, useMotionRuntime } from './motion/MotionRuntime';
 import { collections } from './siteData';
+import { storeRouteForId } from './seoContent';
 
 const primaryLinks = [
   { to: '/trust-lab', label: 'Trust Lab' },
@@ -243,7 +244,7 @@ function SiteFooter() {
           <Link to="/" className="site-wordmark is-footer" aria-label="Sunaar home">
             <SunaarBrand />
           </Link>
-          <p>Gold, diamond and bridal jewellery, with verified showroom guidance across Chandigarh, Delhi and Jaipur.</p>
+          <p>Gold, diamond and bridal jewellery, with verified showroom guidance across Chandigarh, Delhi NCR, Noida and Jaipur.</p>
           <div className="social-links" aria-label="Sunaar social links">
             <a href="https://www.instagram.com/sunaarbystj/" target="_blank" rel="noreferrer" aria-label="Instagram">
               <Instagram />
@@ -260,6 +261,9 @@ function SiteFooter() {
           <Link to="/promises">Our promises</Link>
           <Link to="/services">Services & care</Link>
           <Link to="/trust-lab">Trust Lab</Link>
+          <Link to="/gold-rate">Gold rate</Link>
+          <Link to="/hallmark-huid">Hallmark & HUID</Link>
+          <Link to="/old-gold-exchange">Old gold exchange</Link>
           <Link to="/testimonials">Video testimonials</Link>
           <Link to="/gold-scheme">Gold scheme</Link>
           <Link to="/loyalty">Loyalty</Link>
@@ -285,7 +289,7 @@ function SiteFooter() {
             <article key={showroom.id}>
               <MapPin size={15} aria-hidden="true" />
               <div>
-                <h3>{showroom.city}</h3>
+                <h3><Link to={storeRouteForId(showroom.id)}>{showroom.city}</Link></h3>
                 <p>{showroom.address}</p>
                 <a href={`tel:${showroom.phone.replace(/[^\d+]/g, '')}`}>{showroom.phone}</a>
               </div>

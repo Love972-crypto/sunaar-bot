@@ -65,6 +65,11 @@ describe('public lead routes', () => {
           address: 'Jaipuria Mansion, Plot No. A-1, Arvind Marg, Panch Batti, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001',
           phone: '+91 9875932144',
           timing: '11:00 AM to 8:30 PM',
+          pincode: '302001',
+          email: 'jmi.sunaar@thestjgroup.com',
+          directionsUrl: 'https://maps.example/jaipur',
+          latitude: 26.916139,
+          longitude: 75.810239,
           displayOrder: 0,
           isVisible: true
         },
@@ -92,7 +97,16 @@ describe('public lead routes', () => {
 
       expect(contextResponse.status).toBe(200);
       expect(context.showrooms).toEqual([
-        expect.objectContaining({ id: 'jaipur', name: 'Jaipur showroom', phone: '+91 9875932144' })
+        expect.objectContaining({
+          id: 'jaipur',
+          name: 'Jaipur showroom',
+          phone: '+91 9875932144',
+          pincode: '302001',
+          email: 'jmi.sunaar@thestjgroup.com',
+          directionsUrl: 'https://maps.example/jaipur',
+          latitude: 26.916139,
+          longitude: 75.810239
+        })
       ]);
       expect(JSON.stringify(context)).not.toContain('Hidden test showroom');
       expect(context.whatsappUrl).toBe('https://wa.me/917028970289');
@@ -128,7 +142,7 @@ describe('public lead routes', () => {
         fetchedAt: '2026-07-26T09:00:00.000Z',
         sourceType: 'official_website'
       });
-      expect(body.showrooms).toHaveLength(6);
+      expect(body.showrooms).toHaveLength(7);
       expect(body.showrooms).toContainEqual(
         expect.objectContaining({
           id: 'jaipur',
@@ -138,6 +152,13 @@ describe('public lead routes', () => {
           phone: '+91 9875932144'
         })
       );
+      expect(body.showrooms).toContainEqual(expect.objectContaining({
+        id: 'noida',
+        name: 'Wave One, Sector 18',
+        pincode: '201301',
+        email: 'n18.sunaar@thestjgroup.com',
+        phone: '+91 7028970289'
+      }));
     } finally {
       await server.close();
     }
@@ -189,7 +210,7 @@ describe('public lead routes', () => {
 
       expect(response.status).toBe(200);
       expect(body.goldRate).toBeNull();
-      expect(body.showrooms).toHaveLength(6);
+      expect(body.showrooms).toHaveLength(7);
     } finally {
       await server.close();
     }

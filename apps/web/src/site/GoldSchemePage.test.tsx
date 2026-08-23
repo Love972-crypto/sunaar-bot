@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GoldSchemePage } from './InfoPages';
+import { GoldSchemePage, resolveMediaFirstProgress } from './InfoPages';
 import {
   GOLD_SCHEME_FACTS_DISCLAIMER,
   GOLD_SCHEME_PROHIBITED_TERMS,
@@ -54,6 +54,14 @@ afterEach(() => {
 });
 
 describe('Sunaar official gold purchase schemes page', () => {
+  it('finishes media before revealing story and detail copy', () => {
+    expect(resolveMediaFirstProgress(-1)).toEqual({ progress: 0, mediaProgress: 0, phase: 'media' });
+    expect(resolveMediaFirstProgress(0.34)).toEqual({ progress: 0.34, mediaProgress: 0.5, phase: 'media' });
+    expect(resolveMediaFirstProgress(0.68)).toEqual({ progress: 0.68, mediaProgress: 1, phase: 'story' });
+    expect(resolveMediaFirstProgress(0.84)).toEqual({ progress: 0.84, mediaProgress: 1, phase: 'details' });
+    expect(resolveMediaFirstProgress(2)).toEqual({ progress: 1, mediaProgress: 1, phase: 'details' });
+  });
+
   it('renders both supplied schemes without the superseded public claims', () => {
     const { container } = render(<GoldSchemePage />);
     const copy = container.textContent ?? '';
@@ -86,13 +94,16 @@ describe('Sunaar official gold purchase schemes page', () => {
       '/site/images/scheme-swarnanidhi-official.webp'
     ]);
     expect(container.querySelectorAll('.bandhan-journey__steps li')).toHaveLength(4);
-    expect(container.querySelectorAll('[data-scroll-video-section]')).toHaveLength(3);
-    expect(container.querySelectorAll('.scroll-video-composition')).toHaveLength(3);
+    expect(container.querySelectorAll('[data-scroll-video-section]')).toHaveLength(0);
+    expect(container.querySelectorAll('.scroll-video-composition')).toHaveLength(0);
+    expect(container.querySelectorAll('[data-gold-scheme-autoplay]')).toHaveLength(3);
     expect(container.querySelectorAll('video')).toHaveLength(3);
-    expect(container.querySelector('video source[src="/site/media/bandhan-hero-scrub.mp4"]')).toBeTruthy();
-    expect(container.querySelector('video source[src="/site/media/bandhan-milestones-scrub.mp4"]')).toBeTruthy();
-    expect(container.querySelector('video source[src="/site/media/bandhan-redemption-scrub.mp4"]')).toBeTruthy();
-    expect(container.querySelector('video[autoplay]')).toBeNull();
+    expect(container.querySelector('video source[src="/site/media/bandhan-hero-loop.mp4"]')).toBeTruthy();
+    expect(container.querySelector('video source[src="/site/media/bandhan-coin-journey.mp4"]')).toBeTruthy();
+    expect(container.querySelector('video source[src="/site/media/bandhan-redemption-loop.mp4"]')).toBeTruthy();
+    expect(container.querySelectorAll('video[autoplay]')).toHaveLength(3);
+    expect(container.querySelectorAll('video[loop]')).toHaveLength(3);
+    expect(Array.from(container.querySelectorAll('video')).every((video) => video.dataset.playbackRate === '1.2')).toBe(true);
     expect(container.querySelectorAll('.bandhan-faq details')).toHaveLength(9);
     expect(copy).not.toContain('200 accounts');
     expect(copy).not.toContain('Rs.2,000-Rs.6,000');

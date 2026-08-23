@@ -4,6 +4,7 @@ export type StoreId =
   | 'lajpat-nagar'
   | 'rajouri-garden'
   | 'pitampura'
+  | 'noida'
   | 'jaipur';
 export type StoreBeatId = 'intro' | 'tricity' | 'delhi' | 'jaipur' | 'outro';
 
@@ -50,7 +51,7 @@ export const STORE_VIDEO_POSTER_MOBILE = '/site/video/stores/stores-poster-mobil
 export const BEATS: StoreBeat[] = [
   { id: 'intro', in: 0, out: 7, stores: [] },
   { id: 'tricity', in: 14, out: 16.5, stores: ['chandigarh', 'manimajra'] },
-  { id: 'delhi', in: 22, out: 24.5, stores: ['lajpat-nagar', 'rajouri-garden', 'pitampura'] },
+  { id: 'delhi', in: 22, out: 24.5, stores: ['lajpat-nagar', 'rajouri-garden', 'pitampura', 'noida'] },
   { id: 'jaipur', in: 30, out: 32.5, stores: ['jaipur'] },
   { id: 'outro', in: 38, out: 40, stores: [] }
 ];
@@ -60,7 +61,7 @@ export const BEATS: StoreBeat[] = [
 export const STORE_OVERLAY_BEATS: StoreBeat[] = [
   { id: 'intro', in: 0, out: 0.205, stores: [] },
   { id: 'tricity', in: 0.325, out: 0.435, stores: ['chandigarh', 'manimajra'] },
-  { id: 'delhi', in: 0.525, out: 0.635, stores: ['lajpat-nagar', 'rajouri-garden', 'pitampura'] },
+  { id: 'delhi', in: 0.525, out: 0.635, stores: ['lajpat-nagar', 'rajouri-garden', 'pitampura', 'noida'] },
   { id: 'jaipur', in: 0.725, out: 0.835, stores: ['jaipur'] },
   { id: 'outro', in: 0.925, out: 1, stores: [] }
 ];
@@ -71,6 +72,7 @@ export const PIN_POSITIONS: Record<StoreId, StorePosition> = {
   pitampura: { x: 46, y: 31 },
   'rajouri-garden': { x: 44, y: 40 },
   'lajpat-nagar': { x: 52, y: 46 },
+  noida: { x: 61, y: 44 },
   jaipur: { x: 48, y: 33 }
 };
 
@@ -81,6 +83,7 @@ export const PIN_POSITIONS_MOBILE: Record<StoreId, StorePosition> = {
   pitampura: { x: 45, y: 44 },
   'rajouri-garden': { x: 35, y: 46.8 },
   'lajpat-nagar': { x: 60, y: 49.5 },
+  noida: { x: 70, y: 47.8 },
   jaipur: { x: 48, y: 44.6 }
 };
 
@@ -159,6 +162,21 @@ export const STORES: CinematicStore[] = [
     pin: PIN_POSITIONS.pitampura,
     card: { side: 'left', offsetY: -182 },
     mobileCard: { direction: 'up', offsetY: -285, leaderLength: 132 }
+  },
+  {
+    id: 'noida',
+    city: 'Noida',
+    name: 'Wave One, Sector 18',
+    address: 'Block G, GF, FF, SF, SCO/07, Wave One, Plot L2A, Sector 18, Noida, Uttar Pradesh 201301',
+    phone: '+91 7028970289',
+    hours: '11:00 AM - 8:30 PM',
+    email: 'n18.sunaar@thestjgroup.com',
+    directionsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Block%20G%2C%20GF%2C%20FF%2C%20SF%2C%20SCO%2F07%2C%20Wave%20One%2C%20Plot%20L2A%2C%20Sector%2018%2C%20Noida%2C%20Uttar%20Pradesh%20201301',
+    group: 'delhi',
+    pin: PIN_POSITIONS.noida,
+    card: { side: 'right', offsetY: 130 },
+    mobileCard: { direction: 'down', offsetY: 178, leaderLength: 176 }
   },
   {
     id: 'jaipur',

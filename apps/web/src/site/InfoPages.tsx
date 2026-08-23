@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import gsap from 'gsap';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useChatDock } from './ChatDockContext';
 import { DeferredImage } from './DeferredImage';
 import { selectEditorialVideoMode } from './media/adaptiveMedia';
@@ -46,8 +46,9 @@ import {
   safeGoldSchemeText,
   type GoldSchemeId
 } from './goldSchemeContent';
-import { blogStories, publicPromises, services } from './siteData';
+import { blogArticleBySlug, blogStories, publicPromises, services } from './siteData';
 import { StoresSection } from './stores/StoresSection';
+import { storeRouteForId } from './seoContent';
 
 type ScrollScrubVideoProps = {
   poster: string;
@@ -57,7 +58,25 @@ type ScrollScrubVideoProps = {
   label: string;
   managedSrc?: string;
   managedMimeType?: string;
+  mediaFirst?: boolean;
+  autoPlay?: boolean;
+  playbackRate?: number;
 };
+
+export type MediaFirstPhase = 'media' | 'story' | 'details';
+
+export function resolveMediaFirstProgress(progress: number): {
+  progress: number;
+  mediaProgress: number;
+  phase: MediaFirstPhase;
+} {
+  const bounded = Math.min(1, Math.max(0, progress));
+  return {
+    progress: bounded,
+    mediaProgress: Math.min(1, bounded / 0.68),
+    phase: bounded < 0.68 ? 'media' : bounded < 0.84 ? 'story' : 'details'
+  };
+}
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -98,18 +117,106 @@ function managedVideo(value: unknown, content: PublishedSiteSnapshot | null, fal
   };
 }
 
-function ScrollScrubVideo({ poster, webmSrc, mp4Src, scrubSrc, label, managedSrc, managedMimeType }: ScrollScrubVideoProps) {
+function ScrollScrubVideo({
+  poster,
+  webmSrc,
+  mp4Src,
+  scrubSrc,
+  label,
+  managedSrc,
+  managedMimeType,
+  mediaFirst = false,
+  autoPlay = false,
+  playbackRate = 1
+}: ScrollScrubVideoProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoFailed, setVideoFailed] = useState(false);
   const { tier, coarsePointer, scrollScrubEnabled } = useMotionRuntime();
-  const videoMode = selectEditorialVideoMode(tier, coarsePointer, scrollScrubEnabled);
+  const requestedVideoMode = selectEditorialVideoMode(tier, coarsePointer, scrollScrubEnabled);
+  const videoMode = autoPlay && requestedVideoMode !== 'static' ? 'autoplay' : requestedVideoMode;
+  const safePlaybackRate = Math.min(2, Math.max(0.5, playbackRate));
 
   useEffect(() => {
     if (videoMode === 'static' || videoFailed) return;
     const container = containerRef.current;
     const video = videoRef.current;
     if (!container || !video) return;
+
+    if (autoPlay) {
+      let isInView = false;
+      let mediaRequested = false;
+      let mediaObserver: IntersectionObserver | undefined;
+
+      const requestMedia = () => {
+        if (mediaRequested) return;
+        mediaRequested = true;
+        video.dataset.mediaState = 'loading';
+        video.preload = 'auto';
+        video.load();
+      };
+      const playWhenVisible = () => {
+        if (!isInView || document.hidden) return;
+        video.defaultPlaybackRate = safePlaybackRate;
+        video.playbackRate = safePlaybackRate;
+        void video.play().catch(() => {
+          video.dataset.mediaState = 'blocked';
+        });
+      };
+      const markMediaReady = () => {
+        video.dataset.mediaState = 'ready';
+        playWhenVisible();
+      };
+      const enforceViewportPlayback = () => {
+        if (!isInView || document.hidden) video.pause();
+      };
+      const handleVisibilityChange = () => {
+        if (document.hidden) video.pause();
+        else playWhenVisible();
+      };
+
+      container.dataset.videoMode = 'autoplay';
+      video.dataset.mediaState = 'waiting';
+      video.muted = true;
+      video.loop = true;
+      video.defaultPlaybackRate = safePlaybackRate;
+      video.playbackRate = safePlaybackRate;
+      video.addEventListener('canplay', markMediaReady);
+      video.addEventListener('play', enforceViewportPlayback);
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+
+      if ('IntersectionObserver' in window) {
+        mediaObserver = new IntersectionObserver(
+          (entries) => {
+            const entry = entries.find((candidate) => candidate.target === container);
+            if (!entry) return;
+            isInView = entry.isIntersecting;
+            if (isInView) {
+              requestMedia();
+              playWhenVisible();
+            } else {
+              video.pause();
+            }
+          },
+          { rootMargin: '160px 0px', threshold: [0, 0.12, 0.35] }
+        );
+        mediaObserver.observe(container);
+      } else {
+        isInView = true;
+        requestMedia();
+        playWhenVisible();
+      }
+
+      return () => {
+        isInView = false;
+        video.pause();
+        mediaObserver?.disconnect();
+        video.removeEventListener('canplay', markMediaReady);
+        video.removeEventListener('play', enforceViewportPlayback);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+        delete container.dataset.videoMode;
+      };
+    }
 
     const scrollSection = container.closest<HTMLElement>('[data-scroll-video-section]');
     const siteHeader = document.querySelector<HTMLElement>('.site-header');
@@ -178,10 +285,18 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, scrubSrc, label, managedSrc
       if (Math.abs(video.currentTime - boundedTarget) > 0.035) video.currentTime = boundedTarget;
     };
     const publishProgress = (progress: number) => {
-      const bounded = Math.min(1, Math.max(0, progress));
-      container.style.setProperty('--scroll-video-progress', bounded.toFixed(3));
+      const mediaState = resolveMediaFirstProgress(progress);
+      const bounded = mediaState.progress;
+      const mediaProgress = mediaFirst ? mediaState.mediaProgress : bounded;
+      container.style.setProperty('--scroll-video-progress', mediaProgress.toFixed(3));
+      if (scrollSection) {
+        scrollSection.style.setProperty('--scroll-video-progress', bounded.toFixed(3));
+        if (mediaFirst) {
+          scrollSection.dataset.scrollVideoPhase = mediaState.phase;
+        }
+      }
       if (Number.isFinite(video.duration) && video.duration > 0) {
-        targetVideoTime = bounded * video.duration;
+        targetVideoTime = mediaProgress * video.duration;
         writeTargetVideoTime();
       }
     };
@@ -223,9 +338,13 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, scrubSrc, label, managedSrc
       video.removeEventListener('seeked', writeTargetVideoTime);
       video.removeEventListener('canplay', markMediaReady);
       delete container.dataset.videoMode;
-      if (scrollSection) delete scrollSection.dataset.mediaMotion;
+      if (scrollSection) {
+        delete scrollSection.dataset.mediaMotion;
+        delete scrollSection.dataset.scrollVideoPhase;
+        scrollSection.style.removeProperty('--scroll-video-progress');
+      }
     };
-  }, [videoFailed, videoMode]);
+  }, [autoPlay, mediaFirst, safePlaybackRate, videoFailed, videoMode]);
 
   if (videoMode === 'static' || videoFailed) {
     return (
@@ -261,16 +380,20 @@ function ScrollScrubVideo({ poster, webmSrc, mp4Src, scrubSrc, label, managedSrc
         ref={videoRef}
         muted
         playsInline
-        preload="none"
+        autoPlay={autoPlay}
+        loop={autoPlay}
+        preload={autoPlay ? 'metadata' : 'none'}
+        data-playback-rate={autoPlay ? safePlaybackRate : undefined}
         aria-hidden="true"
         onError={() => setVideoFailed(true)}
       >
         {managedSrc && managedSrc !== webmSrc && managedSrc !== mp4Src
           ? <source src={managedSrc} type={managedMimeType} />
           : null}
-        <source src={scrubSrc ?? mp4Src} type="video/mp4" />
+        {autoPlay ? <source src={webmSrc} type="video/webm" /> : null}
+        <source src={autoPlay ? mp4Src : (scrubSrc ?? mp4Src)} type="video/mp4" />
       </video>
-      <span className="editorial-scroll-progress" aria-hidden="true" />
+      {autoPlay ? null : <span className="editorial-scroll-progress" aria-hidden="true" />}
     </div>
   );
 }
@@ -625,10 +748,10 @@ export function GoldSchemePage() {
     alt: 'Official Sunaar SwarnaNidhi gold purchase scheme customer book cover'
   });
   const journeyPoster = managedImage(journey.poster, content, {
-    src: '/site/images/bandhan-milestones-video-poster.webp', width: 1280, height: 720,
-    alt: 'Gold monthly milestones forming beside jewellery on a planning notebook'
+    src: '/site/images/bandhan-coin-journey-poster.webp', width: 1280, height: 720,
+    alt: 'Gold coins transforming into an ornate bracelet'
   });
-  const journeyVideo = managedVideo(journey.video, content, '/site/media/bandhan-milestones-loop.mp4');
+  const journeyVideo = managedVideo(journey.video, content, '/site/media/bandhan-coin-journey.mp4');
   const benefitsPoster = managedImage(benefits.poster, content, {
     src: '/site/images/bandhan-milestones-video-poster.webp', width: 1280, height: 720,
     alt: 'Gold monthly milestones forming beside jewellery on a planning notebook'
@@ -709,8 +832,8 @@ export function GoldSchemePage() {
 
   return (
     <div className="bandhan-page">
-      <section className="bandhan-hero scroll-video-story" data-scroll-video-section aria-labelledby="bandhan-title">
-        <div className="bandhan-hero__sticky scroll-video-composition">
+      <section className="bandhan-hero" data-gold-scheme-autoplay aria-labelledby="bandhan-title">
+        <div className="bandhan-hero__sticky">
           <div className="bandhan-hero__media">
             <ScrollScrubVideo
               poster={heroPoster.src}
@@ -720,6 +843,8 @@ export function GoldSchemePage() {
               managedSrc={heroVideo.src}
               managedMimeType={heroVideo.mimeType}
               label={heroVideo.label || heroPoster.alt}
+              autoPlay
+              playbackRate={1.2}
             />
           </div>
           <div className="bandhan-hero__veil" aria-hidden="true" />
@@ -829,18 +954,20 @@ export function GoldSchemePage() {
         aria-labelledby={`scheme-tab-${selectedScheme.id}`}
         data-active-scheme={selectedScheme.id}
         data-scheme-panel-stable="true"
-        data-scroll-video-section
+        data-gold-scheme-autoplay
       >
-        <div className="bandhan-journey__sticky scroll-video-composition">
+        <div className="bandhan-journey__sticky">
           <div className="bandhan-journey__media scheme-action-media" data-scheme-live>
             <ScrollScrubVideo
               poster={journeyPoster.src}
-              webmSrc="/site/media/bandhan-milestones-loop.webm"
-              mp4Src="/site/media/bandhan-milestones-loop.mp4"
-              scrubSrc="/site/media/bandhan-milestones-scrub.mp4"
+              webmSrc="/site/media/bandhan-coin-journey.webm"
+              mp4Src="/site/media/bandhan-coin-journey.mp4"
+              scrubSrc="/site/media/bandhan-coin-journey.mp4"
               managedSrc={journeyVideo.src}
               managedMimeType={journeyVideo.mimeType}
               label={journeyVideo.label || journeyPoster.alt}
+              autoPlay
+              playbackRate={1.2}
             />
             <small>{selectedScheme.name}: {selectedScheme.months} monthly steps, recorded against the official scheme schedule.</small>
           </div>
@@ -931,8 +1058,8 @@ export function GoldSchemePage() {
         </div>
       </section>
 
-      <section className="bandhan-scheme-benefit scroll-video-story" data-active-scheme={selectedScheme.id} data-scheme-panel-stable="true" data-scroll-video-section>
-        <div className="bandhan-scheme-benefit__sticky scroll-video-composition">
+      <section className="bandhan-scheme-benefit" data-active-scheme={selectedScheme.id} data-scheme-panel-stable="true" data-gold-scheme-autoplay>
+        <div className="bandhan-scheme-benefit__sticky">
           <div className="bandhan-scheme-benefit__media" data-scheme-live>
             <ScrollScrubVideo
               poster={benefitsPoster.src}
@@ -942,6 +1069,8 @@ export function GoldSchemePage() {
               managedSrc={benefitsVideo.src}
               managedMimeType={benefitsVideo.mimeType}
               label={benefitsVideo.label || benefitsPoster.alt}
+              autoPlay
+              playbackRate={1.2}
             />
           </div>
           <div className="bandhan-scheme-benefit__copy" data-scheme-live>
@@ -1146,9 +1275,9 @@ export function LoyaltyPage() {
           <p>
             <strong>{managedText(membership.validity, 'Badges valid for 2 years. Points valid for 12 months under the current official program terms.')}</strong>
           </p>
-          <a href={managedText(membership.officialUrl, 'https://sunaarbystj.com/loyalty-program/')} target="_blank" rel="noreferrer">
-            Read current official matrix <ArrowUpRight size={14} />
-          </a>
+          <Link to="/contact">
+            Confirm current program details <ArrowRight size={14} />
+          </Link>
         </div>
       </section>
     </>
@@ -1211,9 +1340,9 @@ export function ContactPage() {
         />
         <div className="contact-showroom-list" data-reveal>
           <p className="section-kicker">{managedText(locations.eyebrow, 'Verified locations')}</p>
-          <h2>{managedText(locations.heading, 'Six places to meet Sunaar.')}</h2>
+          <h2>{managedText(locations.heading, 'Seven places to meet Sunaar.')}</h2>
           {data?.showrooms.map((showroom) => (
-            <Link key={showroom.id} to="/stores">
+            <Link key={showroom.id} to={storeRouteForId(showroom.id)}>
               <MapPin size={15} />
               <span>
                 <strong>{showroom.city}</strong>
@@ -1251,8 +1380,8 @@ export function BlogPage() {
         {blogStories.slice(0, 3).map((story, index) => {
           const article = managedArticles[index] ?? {};
           const image = managedImage(article.media, content, story.image);
-          const href = managedText(article.href, story.href);
-          return <a key={`${href}-${index}`} href={href} target="_blank" rel="noreferrer" data-reveal>
+          const href = story.href;
+          return <Link key={`${href}-${index}`} to={href} data-reveal>
             <div>
               <DeferredImage
                 src={image.src}
@@ -1264,40 +1393,95 @@ export function BlogPage() {
               />
             </div>
             <span>{String(index + 1).padStart(2, '0')}</span>
-            <p className="section-kicker">Official Sunaar article</p>
+            <p className="section-kicker">Sunaar journal</p>
             <h2>{managedText(article.title, story.title)}</h2>
             <p>{managedText(article.excerpt, story.excerpt)}</p>
             <strong>
               Read article <ArrowUpRight size={15} />
             </strong>
-          </a>;
+          </Link>;
         })}
       </section>
     </>
   );
 }
 
+export function BlogArticlePage() {
+  const { slug } = useParams();
+  const article = blogArticleBySlug(slug);
+  if (!article) return <NotFoundPage />;
+
+  return (
+    <article className="legal-page">
+      <header data-text-reveal>
+        <p className="section-kicker">{article.kicker}</p>
+        <span className="text-motion-line" aria-hidden="true" />
+        <h1>{article.title}</h1>
+        <p>{article.introduction}</p>
+      </header>
+      <div className="legal-summary">
+        <DeferredImage
+          src={article.image.src}
+          width={article.image.width}
+          height={article.image.height}
+          alt={article.image.alt}
+          style={{ ...focalPointStyle(article.image), width: '100%', height: 'auto' }}
+          rootMargin="900px 0px"
+        />
+        {article.sections.map((section) => (
+          <section key={section.title} data-reveal>
+            <h2>{section.title}</h2>
+            {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            {section.checks ? (
+              <ul>
+                {section.checks.map((check) => (
+                  <li key={check}>
+                    <ShieldCheck size={16} />
+                    <span>{check}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        ))}
+        <Link to={article.cta.href}>
+          {article.cta.label} <ArrowRight size={15} />
+        </Link>
+        <p><Link to="/blog">Return to the Sunaar journal</Link></p>
+      </div>
+    </article>
+  );
+}
+
 const legalContent = {
   privacy: {
     title: 'Privacy Policy',
-    intro: 'How Sunaar describes the collection, use and protection of personal information.',
-    officialUrl: 'https://sunaarbystj.com/privacy-policy/',
+    intro: 'How the current Sunaar website collects, uses and protects information shared through public enquiries.',
+    notice:
+      'This local policy applies to the current Sunaar website and its showroom-first enquiry experience.',
     points: [
-      'Contact details may be used to respond to enquiries and provide customer support.',
-      'Sunaar states that it does not sell or rent personal information.',
-      'Marketing communication is tied to customer choice and applicable consent.',
-      'Customers may contact Sunaar to request an update or deletion of their personal data.'
+      'When you submit an enquiry or callback request, Sunaar may collect the details you provide, such as your name, phone number, city and jewellery interest.',
+      'Submitted information may be used to answer your request, arrange support and maintain the related customer-service record.',
+      'Promotional communication is tied to customer choice and applicable consent. You may ask Sunaar to stop such communication.',
+      'Sunaar does not sell or rent personal information. Information may be shared with trusted service providers where needed to operate the service, or with authorities where required by law.',
+      'Reasonable safeguards are used to protect personal information, although no internet or storage system can be guaranteed to be completely secure.',
+      'You may contact Sunaar to request an update or deletion of personal data, subject to applicable legal and record-keeping requirements.',
+      'This policy may be updated as the website and applicable requirements change. The version published on this route is the current website version.'
     ]
   },
   terms: {
     title: 'Terms of Use',
-    intro: 'The current official conditions governing use of Sunaar’s website and content.',
-    officialUrl: 'https://sunaarbystj.com/terms-of-use/',
+    intro: 'The conditions governing use of the current Sunaar public website, its content and enquiry tools.',
+    notice:
+      'This website is a catalogue, guidance and showroom-enquiry experience. No website message by itself creates a confirmed purchase.',
     points: [
-      'The website must be used only for lawful purposes.',
-      'Product descriptions, imagery and pricing may change, so final showroom confirmation remains important.',
-      'Sunaar’s logos, images, product designs, text and graphics are protected content.',
-      'The official terms describe governing law, limitations and the contact route for questions.'
+      'You may use the website only for lawful purposes and must not misuse its forms, chat, media or technical systems.',
+      'Jewellery imagery and descriptions are for guidance. Availability, purity, weight, size, certification, offers and final price are confirmed for the exact item at a Sunaar showroom.',
+      'Gold rates, offers and other time-sensitive information may change. A public website response is not a substitute for the final showroom invoice or written scheme terms.',
+      'Sunaar names, logos, imagery, product designs, text and graphics are protected content and may not be copied or distributed without permission.',
+      'Maps, WhatsApp and verified social links are third-party services with their own availability and policies.',
+      'The website may be updated, interrupted or corrected when necessary. Continued use after a published update means the latest terms apply.',
+      'Use of the website remains subject to applicable laws in India. Questions about these terms can be sent through the local contact route.'
     ]
   }
 };
@@ -1314,9 +1498,7 @@ export function LegalPage() {
         <p>{content.intro}</p>
       </header>
       <div className="legal-summary">
-        <p>
-          This summary does not replace the current policy hosted on Sunaar’s official website.
-        </p>
+        <p>{content.notice}</p>
         <ul>
           {content.points.map((point) => (
             <li key={point}>
@@ -1325,9 +1507,9 @@ export function LegalPage() {
             </li>
           ))}
         </ul>
-        <a href={content.officialUrl} target="_blank" rel="noreferrer">
-          Read the current official {content.title} <ArrowUpRight size={15} />
-        </a>
+        <Link to="/contact">
+          Contact Sunaar about {content.title.toLowerCase()} <ArrowRight size={15} />
+        </Link>
       </div>
     </section>
   );

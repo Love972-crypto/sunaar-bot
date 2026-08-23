@@ -22,6 +22,7 @@ import { isValidPublicPhone } from './leadValidation';
 import { focalPointStyle, useSiteContext } from './SiteContext';
 import type { PublicShowroom } from './SiteContext';
 import type { JewelleryPiece, SiteImage } from './siteData';
+import { storeRouteForId } from './seoContent';
 
 export function SectionHeading({
   kicker,
@@ -483,6 +484,7 @@ const showroomTabLabels: Record<string, string> = {
   lajpat: 'Lajpat Nagar',
   rajouri: 'Rajouri Garden',
   pitampura: 'Pitampura',
+  noida: 'Noida',
   jaipur: 'Jaipur'
 };
 
@@ -491,7 +493,7 @@ export type ShowroomRegion = 'all' | 'chandigarh' | 'delhi' | 'jaipur';
 export const showroomRegions: Array<{ id: ShowroomRegion; label: string }> = [
   { id: 'all', label: 'All showrooms' },
   { id: 'chandigarh', label: 'Chandigarh region' },
-  { id: 'delhi', label: 'New Delhi' },
+  { id: 'delhi', label: 'Delhi NCR' },
   { id: 'jaipur', label: 'Jaipur' }
 ];
 
@@ -501,6 +503,7 @@ const showroomCodes: Record<string, string> = {
   lajpat: 'LJN',
   rajouri: 'RJG',
   pitampura: 'PTM',
+  noida: 'NOI',
   jaipur: 'JAI'
 };
 
@@ -510,7 +513,10 @@ export function getShowroomRegion(showroomId: string): Exclude<ShowroomRegion, '
   return 'delhi';
 }
 
-export function getShowroomDirectionsUrl(showroom: Pick<PublicShowroom, 'name' | 'address' | 'city'>) {
+export function getShowroomDirectionsUrl(
+  showroom: Pick<PublicShowroom, 'name' | 'address' | 'city' | 'directionsUrl'>
+) {
+  if (showroom.directionsUrl) return showroom.directionsUrl;
   const query = encodeURIComponent(`${showroom.name}, ${showroom.address}, ${showroom.city}`);
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
 }
@@ -679,7 +685,7 @@ export function StoreFinder({ compact = false }: { compact?: boolean }) {
             <div className="store-network-codes">
               {(['chandigarh', 'delhi', 'jaipur'] as const).map((item) => (
                 <span key={item} className={getShowroomRegion(selected.id) === item ? 'active' : ''}>
-                  {item === 'chandigarh' ? 'CHD' : item === 'delhi' ? 'DEL' : 'JAI'}
+                  {item === 'chandigarh' ? 'CHD' : item === 'delhi' ? 'NCR' : 'JAI'}
                 </span>
               ))}
             </div>
@@ -725,6 +731,9 @@ export function StoreFinder({ compact = false }: { compact?: boolean }) {
               >
                 <MessageCircle size={16} /> Ask Sunaar
               </button>
+              <Link className="button-secondary" to={storeRouteForId(selected.id)}>
+                View showroom page <ArrowRight size={16} />
+              </Link>
             </div>
             <p className="store-profile-note">
               Sunday and holiday timings can vary. Please call or WhatsApp before travelling.

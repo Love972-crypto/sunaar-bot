@@ -23,6 +23,7 @@ export function StoresSection() {
       'lajpat-nagar': 'lajpat',
       'rajouri-garden': 'rajouri',
       pitampura: 'pitampura',
+      noida: 'noida',
       jaipur: 'jaipur'
     };
     return STORES.flatMap((store) => {
@@ -35,6 +36,7 @@ export function StoresSection() {
         address: published.address,
         phone: published.phone,
         hours: published.timing,
+        email: published.email ?? store.email,
         directionsUrl: published.directionsUrl ?? undefined,
         coords: typeof published.latitude === 'number' && typeof published.longitude === 'number'
           ? { lat: published.latitude, lng: published.longitude }
@@ -165,13 +167,13 @@ export function StoresSection() {
         </div>
         <div className={`cinematic-stores-intro${visibleBeat === 'intro' ? ' is-active' : ''}`}>
           <p>Our stores</p>
-          <h1>Six showrooms. One standard.</h1>
+          <h1>Seven showrooms. One standard.</h1>
           <span>Scroll to follow the journey</span>
         </div>
         <div className={`cinematic-stores-outro${visibleBeat === 'outro' ? ' is-active' : ''}`}>
           <p>Sunaar The Jeweller</p>
           <h2>Wherever you find us, you find the same promise.</h2>
-          <span>Chandigarh / Manimajra / New Delhi / Jaipur</span>
+          <span>Chandigarh / Manimajra / Delhi NCR / Noida / Jaipur</span>
         </div>
         <div className="cinematic-stores-progress" aria-hidden="true">
           <span />
@@ -179,7 +181,7 @@ export function StoresSection() {
       </div>
 
       <h2 id="cinematic-stores-title" className="cinematic-sr-only">
-        Six showrooms. One standard.
+        Seven showrooms. One standard.
       </h2>
     </section>
   );

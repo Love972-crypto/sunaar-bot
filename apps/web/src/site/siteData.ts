@@ -38,6 +38,25 @@ export type Collection = {
   pieces: JewelleryPiece[];
 };
 
+export type BlogArticleSection = {
+  title: string;
+  paragraphs: string[];
+  checks?: string[];
+};
+
+export type BlogArticle = {
+  slug: string;
+  kicker: string;
+  title: string;
+  introduction: string;
+  image: SiteImage;
+  sections: BlogArticleSection[];
+  cta: {
+    label: string;
+    href: string;
+  };
+};
+
 export const collections: Collection[] = [
   {
     slug: 'turkish-treasure',
@@ -234,7 +253,7 @@ export const blogStories = [
       height: 1241,
       alt: 'Traditional jewellery styling by Sunaar'
     },
-    href: 'https://sunaarbystj.com/traditional-necklace-for-saree/'
+    href: '/blog/traditional-necklace-for-saree'
   },
   {
     title: 'Finding the right jewellery showroom',
@@ -245,7 +264,7 @@ export const blogStories = [
       height: 1351,
       alt: 'Fine jewellery editorial by Sunaar'
     },
-    href: 'https://sunaarbystj.com/best-jewellery-showroom-near-me/'
+    href: '/blog/best-jewellery-showroom-near-me'
   },
   {
     title: 'Gold and diamond, in balance',
@@ -256,9 +275,172 @@ export const blogStories = [
       height: 717,
       alt: 'Gold and diamond jewellery story by Sunaar'
     },
-    href: 'https://sunaarbystj.com/1-diamond-jewellery-in-chandigarh/'
+    href: '/blog/diamond-jewellery-in-chandigarh'
   }
 ];
+
+export const blogArticles: BlogArticle[] = [
+  {
+    slug: 'traditional-necklace-for-saree',
+    kicker: 'Sunaar style guide',
+    title: 'Choosing a traditional necklace for a saree',
+    introduction:
+      'A considered necklace works with the saree, blouse neckline, occasion and the time you plan to wear it. Use these practical checks to narrow the choice before comparing real pieces at a showroom.',
+    image: {
+      src: '/site/images/blog-01.webp',
+      width: 900,
+      height: 1241,
+      alt: 'Traditional jewellery styling by Sunaar'
+    },
+    sections: [
+      {
+        title: 'Begin with the saree, not the display tray',
+        paragraphs: [
+          'Fabric, colour and zari already create a visual rhythm. A richly woven saree can carry a more detailed necklace, while a lighter drape often benefits from a cleaner silhouette.'
+        ],
+        checks: [
+          'Compare the necklace against the saree colour in natural and indoor light.',
+          'Let the occasion decide whether the look should feel ceremonial or easy to wear.',
+          'Keep comfort and expected wearing time part of the selection.'
+        ]
+      },
+      {
+        title: 'Let the neckline set the proportion',
+        paragraphs: [
+          'The visible space around the neckline changes how a necklace reads. Try the complete combination rather than judging a piece in isolation.'
+        ],
+        checks: [
+          'A high neckline usually needs clear separation from the necklace edge.',
+          'A deeper neckline can support a longer or more layered composition.',
+          'Earrings and other jewellery should support the necklace instead of competing with it.'
+        ]
+      },
+      {
+        title: 'Confirm the actual piece in person',
+        paragraphs: [
+          'Photos are useful for direction, but scale, weight, finish and colour can feel different in person. Current design availability, purity, weight and the final quote remain showroom-confirmed.'
+        ],
+        checks: [
+          'Carry a saree or blouse reference when possible.',
+          'Ask for purity and HUID guidance for the selected gold jewellery.',
+          'Request the complete item-specific quote before deciding.'
+        ]
+      }
+    ],
+    cta: {
+      label: 'Explore jewellery collections',
+      href: '/collections'
+    }
+  },
+  {
+    slug: 'best-jewellery-showroom-near-me',
+    kicker: 'Buying guidance',
+    title: 'How to choose the right jewellery showroom',
+    introduction:
+      'The right showroom should make purity, pricing and after-care easier to understand. These checks help you compare the experience without relying on a single headline or offer.',
+    image: {
+      src: '/site/images/blog-02.webp',
+      width: 900,
+      height: 1351,
+      alt: 'Fine jewellery editorial by Sunaar'
+    },
+    sections: [
+      {
+        title: 'Verify purity and documentation',
+        paragraphs: [
+          'For gold jewellery, ask to see the BIS hallmark and HUID on the actual piece. For diamond jewellery, ask what certification and item details apply to the selected design.'
+        ],
+        checks: [
+          'Check the purity mark on the exact jewellery you are considering.',
+          'Ask the team to explain the HUID and invoice details.',
+          'Keep the invoice and applicable certificate with your records.'
+        ]
+      },
+      {
+        title: 'Ask for an item-specific quote',
+        paragraphs: [
+          'A useful quote explains the current rate, purity, net weight, applicable making, taxes and design-specific charges. Offers should be confirmed against the eligible item and current showroom terms.'
+        ],
+        checks: [
+          'Compare like-for-like purity and weight.',
+          'Ask which parts of the quote may change with the selected design.',
+          'Do not treat a general promotional line as the final bill.'
+        ]
+      },
+      {
+        title: 'Look beyond the purchase moment',
+        paragraphs: [
+          'A showroom relationship also includes fit guidance, care assessment, repairs and clear contact routes. A considered visit should give you time to inspect and compare the real piece.'
+        ],
+        checks: [
+          'Confirm the showroom address and contact number before travelling.',
+          'Ask how future cleaning, resizing or repair assessment is handled.',
+          'Choose guidance that stays clear when you ask detailed questions.'
+        ]
+      }
+    ],
+    cta: {
+      label: 'Find a verified showroom',
+      href: '/stores'
+    }
+  },
+  {
+    slug: 'diamond-jewellery-in-chandigarh',
+    kicker: 'Diamond guidance',
+    title: 'Choosing diamond jewellery in Chandigarh',
+    introduction:
+      'A diamond piece is best compared through its stone details, setting, metal and documentation. The final choice should balance how it looks, how it wears and what is verified for that exact item.',
+    image: {
+      src: '/site/images/blog-03.webp',
+      width: 1200,
+      height: 717,
+      alt: 'Gold and diamond jewellery story by Sunaar'
+    },
+    sections: [
+      {
+        title: 'Understand the stone, not only the sparkle',
+        paragraphs: [
+          'Cut, colour, clarity and carat influence how a diamond looks and how it is valued. Ask the showroom team to explain these details for the exact piece in front of you.'
+        ],
+        checks: [
+          'Compare stones under more than one lighting condition.',
+          'Ask which grading or certification applies to the selected jewellery.',
+          'Confirm whether the stated carat refers to one stone or the total diamond weight.'
+        ]
+      },
+      {
+        title: 'Inspect the setting and metal together',
+        paragraphs: [
+          'The setting protects the stones and shapes the finished silhouette. Metal purity, construction, comfort and intended frequency of wear all belong in the same conversation.'
+        ],
+        checks: [
+          'Check the setting from the front, side and back.',
+          'Ask about the metal purity and hallmark details.',
+          'Try the piece for fit and movement before finalising it.'
+        ]
+      },
+      {
+        title: 'Confirm the final showroom quote',
+        paragraphs: [
+          'Diamond quality, carat, certification, setting, metal, making and current offer terms shape the final amount. Availability and the item-specific bill should always be confirmed at the showroom.'
+        ],
+        checks: [
+          'Request a written breakup for the selected piece.',
+          'Confirm current offer eligibility instead of assuming it applies to every design.',
+          'Keep the invoice and applicable item documentation safely.'
+        ]
+      }
+    ],
+    cta: {
+      label: 'Explore Diamond Love',
+      href: '/collections/diamond-love'
+    }
+  }
+];
+
+export function blogArticleBySlug(slug: string | undefined) {
+  return blogArticles.find((article) => article.slug === slug);
+}
 
 export function collectionBySlug(slug: string | undefined) {
   return collections.find((collection) => collection.slug === slug);

@@ -48,7 +48,14 @@ type MediaReference = {
 type PageContent = {
   title: string;
   isVisible: boolean;
-  seo: { title: string; description: string; shareImage?: MediaReference | null };
+  seo: {
+    title: string;
+    description: string;
+    shareImage?: MediaReference | null;
+    noIndex?: boolean;
+    author?: string;
+    reviewedAt?: string | null;
+  };
   sections: Record<string, unknown>;
 };
 
@@ -77,6 +84,7 @@ type StoreContent = {
   address: string;
   phone: string;
   timing: string;
+  email?: string | null;
   pincode?: string | null;
   directionsUrl?: string | null;
   latitude?: number | null;
@@ -505,6 +513,9 @@ function PagesView({ data, refresh, setMessage }: { data: WebsiteAdminData; refr
           <ToggleField label="Visible on website" checked={draft.isVisible} onChange={(checked) => setDraft({ ...draft, isVisible: checked })} disabled={!data.capabilities.canEditDrafts} />
           <Field label="SEO title"><input value={draft.seo.title} maxLength={160} onChange={(event) => setDraft({ ...draft, seo: { ...draft.seo, title: event.target.value } })} disabled={!data.capabilities.canEditDrafts} /></Field>
           <Field label="SEO description" wide><textarea value={draft.seo.description} maxLength={500} onChange={(event) => setDraft({ ...draft, seo: { ...draft.seo, description: event.target.value } })} disabled={!data.capabilities.canEditDrafts} /></Field>
+          <Field label="Content author"><input value={draft.seo.author ?? ''} maxLength={160} placeholder="Sunaar The Jeweller" onChange={(event) => setDraft({ ...draft, seo: { ...draft.seo, author: event.target.value || undefined } })} disabled={!data.capabilities.canEditDrafts} /></Field>
+          <Field label="Last reviewed"><input type="date" value={draft.seo.reviewedAt ?? ''} onChange={(event) => setDraft({ ...draft, seo: { ...draft.seo, reviewedAt: event.target.value || null } })} disabled={!data.capabilities.canEditDrafts} /></Field>
+          <ToggleField label="Exclude from search indexing" checked={draft.seo.noIndex ?? false} onChange={(checked) => setDraft({ ...draft, seo: { ...draft.seo, noIndex: checked } })} disabled={!data.capabilities.canEditDrafts} />
         </div>
         {draft.seo.shareImage ? (
           <MediaReferenceEditor
@@ -979,6 +990,7 @@ function StoresView({ data, refresh, setMessage }: { data: WebsiteAdminData; ref
           <Field label="City"><input required value={draft.city} onChange={(event) => set('city', event.target.value)} disabled={!data.capabilities.canEditDrafts} /></Field>
           <Field label="Address" wide><textarea required rows={4} value={draft.address} onChange={(event) => set('address', event.target.value)} disabled={!data.capabilities.canEditDrafts} /></Field>
           <Field label="Phone"><input required value={draft.phone} onChange={(event) => set('phone', event.target.value)} disabled={!data.capabilities.canEditDrafts} /></Field>
+          <Field label="Email"><input type="email" value={draft.email ?? ''} onChange={(event) => set('email', event.target.value || null)} disabled={!data.capabilities.canEditDrafts} /></Field>
           <Field label="Timing"><input required value={draft.timing} onChange={(event) => set('timing', event.target.value)} disabled={!data.capabilities.canEditDrafts} /></Field>
           <Field label="Pincode"><input inputMode="numeric" maxLength={6} value={draft.pincode ?? ''} onChange={(event) => set('pincode', event.target.value.replace(/\D/g, '').slice(0, 6) || null)} disabled={!data.capabilities.canEditDrafts} /></Field>
           <Field label="Directions link"><input value={draft.directionsUrl ?? ''} onChange={(event) => set('directionsUrl', event.target.value || null)} disabled={!data.capabilities.canEditDrafts} /></Field>
@@ -1224,6 +1236,7 @@ function newStoreTemplate(): StoreContent {
     address: '',
     phone: '',
     timing: '',
+    email: null,
     pincode: null,
     directionsUrl: null,
     latitude: null,

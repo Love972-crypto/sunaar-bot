@@ -88,7 +88,7 @@ describe('adaptive media profiles', () => {
       '/site/media/antique-necklace-scroll.mp4',
       '/site/media/service-care-action-loop.mp4',
       '/site/media/bandhan-hero-scrub.mp4',
-      '/site/media/bandhan-milestones-scrub.mp4',
+      '/site/media/bandhan-coin-journey.mp4',
       '/site/media/bandhan-redemption-scrub.mp4',
       '/site/video/stores/stores-scrub-desktop.mp4',
       '/site/video/stores/stores-scrub-mobile.mp4',

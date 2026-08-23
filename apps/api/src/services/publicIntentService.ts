@@ -51,8 +51,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isAboutSunaarQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Sunaar The Jeweller ek jewellery brand hai jiske 6 verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, aur Jaipur C Scheme me listed hain. Regular/non-custom sone ki jewellery par 0% making charges hain; custom orders par 5% making charges apply hote hain. ${contactLine}`
-        : `Sunaar The Jeweller is a jewellery brand with 6 verified showrooms in Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, and Jaipur C Scheme. Regular/non-custom gold jewellery has 0% making charges; custom orders have 5% making charges. ${contactLine}`,
+        ? `Sunaar The Jeweller ek jewellery brand hai jiske 7 verified showrooms Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, Noida Sector 18, aur Jaipur me listed hain. Regular/non-custom sone ki jewellery par 0% making charges hain; custom orders par 5% making charges apply hote hain. ${contactLine}`
+        : `Sunaar The Jeweller is a jewellery brand with 7 verified showrooms in Chandigarh, NAC Manimajra, New Delhi Lajpat Nagar, New Delhi Rajouri Garden, New Delhi Pitampura, Noida Sector 18, and Jaipur. Regular/non-custom gold jewellery has 0% making charges; custom orders have 5% making charges. ${contactLine}`,
       0.96,
       true,
       showroomSourceDocument()
@@ -69,8 +69,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isContactQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Sunaar ka main call/WhatsApp number hai: +91 7028970289.\n\nShowroom-specific numbers ke liye aap area bata sakte hain: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, Pitampura, ya Jaipur.`
-        : `Sunaar's main call/WhatsApp number is +91 7028970289.\n\nFor showroom-specific numbers, share the area: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, Pitampura, or Jaipur.`,
+        ? `Sunaar ka main call/WhatsApp number hai: +91 7028970289.\n\nShowroom-specific numbers ke liye aap area bata sakte hain: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, Pitampura, Noida, ya Jaipur.`
+        : `Sunaar's main call/WhatsApp number is +91 7028970289.\n\nFor showroom-specific numbers, share the area: Chandigarh, Manimajra, Lajpat Nagar, Rajouri Garden, Pitampura, Noida, or Jaipur.`,
       0.97,
       true,
       showroomSourceDocument()
@@ -93,8 +93,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isStoreTimingQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Jaipur C Scheme: 11:00 AM to 8:30 PM\n\nSunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.`
-        : `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Jaipur C Scheme: 11:00 AM to 8:30 PM\n\nPlease call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.`,
+        ? `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Noida, Wave One Sector 18: 11:00 AM to 8:30 PM\n7. Jaipur: 11:00 AM to 8:30 PM\n\nSunday/holiday timing confirm karne ke liye call/WhatsApp karein: +91 7028970289.`
+        : `Sunaar showroom timings:\n\n1. Chandigarh: 10:30 AM to 8:15 PM\n2. NAC Manimajra: 10:30 AM to 8:15 PM\n3. New Delhi Lajpat Nagar: 10:45 AM to 8:30 PM\n4. New Delhi Pitampura: 10:45 AM to 8:30 PM\n5. New Delhi Rajouri Garden: 10:45 AM to 8:30 PM\n6. Noida, Wave One Sector 18: 11:00 AM to 8:30 PM\n7. Jaipur: 11:00 AM to 8:30 PM\n\nPlease call/WhatsApp +91 7028970289 to confirm Sunday or holiday timings.`,
       0.97,
       true,
       showroomSourceDocument()
@@ -107,8 +107,8 @@ export async function publicFrontDoorAnswer(message: string): Promise<RagAnswer 
   if (isAmbiguousDelhiStoreQuestion(normalized)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Delhi me Sunaar ke 3 verified showroom options hain: Lajpat Nagar, Rajouri Garden, aur Pitampura. Aap apna area ya pincode bata dijiye, main closest practical option suggest kar dunga. Agar aap chahen to main teeno showrooms ki address/phone list bhi bhej sakta hoon.`
-        : `Sunaar has 3 verified Delhi showroom options: Lajpat Nagar, Rajouri Garden, and Pitampura. Please share your area or pincode and I will suggest the closest practical option. I can also share all three addresses and phone numbers.`,
+        ? `Delhi NCR me Sunaar ke 4 verified showroom options hain: Lajpat Nagar, Rajouri Garden, Pitampura, aur Noida Sector 18. Aap apna area ya pincode bata dijiye, main closest practical option suggest kar dunga. Main chaaron showrooms ki address/phone list bhi bhej sakta hoon.`
+        : `Sunaar has 4 verified Delhi NCR showroom options: Lajpat Nagar, Rajouri Garden, Pitampura, and Noida Sector 18. Please share your area or pincode and I will suggest the closest practical option. I can also share all four addresses and phone numbers.`,
       0.93,
       true,
       showroomSourceDocument()
@@ -518,8 +518,8 @@ function branchSpecificContactAnswer(text: string, language: TemplateLanguageMod
 
   return cannedAnswer(
     language === 'hinglish'
-      ? `Yeh verified Sunaar showroom detail hai:\n\n${displayName}\nAddress: ${branch.address}\nPhone: ${branch.phone}\n\nMain call/WhatsApp support ke liye: +91 7028970289.`
-      : `Here is the verified Sunaar showroom detail:\n\n${displayName}\nAddress: ${branch.address}\nPhone: ${branch.phone}\n\nFor main call/WhatsApp support: +91 7028970289.`,
+      ? `Yeh verified Sunaar showroom detail hai:\n\n${displayName}\nAddress: ${branch.address}\nPhone: ${branch.phone}\nRegular timing: ${branch.timing}\n\nMain call/WhatsApp support ke liye: +91 7028970289.`
+      : `Here is the verified Sunaar showroom detail:\n\n${displayName}\nAddress: ${branch.address}\nPhone: ${branch.phone}\nRegular timing: ${branch.timing}\n\nFor main call/WhatsApp support: +91 7028970289.`,
     0.97,
     true,
     showroomSourceDocument()
@@ -530,6 +530,7 @@ function specificShowroomFromText(text: string) {
   if (/\b(rajouri|vishal enclave)\b/.test(text)) return showroomById('rajouri');
   if (/\b(lajpat)\b/.test(text)) return showroomById('lajpat');
   if (/\b(pitampura|pittampura|nishant)\b/.test(text)) return showroomById('pitampura');
+  if (/\b(noida|wave one)\b|\bsector\s*18\b/.test(text)) return showroomById('noida');
   if (/\b(manimajra|nac|panchkula)\b/.test(text)) return showroomById('manimajra');
   if (/\b(chandigarh|sector 22)\b/.test(text)) return showroomById('chandigarh');
   if (/\b(jaipur|c scheme|ashok nagar|panch batti|arvind marg|jaipuria mansion|vaishali nagar|nemi nagar|s-25)\b/.test(text)) return showroomById('jaipur');
@@ -537,11 +538,12 @@ function specificShowroomFromText(text: string) {
 }
 
 type PincodeShowroom = {
-  id: 'chandigarh' | 'manimajra' | 'lajpat' | 'rajouri' | 'pitampura' | 'jaipur';
+  id: 'chandigarh' | 'manimajra' | 'lajpat' | 'rajouri' | 'pitampura' | 'noida' | 'jaipur';
   name: string;
   pincode: string;
   address: string;
   phone: string;
+  timing: string;
 };
 
 type PincodeSuggestion = {
@@ -560,42 +562,56 @@ const showroomNetwork: PincodeShowroom[] = [
     name: 'Chandigarh showroom',
     pincode: '160022',
     address: 'Sector 22D, SCF 22, Jewellery Market',
-    phone: '+91 86997-77022'
+    phone: '+91 86997-77022',
+    timing: '10:30 AM to 8:15 PM'
   },
   {
     id: 'manimajra',
     name: 'NAC Manimajra showroom',
     pincode: '160101',
     address: 'SCO 821, Sector 13',
-    phone: '+91 90565-55022'
+    phone: '+91 90565-55022',
+    timing: '10:30 AM to 8:15 PM'
   },
   {
     id: 'lajpat',
     name: 'New Delhi Lajpat Nagar showroom',
     pincode: '110024',
     address: 'E 23 A Central Market, Lajpat Nagar-2',
-    phone: '+91 90569-04615'
+    phone: '+91 90569-04615',
+    timing: '10:45 AM to 8:30 PM'
   },
   {
     id: 'rajouri',
     name: 'New Delhi Rajouri Garden showroom',
     pincode: '110027',
     address: 'A-21, Block D, Opp. Metro Pillar 403, Vishal Enclave, New Delhi',
-    phone: '+91 9875929296'
+    phone: '+91 9875929296',
+    timing: '10:45 AM to 8:30 PM'
   },
   {
     id: 'pitampura',
     name: 'New Delhi Pitampura showroom',
     pincode: '110034',
     address: '35, Nishant Kunj, Metro Pillar 334, North EX, Pitampura, Delhi-34',
-    phone: '+91 90569-05222'
+    phone: '+91 90569-05222',
+    timing: '10:45 AM to 8:30 PM'
+  },
+  {
+    id: 'noida',
+    name: 'Wave One, Sector 18 showroom',
+    pincode: '201301',
+    address: 'Block G, GF, FF, SF, SCO/07, Wave One, Plot L2A, Sector 18, Noida, Uttar Pradesh 201301',
+    phone: '+91 7028970289',
+    timing: '11:00 AM to 8:30 PM'
   },
   {
     id: 'jaipur',
     name: 'Jaipur showroom',
     pincode: '302001',
     address: 'Jaipuria Mansion, Plot No. A-1, Arvind Marg, Panch Batti, C Scheme, Ashok Nagar, Jaipur, Rajasthan 302001',
-    phone: '+91 9875932144'
+    phone: '+91 9875932144',
+    timing: '11:00 AM to 8:30 PM'
   }
 ];
 
@@ -629,6 +645,12 @@ const pincodeRouteHints: Record<string, PincodeRouteHint> = {
     routeLabel: 'Gurugram/NCR route group',
     reason: '122 route group NCR side ka hai, current network me Delhi showrooms nearest practical options hain.',
     showroomIds: ['rajouri', 'lajpat', 'pitampura'],
+    localVerified: true
+  },
+  '201': {
+    routeLabel: 'Noida route/sorting group',
+    reason: '201 route group Noida/Gautam Buddh Nagar side ka hai, isliye Noida Sector 18 showroom priority par hai.',
+    showroomIds: ['noida'],
     localVerified: true
   },
   '133': {
@@ -892,9 +914,9 @@ function cityShowroomAnswer(text: string, language: TemplateLanguageMode) {
   if (/\b(noida)\b/.test(text)) {
     return cannedAnswer(
       language === 'hinglish'
-        ? `Noida me Sunaar ka verified showroom currently listed nahi hai. NCR ke liye Delhi showroom options available hain: Lajpat Nagar, Rajouri Garden, aur Pitampura. Aap apna pincode/area bhej dein, main best option suggest kar dunga. Current details ke liye call/WhatsApp: +91 7028970289.`
-        : `Sunaar does not currently list a verified Noida showroom. For NCR, Delhi showroom options are available: Lajpat Nagar, Rajouri Garden, and Pitampura. Share your pincode/area and I will suggest the best option. For current details, call/WhatsApp: +91 7028970289.`,
-      0.93,
+        ? `Noida me Sunaar ka verified showroom hai:\n\nWave One, Sector 18 showroom\nAddress: Block G, GF, FF, SF, SCO/07, Wave One, Plot L2A, Sector 18, Noida, Uttar Pradesh 201301\nPhone: +91 7028970289\nRegular timing: 11:00 AM to 8:30 PM\n\nSunday/holiday timing visit se pehle confirm kar lein.`
+        : `Sunaar has a verified showroom in Noida:\n\nWave One, Sector 18 showroom\nAddress: Block G, GF, FF, SF, SCO/07, Wave One, Plot L2A, Sector 18, Noida, Uttar Pradesh 201301\nPhone: +91 7028970289\nRegular timing: 11:00 AM to 8:30 PM\n\nPlease confirm Sunday or holiday timing before visiting.`,
+      0.99,
       true,
       showroomSourceDocument()
     );
@@ -1284,7 +1306,7 @@ function isAmbiguousDelhiStoreQuestion(text: string) {
   const hasSingularStore = /\b(showroom|store|branch)\b/.test(text) && !/\b(showrooms|stores|branches)\b/.test(text);
   const asksNearest = /\b(nearest|near|nearby|closest|close|pass|paas)\b/.test(text);
   const asksForList = /\b(all|sab|sare|saare|list|kaha|kahan|where|locations|address|phone|number|details|batao)\b/.test(text);
-  const hasSpecificArea = /\b(lajpat|rajouri|pitampura|pittampura)\b/.test(text);
+  const hasSpecificArea = /\b(lajpat|rajouri|pitampura|pittampura|noida|wave one)\b|\bsector\s*18\b/.test(text);
   return hasDelhi && hasSingularStore && !hasSpecificArea && (asksNearest || !asksForList);
 }
 

@@ -817,6 +817,10 @@
     --mobile-card-shift-x: 10px;
   }
 
+  .cinematic-store-pin[data-store="noida"] {
+    --mobile-card-shift-x: -20px;
+  }
+
   .cinematic-pin-leader,
   .cinematic-store-pin--left .cinematic-pin-leader,
   .cinematic-store-pin--right .cinematic-pin-leader {
@@ -1050,7 +1054,7 @@
     right: auto;
     bottom: 22px;
     left: 12px;
-    width: min(220px, calc(33.333vw - 16px));
+    width: min(220px, calc(25vw - 15px));
     min-height: 0;
     max-height: calc(100svh - var(--stores-header-height) - 38px);
     padding: 8px 9px;
@@ -1066,15 +1070,29 @@
     width: min(270px, calc(50vw - 18px));
   }
 
-  .cinematic-store-pin[data-store="manimajra"] .cinematic-store-card,
-  .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-card {
+  .cinematic-store-pin[data-store="manimajra"] .cinematic-store-card {
     right: 12px;
     left: auto;
   }
 
+  .cinematic-store-pin[data-store="pitampura"] .cinematic-store-card {
+    right: auto;
+    left: 12px;
+  }
+
   .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-store-card {
-    --compact-card-x: -50%;
-    left: 50%;
+    right: auto;
+    left: calc(25vw + 4px);
+  }
+
+  .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-card {
+    right: auto;
+    left: calc(50vw + 1px);
+  }
+
+  .cinematic-store-pin[data-store="noida"] .cinematic-store-card {
+    right: 12px;
+    left: auto;
   }
 
   .cinematic-store-pin[data-store="jaipur"] .cinematic-store-card {

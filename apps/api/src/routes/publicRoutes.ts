@@ -10,7 +10,7 @@ import { deriveNormalizedLeadIntent, normalizeLeadPhone } from '../services/lead
 import { AppError } from '../utils/errors.js';
 import { createPublicSessionToken, verifyPublicSessionToken } from '../security/publicSession.js';
 import { getSunaarLiveGoldRate } from '../services/liveGoldRateService.js';
-import { SHOWROOM_TIMINGS, showroomData } from '../services/publicTemplateBrain.js';
+import { defaultSiteStores } from '../services/siteContentDefaults.js';
 import { getPublishedSiteSnapshot } from '../services/siteContentService.js';
 import { getSiteMediaFile } from '../services/siteMediaService.js';
 
@@ -202,7 +202,12 @@ router.get(
         city: store.city,
         address: store.address,
         phone: store.phone,
-        timing: store.timing
+        timing: store.timing,
+        pincode: store.pincode ?? null,
+        email: store.email ?? null,
+        directionsUrl: store.directionsUrl ?? null,
+        latitude: store.latitude ?? null,
+        longitude: store.longitude ?? null
       }));
     const publishedBrand = publishedSite?.businessFacts['brand.name']?.text;
     const publishedWhatsapp = publishedSite?.businessFacts['contact.whatsapp']?.url;
@@ -226,13 +231,18 @@ router.get(
           : null,
       showrooms: publishedStores?.length
         ? publishedStores
-        : Object.entries(showroomData).map(([id, showroom]) => ({
-            id,
+        : defaultSiteStores.map((showroom) => ({
+            id: showroom.key,
             name: showroom.name,
-            city: showroom.cityLabel,
+            city: showroom.city,
             address: showroom.address,
             phone: showroom.phone,
-            timing: SHOWROOM_TIMINGS[id as keyof typeof SHOWROOM_TIMINGS]
+            timing: showroom.timing,
+            pincode: showroom.pincode ?? null,
+            email: showroom.email ?? null,
+            directionsUrl: showroom.directionsUrl ?? null,
+            latitude: showroom.latitude ?? null,
+            longitude: showroom.longitude ?? null
           }))
     });
   })

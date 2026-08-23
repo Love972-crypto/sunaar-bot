@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { config, resolveGoldRateFallbackMode } from '../config.js';
 import { query, withTransaction } from '../db.js';
 
 const transactionQueryMock = vi.hoisted(() => vi.fn());
@@ -14,6 +15,7 @@ const suspiciousKey = 'live_gold_rate_suspicious_candidate';
 const ownerVerifiedKey = 'owner_verified_gold_rates';
 
 beforeEach(() => {
+  config.GOLD_RATE_FALLBACK_MODE = 'official_site';
   vi.mocked(query).mockReset();
   vi.mocked(withTransaction).mockReset();
   transactionQueryMock.mockReset();
@@ -58,6 +60,13 @@ function lastWrittenSetting(key: string) {
 }
 
 describe('live gold rate parser', () => {
+  it('defaults legacy homepage fallback off in production and on outside production', () => {
+    expect(resolveGoldRateFallbackMode('production')).toBe('disabled');
+    expect(resolveGoldRateFallbackMode('development')).toBe('official_site');
+    expect(resolveGoldRateFallbackMode('test')).toBe('official_site');
+    expect(resolveGoldRateFallbackMode('production', 'official_site')).toBe('official_site');
+  });
+
   it('extracts a valid Sunaar gold rate from page text', async () => {
     const { extractGoldRate, extractGoldRateDetails } = await import('../services/liveGoldRateService.js');
     const html = `<main>Today's Gold Rate: Rs.93,500/- (10g) 22kt</main>`;
@@ -291,6 +300,7 @@ describe('live gold rate parser', () => {
   });
 
   it('serves a fresh owner record before a conflicting fresh website cache', async () => {
+    config.GOLD_RATE_FALLBACK_MODE = 'disabled';
     const ownerRecord = {
       ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
       verifiedAt: new Date().toISOString(),
@@ -326,7 +336,38 @@ describe('live gold rate parser', () => {
     expect(vi.mocked(query).mock.calls.some(([, params]) => params?.[0] === cacheKey)).toBe(false);
   });
 
+  it('ignores legacy cache and makes no homepage request when production fallback is disabled', async () => {
+    config.GOLD_RATE_FALLBACK_MODE = 'disabled';
+    const websiteCache = {
+      text: "Today's Gold Rate: Rs.99,999/- (10g) 22kt",
+      sourceUrl: 'https://sunaarbystj.com/',
+      fetchedAt: new Date().toISOString(),
+      rate22ktPerGram: 9999
+    };
+    vi.mocked(query).mockImplementation(async (_text, params = []) => {
+      if (params[0] === cacheKey) return { rows: [{ value: JSON.stringify(websiteCache) }] } as never;
+      return { rows: [] } as never;
+    });
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { getGoldRateHealth, getSunaarLiveGoldRate } = await import('../services/liveGoldRateService.js');
+
+    await expect(getSunaarLiveGoldRate()).resolves.toBeNull();
+    await expect(getGoldRateHealth({ refresh: false })).resolves.toMatchObject({
+      status: 'failed',
+      available: false,
+      fresh: false,
+      stale: true,
+      source_url: 'sunaar://owner-verified-gold-rates',
+      sanity_status: 'not_available'
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(vi.mocked(query).mock.calls.some(([, params]) => params?.[0] === cacheKey)).toBe(false);
+  });
+
   it('fails closed when the owner record is expired even if its cached copy looks recent', async () => {
+    config.GOLD_RATE_FALLBACK_MODE = 'disabled';
     const now = Date.now();
     const expiredOwnerRecord = {
       ratesPer10g: { '24kt': 150000, '22kt': 137500, '18kt': 112500 },
@@ -348,7 +389,8 @@ describe('live gold rate parser', () => {
       if (params[0] === cacheKey) return { rows: [{ value: JSON.stringify(cachedOwnerRate) }] } as never;
       return { rows: [], rowCount: 0 } as never;
     });
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
 
     const { getGoldRateHealth, getSunaarLiveGoldRate } = await import('../services/liveGoldRateService.js');
 
@@ -357,8 +399,11 @@ describe('live gold rate parser', () => {
       status: 'failed',
       available: false,
       fresh: false,
-      stale: true
+      stale: true,
+      source_url: 'sunaar://owner-verified-gold-rates',
+      sanity_status: 'not_available'
     });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('does not serve a far-future cached rate when refresh fails', async () => {

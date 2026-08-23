@@ -648,7 +648,7 @@ export default function HomePage() {
         <div className="site-section showroom-finder-wrap">
           <SectionHeading
             kicker={text(showroomStory.eyebrow, 'Visit Sunaar')}
-            title={text(showroomStory.heading, 'Six verified showrooms. One warm welcome.')}
+            title={text(showroomStory.heading, 'Seven verified showrooms. One warm welcome.')}
             body={text(showroomStory.description, 'Choose Chandigarh, Manimajra, Delhi or Jaipur for a verified address, phone number and current timing.')}
             action={{ label: text(record(showroomStory.cta).label, 'All showroom details'), to: text(record(showroomStory.cta).href, '/stores') }}
           />

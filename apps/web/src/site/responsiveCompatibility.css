@@ -818,3 +818,488 @@
     font-size: 9px;
   }
 }
+
+/* Gold Scheme phone/tablet choreography: finish the media before introducing copy. */
+@media (max-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .bandhan-hero {
+    --scheme-media-split: 40%;
+  }
+
+  .bandhan-journey {
+    --scheme-media-split: 42%;
+  }
+
+  .bandhan-scheme-benefit {
+    --scheme-media-split: 38%;
+  }
+
+  .bandhan-hero__sticky,
+  .bandhan-journey__sticky,
+  .bandhan-scheme-benefit__sticky {
+    position: sticky !important;
+    display: block !important;
+    background: #0d120f;
+  }
+
+  .bandhan-hero__media,
+  .bandhan-journey__sticky > .bandhan-journey__media,
+  .bandhan-scheme-benefit__media {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: 100%;
+    height: var(--scheme-media-split) !important;
+    min-height: 0 !important;
+    overflow: hidden;
+    transition: height 640ms cubic-bezier(0.16, 0.72, 0.18, 1);
+    will-change: height;
+  }
+
+  .bandhan-hero[data-scroll-video-phase="media"] .bandhan-hero__media,
+  .bandhan-journey[data-scroll-video-phase="media"] .bandhan-journey__media,
+  .bandhan-scheme-benefit[data-scroll-video-phase="media"] .bandhan-scheme-benefit__media {
+    height: 100% !important;
+  }
+
+  .bandhan-hero__media .editorial-loop video,
+  .bandhan-hero__media .editorial-loop-poster,
+  .bandhan-hero__media .editorial-loop-fallback {
+    object-fit: cover !important;
+    object-position: center !important;
+    background: #0d120f;
+  }
+
+  .bandhan-journey__media .editorial-loop video,
+  .bandhan-journey__media .editorial-loop-poster,
+  .bandhan-journey__media .editorial-loop-fallback,
+  .bandhan-scheme-benefit__media .editorial-loop video,
+  .bandhan-scheme-benefit__media .editorial-loop-poster,
+  .bandhan-scheme-benefit__media .editorial-loop-fallback {
+    object-fit: cover !important;
+    object-position: 74% center !important;
+    background: #0d120f;
+  }
+
+  .bandhan-hero__veil {
+    display: none;
+  }
+
+  .bandhan-journey__media::after,
+  .bandhan-scheme-benefit__media::after {
+    z-index: 1;
+    opacity: 0.16;
+    background: linear-gradient(0deg, rgba(8, 12, 10, 0.46), transparent 44%);
+    box-shadow: none;
+    transition: opacity 420ms ease;
+  }
+
+  .bandhan-hero__content,
+  .bandhan-journey__sticky > .bandhan-journey__copy,
+  .bandhan-scheme-benefit__copy {
+    position: absolute !important;
+    z-index: 3;
+    top: var(--scheme-media-split) !important;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0;
+    padding: clamp(20px, 4.4vw, 38px);
+    align-items: flex-start;
+    justify-content: center;
+    overflow: hidden;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      top 640ms cubic-bezier(0.16, 0.72, 0.18, 1),
+      opacity 360ms ease,
+      transform 640ms cubic-bezier(0.16, 0.72, 0.18, 1);
+    will-change: top, opacity, transform;
+  }
+
+  .bandhan-hero__content {
+    background: linear-gradient(145deg, #0a1511, #10231c);
+  }
+
+  .bandhan-journey__copy {
+    background: linear-gradient(145deg, #5c192b, #701f35);
+  }
+
+  .bandhan-scheme-benefit__copy {
+    background: linear-gradient(145deg, #141310, #1b1914);
+  }
+
+  .bandhan-hero[data-scroll-video-phase="media"] .bandhan-hero__content,
+  .bandhan-journey[data-scroll-video-phase="media"] .bandhan-journey__copy,
+  .bandhan-scheme-benefit[data-scroll-video-phase="media"] .bandhan-scheme-benefit__copy {
+    top: 100% !important;
+    opacity: 0 !important;
+    pointer-events: none;
+    transform: translate3d(0, 28px, 0);
+  }
+
+  .bandhan-hero h1 {
+    max-width: 15ch;
+    margin-bottom: 14px;
+    font-size: clamp(36px, 6vw, 48px);
+    line-height: 0.98;
+  }
+
+  .bandhan-hero__content > p:not(.section-kicker):not(.bandhan-hero__note) {
+    max-width: 48rem;
+    margin-bottom: 16px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .bandhan-hero__actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bandhan-hero__actions > * {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding-right: 12px;
+    padding-left: 12px;
+    justify-content: center;
+    font-size: 11px;
+  }
+
+  .bandhan-hero__note {
+    margin-top: 13px;
+    font-size: 9px;
+  }
+
+  .bandhan-journey__copy h2,
+  .bandhan-scheme-benefit__copy h2 {
+    margin-bottom: 10px;
+    font-size: clamp(32px, 5.6vw, 48px);
+    line-height: 0.98;
+  }
+
+  .bandhan-journey__copy > p:not(.section-kicker):not(.bandhan-journey__confirmation),
+  .bandhan-scheme-benefit__copy > p:not(.section-kicker):not(.bandhan-scheme-benefit__offer) {
+    font-size: 11px;
+    line-height: 1.46;
+  }
+
+  .bandhan-months {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px 6px;
+  }
+
+  .bandhan-journey[data-scroll-video-phase="story"] .bandhan-journey__steps,
+  .bandhan-scheme-benefit[data-scroll-video-phase="story"] .bandhan-scheme-benefit__offer,
+  .bandhan-scheme-benefit[data-scroll-video-phase="story"] .bandhan-selected-benefit,
+  .bandhan-scheme-benefit[data-scroll-video-phase="story"] .bandhan-scheme-benefit__copy > button {
+    display: none;
+  }
+
+  .bandhan-journey[data-scroll-video-phase="details"] .bandhan-months,
+  .bandhan-journey[data-scroll-video-phase="details"] .bandhan-journey__copy > p:not(.section-kicker):not(.bandhan-journey__confirmation),
+  .bandhan-scheme-benefit[data-scroll-video-phase="details"] .bandhan-scheme-benefit__copy > p:not(.section-kicker):not(.bandhan-scheme-benefit__offer),
+  .bandhan-scheme-benefit[data-scroll-video-phase="details"] .bandhan-scheme-benefit__copy dl {
+    display: none;
+  }
+
+  .bandhan-journey[data-scroll-video-phase="details"] .bandhan-journey__steps {
+    margin: 8px 0 12px;
+  }
+
+  .bandhan-journey[data-scroll-video-phase="details"] .bandhan-journey__copy h2,
+  .bandhan-scheme-benefit[data-scroll-video-phase="details"] .bandhan-scheme-benefit__copy h2 {
+    font-size: clamp(29px, 5vw, 40px);
+  }
+}
+
+@media (max-width: 430px) and (prefers-reduced-motion: no-preference) {
+  .bandhan-hero {
+    --scheme-media-split: 34%;
+  }
+
+  .bandhan-journey {
+    --scheme-media-split: 36%;
+  }
+
+  .bandhan-scheme-benefit {
+    --scheme-media-split: 34%;
+  }
+
+  .bandhan-hero__content,
+  .bandhan-journey__copy,
+  .bandhan-scheme-benefit__copy {
+    padding: 16px 18px 18px;
+  }
+
+  .bandhan-hero h1 {
+    max-width: 13ch;
+    font-size: clamp(33px, 9.2vw, 39px);
+  }
+
+  .bandhan-hero__content > p:not(.section-kicker):not(.bandhan-hero__note) {
+    font-size: 11px;
+  }
+
+  .bandhan-hero__note {
+    display: none;
+  }
+
+  .bandhan-months {
+    margin: 10px 0 12px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px 4px;
+  }
+
+  .bandhan-months span {
+    width: 30px;
+    height: 30px;
+    margin-bottom: 5px;
+  }
+
+  .bandhan-months p,
+  .bandhan-journey__steps p {
+    font-size: 8px;
+  }
+
+  .bandhan-journey__confirmation {
+    margin-top: 8px;
+    padding: 9px 10px;
+    font-size: 9px;
+    line-height: 1.4;
+  }
+
+  .bandhan-scheme-benefit__copy dl {
+    margin: 8px 0;
+  }
+
+  .bandhan-scheme-benefit__copy dl > div {
+    min-height: 0;
+    padding: 6px 0;
+  }
+
+  .bandhan-scheme-benefit__offer,
+  .bandhan-selected-benefit {
+    margin-bottom: 8px;
+    padding: 9px 10px;
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 430px) and (max-height: 700px) and (prefers-reduced-motion: no-preference) {
+  .bandhan-hero,
+  .bandhan-journey,
+  .bandhan-scheme-benefit {
+    --scheme-media-split: 31%;
+  }
+
+  .bandhan-hero h1,
+  .bandhan-journey__copy h2,
+  .bandhan-scheme-benefit__copy h2 {
+    font-size: 30px;
+  }
+
+  .bandhan-hero__actions > * {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 1024px) and (max-height: 820px) and (orientation: landscape) and (prefers-reduced-motion: no-preference) {
+  .bandhan-hero {
+    --scheme-media-split: 30%;
+  }
+
+  .bandhan-journey,
+  .bandhan-scheme-benefit {
+    --scheme-media-split: 28%;
+  }
+
+  .bandhan-hero__content,
+  .bandhan-journey__sticky > .bandhan-journey__copy,
+  .bandhan-scheme-benefit__copy {
+    padding: 18px 28px 20px;
+  }
+
+  .bandhan-hero h1,
+  .bandhan-journey__copy h2,
+  .bandhan-scheme-benefit__copy h2 {
+    font-size: clamp(30px, 4.4vw, 40px);
+  }
+
+  .bandhan-months {
+    margin: 8px 0 10px;
+  }
+}
+
+/* Gold Scheme autoplay: ordinary page scrolling, with no pinned video runway. */
+.bandhan-page [data-gold-scheme-autoplay] {
+  position: relative !important;
+  height: auto !important;
+  overflow: visible;
+}
+
+.bandhan-page [data-gold-scheme-autoplay] .editorial-scroll-progress {
+  display: none;
+}
+
+.bandhan-hero[data-gold-scheme-autoplay] .bandhan-hero__sticky {
+  position: relative !important;
+  top: auto !important;
+  min-height: inherit !important;
+}
+
+.bandhan-journey[data-gold-scheme-autoplay] .bandhan-journey__sticky {
+  position: relative !important;
+  top: auto !important;
+  width: 100%;
+  height: auto !important;
+  min-height: clamp(760px, 88svh, 940px) !important;
+  display: grid !important;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.bandhan-journey[data-gold-scheme-autoplay] .bandhan-journey__sticky > .scheme-action-media,
+.bandhan-journey[data-gold-scheme-autoplay] .bandhan-journey__sticky > .scheme-action-copy {
+  grid-area: 1 / 1;
+  height: 100% !important;
+  min-height: inherit !important;
+}
+
+.bandhan-scheme-benefit[data-gold-scheme-autoplay] {
+  display: block !important;
+}
+
+.bandhan-scheme-benefit[data-gold-scheme-autoplay] .bandhan-scheme-benefit__sticky {
+  position: relative !important;
+  top: auto !important;
+  width: 100%;
+  height: auto !important;
+  min-height: 680px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.05fr) minmax(440px, 0.95fr);
+  overflow: hidden;
+}
+
+.bandhan-scheme-benefit[data-gold-scheme-autoplay] .bandhan-scheme-benefit__media,
+.bandhan-scheme-benefit[data-gold-scheme-autoplay] .bandhan-scheme-benefit__copy {
+  width: 100%;
+  height: auto !important;
+  min-height: 680px !important;
+}
+
+@media (max-width: 1024px) {
+  .bandhan-page [data-gold-scheme-autoplay] {
+    min-height: 0 !important;
+    display: block !important;
+    overflow: visible;
+  }
+
+  .bandhan-page [data-gold-scheme-autoplay] :is(
+    .bandhan-hero__sticky,
+    .bandhan-journey__sticky,
+    .bandhan-scheme-benefit__sticky
+  ) {
+    position: relative !important;
+    top: auto !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    overflow: visible;
+  }
+
+  .bandhan-page [data-gold-scheme-autoplay] :is(
+    .bandhan-hero__media,
+    .bandhan-journey__media,
+    .bandhan-scheme-benefit__media
+  ) {
+    position: relative !important;
+    inset: auto !important;
+    grid-area: auto !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #0d120f;
+    transition: none !important;
+    will-change: auto;
+  }
+
+  .bandhan-page [data-gold-scheme-autoplay] :is(
+    .bandhan-hero__content,
+    .bandhan-journey__copy,
+    .bandhan-scheme-benefit__copy
+  ) {
+    position: relative !important;
+    inset: auto !important;
+    grid-area: auto !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0;
+    padding: clamp(34px, 7vw, 64px) clamp(20px, 5vw, 44px);
+    overflow: visible;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+
+  .bandhan-page [data-gold-scheme-autoplay] :is(
+    .bandhan-hero__media,
+    .bandhan-journey__media,
+    .bandhan-scheme-benefit__media
+  ) :is(.editorial-loop, video, .editorial-loop-poster, .editorial-loop-fallback) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .bandhan-page [data-gold-scheme-autoplay] :is(
+    .bandhan-hero__media,
+    .bandhan-journey__media,
+    .bandhan-scheme-benefit__media
+  ) :is(video, .editorial-loop-poster, .editorial-loop-fallback) {
+    object-fit: contain !important;
+    object-position: center !important;
+    background: #0d120f;
+  }
+
+  .bandhan-hero[data-gold-scheme-autoplay] .bandhan-hero__veil,
+  .bandhan-journey[data-gold-scheme-autoplay] .bandhan-journey__media::after,
+  .bandhan-scheme-benefit[data-gold-scheme-autoplay] .bandhan-scheme-benefit__media::after {
+    display: none;
+  }
+
+  .bandhan-hero[data-gold-scheme-autoplay] .bandhan-hero__content {
+    background: linear-gradient(145deg, #0a1511, #10231c);
+  }
+
+  .bandhan-journey[data-gold-scheme-autoplay] .bandhan-journey__copy {
+    background: linear-gradient(145deg, #5c192b, #701f35);
+  }
+
+  .bandhan-scheme-benefit[data-gold-scheme-autoplay] .bandhan-scheme-benefit__copy {
+    background: linear-gradient(145deg, #141310, #1b1914);
+  }
+}
+
+@media (max-width: 430px) {
+  .bandhan-page [data-gold-scheme-autoplay] :is(
+    .bandhan-hero__content,
+    .bandhan-journey__copy,
+    .bandhan-scheme-benefit__copy
+  ) {
+    padding: 30px 18px 34px;
+  }
+}

@@ -149,12 +149,17 @@ describe('frozen public-site recovery behaviour', () => {
   });
 
   it('resets an empty showroom region to All', async () => {
-    const { rerender } = render(<StoreFinder />);
+    const renderFinder = () => (
+      <MemoryRouter>
+        <StoreFinder />
+      </MemoryRouter>
+    );
+    const { rerender } = render(renderFinder());
     fireEvent.click(screen.getByRole('button', { name: 'Jaipur' }));
     expect(screen.getByRole('button', { name: 'Jaipur' }).getAttribute('aria-pressed')).toBe('true');
 
     mockState.siteContext = siteContext([chandigarh]);
-    rerender(<StoreFinder />);
+    rerender(renderFinder());
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'All showrooms' }).getAttribute('aria-pressed')).toBe('true'));
     expect(screen.getByRole('tab', { name: /Chandigarh/ })).toBeTruthy();

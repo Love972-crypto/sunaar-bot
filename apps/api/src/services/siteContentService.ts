@@ -99,7 +99,7 @@ type MediaRow = {
 };
 
 let seedPromise: Promise<void> | null = null;
-const SITE_CONTENT_SCHEMA_VERSION = 7;
+const SITE_CONTENT_SCHEMA_VERSION = 8;
 
 export async function ensureSiteContentSeed() {
   if (!seedPromise) {
@@ -255,12 +255,154 @@ async function upgradeSitePageDrafts(execute: QueryExecutor) {
     );
   }
 
+  if (currentVersion > 0 && currentVersion < 8) {
+    await upgradeStoreNetworkToSchema8(execute);
+  }
+
   await execute(
     `INSERT INTO site_content_schema_state(singleton_id, schema_version, updated_at)
      VALUES(1,$1,datetime('now'))
      ON CONFLICT(singleton_id) DO UPDATE SET schema_version = excluded.schema_version, updated_at = excluded.updated_at`,
     [SITE_CONTENT_SCHEMA_VERSION]
   );
+}
+
+async function upgradeStoreNetworkToSchema8(execute: QueryExecutor) {
+  const noida = defaultSiteStores.find((store) => store.key === 'noida');
+  if (!noida) throw new Error('Schema 8 requires the canonical Noida showroom record.');
+
+  await execute(
+    `INSERT INTO site_stores(
+       store_key, display_order, is_visible, draft_content, published_content, draft_version, published_version
+     ) VALUES($1,$2,1,$3,$3,1,1)
+     ON CONFLICT(store_key) DO UPDATE SET
+       display_order = excluded.display_order,
+       is_visible = 1,
+       draft_content = excluded.draft_content,
+       published_content = excluded.published_content,
+       draft_version = site_stores.draft_version + 1,
+       published_version = site_stores.published_version + 1,
+       updated_at = datetime('now')`,
+    [noida.key, defaultSiteStores.findIndex((store) => store.key === noida.key), stringify(noida)]
+  );
+
+  for (const [displayOrder, store] of defaultSiteStores.entries()) {
+    await execute(
+      `UPDATE site_stores
+       SET display_order = $2, updated_at = datetime('now')
+       WHERE store_key = $1`,
+      [store.key, displayOrder]
+    );
+  }
+
+  for (const slug of ['home', 'stores', 'contact', 'loyalty', 'blog']) {
+    const result = await execute<PageRow>('SELECT * FROM site_pages WHERE slug = $1', [slug]);
+    const row = result.rows[0];
+    const defaults = defaultSitePages[slug];
+    if (!row || !defaults) continue;
+
+    const draft = migrateSchema8PageContent(slug, parseJson(row.draft_content, defaults));
+    const published = migrateSchema8PageContent(slug, parseJson(row.published_content, defaults));
+    const serializedDraft = stringify(draft);
+    const serializedPublished = stringify(published);
+    const draftChanged = serializedDraft !== row.draft_content;
+    const publishedChanged = serializedPublished !== row.published_content;
+    if (!draftChanged && !publishedChanged) continue;
+
+    const draftVersion = Number(row.draft_version) + (draftChanged ? 1 : 0);
+    const publishedVersion = Number(row.published_version) + (publishedChanged ? 1 : 0);
+    await execute(
+      `UPDATE site_pages
+       SET draft_content = $2, published_content = $3, draft_version = $4,
+           published_version = $5, updated_at = datetime('now')
+       WHERE slug = $1`,
+      [slug, serializedDraft, serializedPublished, draftVersion, publishedVersion]
+    );
+    if (draftChanged) {
+      await execute(
+        `INSERT OR IGNORE INTO site_page_revisions(page_id, version_number, content, revision_status)
+         VALUES($1,$2,$3,'draft')`,
+        [row.id, draftVersion, serializedDraft]
+      );
+    }
+  }
+
+  const active = await execute<{ id: string; snapshot: string }>(
+    `SELECT publication.id, publication.snapshot
+     FROM site_publication_state state
+     JOIN site_publications publication ON publication.id = state.active_publication_id
+     WHERE state.singleton_id = 1`
+  );
+  if (!active.rows[0]) return;
+
+  const versionResult = await execute<{ next_version: number }>(
+    'SELECT COALESCE(MAX(version_number), 0) + 1 AS next_version FROM site_publications'
+  );
+  const version = Number(versionResult.rows[0]?.next_version ?? 1);
+  const publishedAt = new Date().toISOString();
+  const snapshot = await buildSnapshot(execute, 'published', version, publishedAt);
+  const validation = await validateSiteSnapshot(snapshot, execute);
+  if (!validation.valid) {
+    throw new Error(`Schema 8 website migration is invalid: ${validation.issues.map((issue) => issue.message).join('; ')}`);
+  }
+  const previousSnapshot = parseJson<PublicSiteSnapshot | null>(active.rows[0].snapshot, null);
+  const changeSummary = summarizeChanges(previousSnapshot, snapshot);
+  const publication = await execute<{ id: string }>(
+    `INSERT INTO site_publications(
+       version_number, snapshot, validation_report, change_summary, source_publication_id,
+       publication_kind, published_at
+     ) VALUES($1,$2,$3,$4,$5,'publish',$6)
+     RETURNING id`,
+    [version, stringify(snapshot), stringify(validation), stringify(changeSummary), active.rows[0].id, publishedAt]
+  );
+  const publicationId = publication.rows[0]?.id;
+  if (!publicationId) throw new Error('Schema 8 website publication could not be created.');
+  await execute(
+    `UPDATE site_publication_state
+     SET active_publication_id = $1, updated_at = datetime('now')
+     WHERE singleton_id = 1`,
+    [publicationId]
+  );
+  for (const pageRow of (await execute<PageRow>('SELECT * FROM site_pages')).rows) {
+    await execute(
+      `INSERT OR IGNORE INTO site_page_revisions(
+         page_id, publication_id, version_number, content, revision_status
+       ) VALUES($1,$2,$3,$4,'published')`,
+      [pageRow.id, publicationId, pageRow.published_version, pageRow.published_content]
+    );
+  }
+}
+
+function migrateSchema8PageContent(slug: string, content: SitePageContent): SitePageContent {
+  const next = parseJson<SitePageContent>(stringify(content), content);
+  const sections = next.sections as Record<string, Record<string, unknown>>;
+
+  if (slug === 'home') {
+    const showroomStory = sections.showroomStory;
+    if (showroomStory?.heading === 'Six verified showrooms. One warm welcome.') {
+      showroomStory.heading = 'Seven verified showrooms. One warm welcome.';
+    }
+    if (showroomStory?.description === 'Choose Chandigarh, Manimajra, Delhi or Jaipur for a verified address, phone number and current timing.') {
+      showroomStory.description = 'Choose Chandigarh, Manimajra, Delhi NCR or Jaipur for a verified address, phone number and current timing.';
+    }
+  }
+  if (slug === 'stores' && sections.hero?.heading === 'Six destinations. One personal welcome.') {
+    sections.hero.heading = 'Seven destinations. One personal welcome.';
+  }
+  if (slug === 'contact' && sections.locations?.heading === 'Six places to meet Sunaar.') {
+    sections.locations.heading = 'Seven places to meet Sunaar.';
+  }
+  if (slug === 'loyalty' && sections.membership) {
+    sections.membership.officialUrl = '/contact';
+  }
+  if (slug === 'blog' && sections.articles) {
+    const defaults = defaultSitePages.blog.sections.articles as Record<string, Record<string, unknown>>;
+    for (const key of ['first', 'second', 'third']) {
+      const article = sections.articles[key] as Record<string, unknown> | undefined;
+      if (article && defaults[key]) article.href = defaults[key].href;
+    }
+  }
+  return next;
 }
 
 function mergeMissingContent(defaultValue: unknown, currentValue: unknown): unknown {

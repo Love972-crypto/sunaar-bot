@@ -177,7 +177,10 @@ const categories: Record<string, Omit<QaCase, 'id'>[]> = {
     c('showroom_location', 'P0', ['\u0A1A\u0A70\u0A21\u0A40\u0A17\u0A5C showroom details'], ['Chandigarh showroom', 'Sector 22D', '+91 86997 77022'], ['NAC Manimajra', 'Lajpat', 'Rajouri', 'Pitampura'], 'public_template_brain'),
     c('showroom_location', 'P0', ['Vishal Enclave store number'], ['Rajouri Garden showroom', 'Vishal Enclave', '+91 98759 29296'], ['Chandigarh showroom', 'NAC Manimajra', 'Lajpat', 'Pitampura'], 'public_template_brain'),
     c('showroom_location', 'P1', ['Panchkula showroom details'], ['NAC Manimajra', 'SCO 821', '+91 90565 55022'], ['Lajpat']),
-    c('showroom_location', 'P1', ['Delhi showrooms batao'], ['Lajpat', 'Rajouri', 'Pitampura'], ['Chandigarh showroom\nAddress'], 'public_template_brain'),
+    c('showroom_location', 'P1', ['Delhi showrooms batao'], ['Lajpat', 'Rajouri', 'Pitampura', 'Wave One, Sector 18'], ['Chandigarh showroom\nAddress'], 'public_template_brain'),
+    c('showroom_location', 'P0', ['Noida showroom details'], ['Wave One, Sector 18', '201301', '+91 7028970289'], ['showroom nahi', 'does not have a showroom'], 'public_template_brain'),
+    c('showroom_location', 'P0', ['201301 nearest showroom'], ['Wave One, Sector 18', '201301', '+91 7028970289'], ['showroom nahi', 'does not have a showroom'], 'public_template_brain'),
+    c('showroom_location', 'P0', ['Ghaziabad showroom details'], ['Ghaziabad'], ['Wave One, Sector 18', 'verified showroom hai'], 'public_template_brain', {}, undefined, undefined, ['does not have a showroom', 'showroom nahi hai']),
     c('showroom_location', 'P1', ['nearest showroom from Jaipur'], ['Jaipur showroom', 'C Scheme', 'Jaipuria Mansion', '9875932144'], ['showroom nahi', 'does not have a showroom', 'Vaishali Nagar'], 'public_template_brain', {}, undefined, 'english'),
     c('showroom_location', 'P1', ['140603 nearest showroom'], ['Chandigarh', 'NAC Manimajra'], ['New Delhi Pitampura'], 'public_template_brain')
   ],

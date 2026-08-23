@@ -23,6 +23,7 @@ SQLITE_DB_PATH=/data/sunaar-bot.sqlite
 UPLOAD_DIR=/data/uploads
 CHROMA_PATH=/data/chroma
 JWT_SECRET=replace-with-a-long-random-production-secret
+GOLD_RATE_FALLBACK_MODE=disabled
 PUBLIC_RATE_LIMIT_PER_MINUTE=30
 INTERNAL_RATE_LIMIT_PER_MINUTE=120
 WEBHOOK_RATE_LIMIT_PER_MINUTE=3000
@@ -45,6 +46,8 @@ AI_EMBEDDING_ARTIFACT_DIGEST=sha256:replace-with-64-character-model-artifact-dig
 `AI_EMBEDDING_REVISION` must be a commit SHA, not `main`, `production`, or a tag. The artifact digest must identify the exact model bytes used to build every persisted vector index. Changing either value requires rebuilding the customer KB and document vectors before release.
 
 `RAG_ANSWER_MODE=deterministic` with `AI_PROVIDER=local` is supported. If `RAG_ANSWER_MODE=llm`, use an implemented provider (`openai`, `gemini`, or `ollama`) with an explicit model and required credentials. Preflight validates configuration only; actual LLM endpoint/network health remains a separate controlled live readiness check.
+
+Gold rates published by an owner through the Internal admin are the production source for all three purities (24kt, 22kt, and 18kt). Keep `GOLD_RATE_FALLBACK_MODE=disabled` after `sunaarbystj.com` is cut over to this application; otherwise the API could read its own public page as a circular legacy source. When the owner rate is missing or older than its validity window, the public experience deliberately shows the safe ask-for-verified-rate state. `official_site` is available only as an explicit local/dev/test fallback while validating the legacy parser.
 
 For WhatsApp Cloud API:
 

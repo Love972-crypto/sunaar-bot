@@ -22,10 +22,17 @@ const LoyaltyPage = lazy(() => import('../site/InfoPages').then((module) => ({ d
 const StoresPage = lazy(() => import('../site/InfoPages').then((module) => ({ default: module.StoresPage })));
 const ContactPage = lazy(() => import('../site/InfoPages').then((module) => ({ default: module.ContactPage })));
 const BlogPage = lazy(() => import('../site/InfoPages').then((module) => ({ default: module.BlogPage })));
+const BlogArticlePage = lazy(() => import('../site/InfoPages').then((module) => ({ default: module.BlogArticlePage })));
 const LegalPage = lazy(() => import('../site/InfoPages').then((module) => ({ default: module.LegalPage })));
 const NotFoundPage = lazy(() => import('../site/InfoPages').then((module) => ({ default: module.NotFoundPage })));
 const TrustLabPage = lazy(() => import('../site/TrustLabPage'));
 const VideoTestimonialsPage = lazy(() => import('../site/VideoTestimonialsPage'));
+const StoreDetailPage = lazy(() =>
+  import('../site/SeoPages').then((module) => ({ default: module.StoreDetailPage }))
+);
+const SeoGuidePage = lazy(() =>
+  import('../site/SeoPages').then((module) => ({ default: module.SeoGuidePage }))
+);
 
 const INTRO_SESSION_KEY = 'sunaar-intro-seen';
 
@@ -66,6 +73,9 @@ function getRouteTransitionLabel(pathname: string) {
   if (pathname === '/') return 'The Sunaar experience';
   if (pathname === '/collections') return 'The collections';
   if (pathname.startsWith('/collections/')) return 'A signature collection';
+  if (pathname.startsWith('/blog/')) return 'A Sunaar journal story';
+  if (pathname.startsWith('/stores/')) return 'A verified Sunaar showroom';
+  if (pathname.startsWith('/gold-scheme/')) return 'A verified scheme guide';
 
   const labels: Record<string, string> = {
     '/about': 'Our story',
@@ -214,8 +224,18 @@ export function App() {
               <Route path="/testimonials" element={<VideoTestimonialsPage />} />
               <Route path="/loyalty" element={<LoyaltyPage />} />
               <Route path="/stores" element={<StoresPage />} />
+              <Route path="/stores/:slug" element={<StoreDetailPage />} />
               <Route path="/contact" element={<ContactPage />} />
+              <Route path="/gold-rate" element={<SeoGuidePage />} />
+              <Route path="/old-gold-exchange" element={<SeoGuidePage />} />
+              <Route path="/hallmark-huid" element={<SeoGuidePage />} />
+              <Route path="/making-charges-gst" element={<SeoGuidePage />} />
+              <Route path="/diamond-buying-guide" element={<SeoGuidePage />} />
+              <Route path="/gold-scheme/bandhan" element={<SeoGuidePage />} />
+              <Route path="/gold-scheme/swarnanidhi" element={<SeoGuidePage />} />
+              <Route path="/jewellery-care" element={<SeoGuidePage />} />
               <Route path="/blog" element={<BlogPage />} />
+              <Route path="/blog/:slug" element={<BlogArticlePage />} />
               <Route path="/privacy" element={<LegalPage />} />
               <Route path="/terms" element={<LegalPage />} />
               <Route path="*" element={<NotFoundPage />} />

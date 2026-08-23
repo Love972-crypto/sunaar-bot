@@ -1077,6 +1077,9 @@ function extractLeadShowroom(message: string) {
   if (/\b(lajpat)\b/.test(lower)) return { label: 'New Delhi Lajpat Nagar showroom', city: 'New Delhi' };
   if (/\b(rajouri)\b/.test(lower)) return { label: 'New Delhi Rajouri Garden showroom', city: 'New Delhi' };
   if (/\b(pitampura)\b/.test(lower)) return { label: 'New Delhi Pitampura showroom', city: 'New Delhi' };
+  if (/\b(noida|wave one)\b|\bsector\s*18\b/.test(lower)) {
+    return { label: 'Wave One, Sector 18 showroom', city: 'Noida' };
+  }
   if (/\b(delhi|new delhi)\b/.test(lower)) return { label: 'Delhi showroom option', city: 'New Delhi' };
   return null;
 }

@@ -266,10 +266,10 @@ describe('public template brain', () => {
     ['Rajouri Garden phone number', ['+91 9875929296'], ['+91 90569-04615', '+91 90569-05222']],
     ['Pitampura location', ['New Delhi Pitampura showroom'], ['Lajpat Nagar showroom\nAddress', 'Rajouri Garden showroom\nAddress']],
     ['Pitampura phone number', ['+91 90569-05222'], ['+91 90569-04615', '+91 9875929296']],
-    ['Delhi showrooms', ['New Delhi Lajpat Nagar showroom', 'New Delhi Rajouri Garden showroom', 'New Delhi Pitampura showroom'], ['Chandigarh showroom\nAddress']],
-    ['Delhi store list', ['New Delhi Lajpat Nagar showroom', 'New Delhi Rajouri Garden showroom', 'New Delhi Pitampura showroom'], ['NAC Manimajra showroom\nAddress']],
+    ['Delhi showrooms', ['New Delhi Lajpat Nagar showroom', 'New Delhi Rajouri Garden showroom', 'New Delhi Pitampura showroom', 'Wave One, Sector 18'], ['Chandigarh showroom\nAddress']],
+    ['Delhi store list', ['New Delhi Lajpat Nagar showroom', 'New Delhi Rajouri Garden showroom', 'New Delhi Pitampura showroom', 'Wave One, Sector 18'], ['NAC Manimajra showroom\nAddress']],
     ['Mohali showroom hai?', ['Mohali'], ['New Delhi Lajpat Nagar showroom\nAddress']],
-    ['Noida showroom hai?', ['Noida'], ['Chandigarh showroom\nAddress']],
+    ['Noida showroom hai?', ['Wave One, Sector 18', '201301', '+91 7028970289'], ['Chandigarh showroom\nAddress']],
     ['Gurgaon showroom hai?', ['Gurgaon'], ['NAC Manimajra showroom\nAddress']],
     ['Ambala me showroom hai?', ['Ambala'], ['New Delhi Pitampura showroom\nAddress']],
     ['Patiala Sunaar showroom?', ['Patiala'], ['New Delhi Rajouri Garden showroom\nAddress']],
@@ -1589,14 +1589,37 @@ describe('public template brain', () => {
     }
   });
 
-  it('keeps broad Delhi showroom requests scoped to all three Delhi showrooms', async () => {
+  it('keeps broad Delhi NCR requests scoped to all four NCR showrooms', async () => {
     const answer = await answerWithPublicTemplateBrain('Delhi showrooms');
 
     expect(answer?.answer).toContain('New Delhi Lajpat Nagar showroom');
     expect(answer?.answer).toContain('New Delhi Rajouri Garden showroom');
     expect(answer?.answer).toContain('New Delhi Pitampura showroom');
+    expect(answer?.answer).toContain('Wave One, Sector 18');
     expect(answer?.answer).not.toContain('Chandigarh showroom');
     expect(answer?.answer).not.toContain('NAC Manimajra showroom');
+  });
+
+  it.each([
+    ['Noida showroom details', 'showroom'],
+    ['Wave One Sunaar phone number', 'showroom'],
+    ['Sector 18 showroom timing', 'showroom'],
+    ['Noida showroom directions', 'directions'],
+    ['201301 nearest showroom', 'nearest_showroom']
+  ] as const)('routes the verified Noida request "%s" through %s', async (question, route) => {
+    const answer = await answerWithPublicTemplateBrain(question);
+
+    expect(answer?.resolved_intent).toBe(route);
+    expect(answer?.answer).toContain('Wave One, Sector 18');
+    expect(answer?.answer).toContain('+91 7028970289');
+    expect(answer?.answer).not.toMatch(/Noida.*(?:not|nahi).*showroom/is);
+  });
+
+  it('does not claim an unverified Ghaziabad showroom', async () => {
+    const answer = await answerWithPublicTemplateBrain('Ghaziabad showroom details');
+
+    expect(answer?.answer).toMatch(/does not have a showroom|showroom nahi hai/i);
+    expect(answer?.answer).not.toContain('Wave One, Sector 18');
   });
 
   it('answers gold-rate per gram questions with a per-gram value', async () => {
@@ -2552,7 +2575,7 @@ describe('public template brain', () => {
     expect(answer?.resolved_intent).toBe('about');
     expect(answer?.answer).toMatch(/22kt BIS hallmarked\/HUID/i);
     expect(answer?.answer).toContain('0% making charges');
-    expect(answer?.answer).toMatch(/6 verified customer showrooms/i);
+    expect(answer?.answer).toMatch(/7 verified customer showrooms/i);
     expect(answer?.answer).toMatch(/Karatmeter purity test/i);
     expect(answer?.answer).not.toContain('exact stock/photo/final price fake nahi bolunga');
     expect(answer?.answer).not.toContain('Please budget range');
@@ -2786,11 +2809,12 @@ describe('public template brain', () => {
     ['New Delhi Lajpat Nagar showroom', '+91 90569-04615', '10:45 AM to 8:30 PM'],
     ['New Delhi Rajouri Garden showroom', '+91 9875929296', '10:45 AM to 8:30 PM'],
     ['New Delhi Pitampura showroom', '+91 90569-05222', '10:45 AM to 8:30 PM'],
+    ['Wave One, Sector 18', '+91 7028970289', '11:00 AM to 8:30 PM'],
     ['Jaipur showroom', '+91 9875932144', '11:00 AM to 8:30 PM']
   ] as const)(
     'answers the website store CTA for %s with exact address, phone, and visit timing',
     async (showroom, phone, timing) => {
-      const question = `${showroom} ka address aur visit details batao`;
+      const question = `${showroom}${/showroom$/i.test(showroom) ? '' : ' showroom'} ka address aur visit details batao`;
       const answer = await answerWithPublicTemplateBrain(question);
 
       expect(answer?.resolved_intent).toBe('showroom');

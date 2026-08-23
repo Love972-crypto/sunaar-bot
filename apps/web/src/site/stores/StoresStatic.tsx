@@ -1,4 +1,6 @@
 import { Navigation, Phone } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { storeRouteForId } from '../seoContent';
 import { CinematicStore, getStoreDirectionsUrl, STORE_VIDEO_POSTER } from './stores.config';
 
 export function StoresStatic({ stores }: { stores: CinematicStore[] }) {
@@ -8,7 +10,7 @@ export function StoresStatic({ stores }: { stores: CinematicStore[] }) {
         <img src={STORE_VIDEO_POSTER} width="1280" height="720" alt="A gold-lit view of India from space" />
         <div>
           <p>Our stores</p>
-          <h1 id="stores-static-title">Six showrooms. One standard.</h1>
+          <h1 id="stores-static-title">Seven showrooms. One standard.</h1>
         </div>
       </div>
       <ol className="stores-static-list">
@@ -29,6 +31,7 @@ export function StoresStatic({ stores }: { stores: CinematicStore[] }) {
                   <Navigation aria-hidden="true" />
                   Directions
                 </a>
+                <Link to={storeRouteForId(store.id)}>Showroom page</Link>
               </div>
             </article>
           </li>
@@ -37,7 +40,7 @@ export function StoresStatic({ stores }: { stores: CinematicStore[] }) {
       <footer className="stores-static-closing">
         <p>Sunaar The Jeweller</p>
         <h2>Wherever you find us, you find the same promise.</h2>
-        <span>Chandigarh / Manimajra / New Delhi / Jaipur</span>
+        <span>Chandigarh / Manimajra / Delhi NCR / Noida / Jaipur</span>
       </footer>
     </section>
   );

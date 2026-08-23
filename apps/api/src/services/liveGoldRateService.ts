@@ -1,4 +1,5 @@
 import { query, withTransaction } from '../db.js';
+import { config } from '../config.js';
 import { AppError } from '../utils/errors.js';
 
 const sourceUrl = 'https://sunaarbystj.com/';
@@ -86,6 +87,8 @@ export async function getSunaarLiveGoldRate(): Promise<LiveGoldRate | null> {
   if (ownerVerified?.configured && !ownerVerified.stale) {
     return ownerRecordToLiveRate(ownerVerified);
   }
+  if (!isOfficialWebsiteFallbackEnabled()) return null;
+
   const storedCache = await readCachedRate();
   const cached = isOwnerVerifiedRate(storedCache) ? null : storedCache;
   const cachedAgeMs = cached ? timestampAgeMs(cached.fetchedAt) : null;
@@ -357,6 +360,7 @@ export async function getGoldRateHealth(
     }>(sanityKey);
     return buildGoldRateHealth(rate, sanity, now, refresh);
   } catch (error) {
+    const fallbackEnabled = isOfficialWebsiteFallbackEnabled();
     return {
       status: 'failed',
       available: false,
@@ -364,7 +368,7 @@ export async function getGoldRateHealth(
       fresh: false,
       stale: true,
       refresh_attempted: refresh,
-      source_url: sourceUrl,
+      source_url: fallbackEnabled ? sourceUrl : ownerVerifiedSourceUrl,
       sanity_status: 'fetch_failed',
       value_sanity_fail: false,
       rate_22kt_per_g: null,
@@ -393,7 +397,9 @@ function buildGoldRateHealth(
   const timestampWithinClockSkew = rawAgeMs !== null && rawAgeMs >= -maxFutureClockSkewMs;
   const ageMs = timestampWithinClockSkew ? Math.max(0, rawAgeMs) : rawAgeMs;
   const numericRate = rate?.rate22ktPerGram;
-  const isAcceptedSource = rate?.sourceUrl === sourceUrl || rate?.sourceUrl === ownerVerifiedSourceUrl;
+  const isAcceptedSource =
+    rate?.sourceUrl === ownerVerifiedSourceUrl ||
+    (isOfficialWebsiteFallbackEnabled() && rate?.sourceUrl === sourceUrl);
   const available = Boolean(
     rate?.text &&
       isAcceptedSource &&
@@ -410,7 +416,9 @@ function buildGoldRateHealth(
   );
   const freshnessLimitMs = rate?.sourceUrl === ownerVerifiedSourceUrl ? ownerVerifiedTtlMs : cacheTtlMs;
   const fresh = Boolean(available && timestampWithinClockSkew && ageMs !== null && ageMs < freshnessLimitMs);
-  const sanityStatus = sanity?.status ?? rate?.sanityStatus ?? (available ? (fresh ? 'cached_fresh' : 'cached_stale') : 'not_available');
+  const sanityStatus = available
+    ? (sanity?.status ?? rate?.sanityStatus ?? (fresh ? 'cached_fresh' : 'cached_stale'))
+    : 'not_available';
 
   return {
     status: available && sane && fresh ? 'active' : 'failed',
@@ -419,7 +427,7 @@ function buildGoldRateHealth(
     fresh,
     stale: !fresh,
     refresh_attempted: refreshAttempted,
-    source_url: rate?.sourceUrl ?? sourceUrl,
+    source_url: rate?.sourceUrl ?? (isOfficialWebsiteFallbackEnabled() ? sourceUrl : ownerVerifiedSourceUrl),
     sanity_status: sanityStatus,
     value_sanity_fail: valueSanityFail,
     rate_22kt_per_g: available && typeof numericRate === 'number' ? numericRate : null,
@@ -453,8 +461,14 @@ async function readRateWithoutRefresh(now: number): Promise<LiveGoldRate | null>
   if (ownerVerified?.configured && !ownerVerified.stale) {
     return ownerRecordToLiveRate(ownerVerified);
   }
+  if (!isOfficialWebsiteFallbackEnabled()) return null;
+
   const cached = await readCachedRate();
   return isOwnerVerifiedRate(cached) ? null : cached;
+}
+
+function isOfficialWebsiteFallbackEnabled() {
+  return config.GOLD_RATE_FALLBACK_MODE === 'official_site';
 }
 
 function isOwnerVerifiedRate(rate: LiveGoldRate | null) {

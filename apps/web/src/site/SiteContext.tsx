@@ -9,6 +9,11 @@ export type PublicShowroom = {
   address: string;
   phone: string;
   timing: string;
+  pincode?: string | null;
+  email?: string | null;
+  directionsUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type PublicSiteContext = {
@@ -44,6 +49,9 @@ export type PublishedPage = {
     title: string;
     description: string;
     shareImage?: PublishedMediaReference | null;
+    noIndex?: boolean;
+    author?: string;
+    reviewedAt?: string | null;
   };
   sections: Record<string, unknown>;
 };
@@ -123,7 +131,7 @@ type SiteContextValue = {
 };
 
 const SiteContext = createContext<SiteContextValue | null>(null);
-const SITE_CONTEXT_CACHE_KEY = 'sunaar-public-site-context-v3';
+const SITE_CONTEXT_CACHE_KEY = 'sunaar-public-site-context-v4';
 const SITE_CONTENT_CACHE_KEY = 'sunaar-public-site-content-v1';
 const SITE_CONTEXT_UPDATE_CHANNEL = 'sunaar-site-content-updates-v1';
 const SITE_CONTEXT_UPDATE_STORAGE_KEY = 'sunaar-site-content-update-signal-v1';
