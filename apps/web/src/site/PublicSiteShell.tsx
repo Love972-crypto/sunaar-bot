@@ -32,7 +32,7 @@ const primaryLinks = [
   { to: '/about', label: 'About' }
 ];
 
-function SiteHeader() {
+export function SiteHeader() {
   const { data, content, loading } = useSiteContext();
   const activeCollections = usePublishedCollections(collections);
   const visiblePrimaryLinks = primaryLinks.filter((link) => {
@@ -43,8 +43,10 @@ function SiteHeader() {
   const contactVisible = content?.pages.contact?.isVisible !== false;
   const { openChat } = useChatDock();
   const location = useLocation();
+  const isHome = location.pathname === '/';
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
+  const [homeHeaderScrolled, setHomeHeaderScrolled] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileMenuRef = useRef<HTMLElement>(null);
   const whatsappUrl = data?.whatsappUrl ?? 'https://wa.me/917028970289';
@@ -53,6 +55,30 @@ function SiteHeader() {
     setMobileOpen(false);
     setCollectionsOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isHome) {
+      setHomeHeaderScrolled(false);
+      return;
+    }
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setHomeHeaderScrolled(window.scrollY > 28);
+    };
+    const scheduleUpdate = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [isHome]);
 
   useEffect(() => {
     document.body.classList.toggle('site-mobile-menu-open', mobileOpen);
@@ -108,8 +134,19 @@ function SiteHeader() {
         .filter((entry): entry is { purity: '24kt' | '22kt' | '18kt'; rate: number } => typeof entry.rate === 'number')
     : [];
 
+  const headerClassName = [
+    'site-header',
+    isHome ? 'is-home is-cinematic-home' : '',
+    isHome ? (homeHeaderScrolled ? 'is-scrolled' : 'is-at-top') : '',
+    mobileOpen || collectionsOpen ? 'is-expanded' : ''
+  ].filter(Boolean).join(' ');
+
   return (
-    <header className={`site-header${location.pathname === '/' ? ' is-home' : ''}`}>
+    <header
+      className={headerClassName}
+      data-home-header-overlay={isHome ? 'true' : undefined}
+      data-header-state={isHome ? (homeHeaderScrolled ? 'scrolled' : 'top') : 'standard'}
+    >
       <div className="rate-strip">
         <span className={`rate-status${!loading && !verifiedRates.length ? ' is-unavailable' : ''}`} aria-hidden="true" />
         {loading ? (

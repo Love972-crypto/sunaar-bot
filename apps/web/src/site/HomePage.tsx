@@ -222,7 +222,10 @@ export default function HomePage() {
     if (!page || !header) return;
 
     const syncHeaderHeight = () => {
-      page.style.setProperty('--home-header-height', `${Math.ceil(header.getBoundingClientRect().height)}px`);
+      const cinematicOverlay = header.dataset.homeHeaderOverlay === 'true'
+        && window.matchMedia('(min-width: 861px)').matches;
+      const headerHeight = cinematicOverlay ? 0 : Math.ceil(header.getBoundingClientRect().height);
+      page.style.setProperty('--home-header-height', `${headerHeight}px`);
     };
 
     syncHeaderHeight();

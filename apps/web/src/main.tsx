@@ -6,6 +6,7 @@ import './styles.css';
 import './public.css';
 import './site/site.css';
 import './site/responsiveCompatibility.css';
+import './site/cinematicHeader.css';
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
