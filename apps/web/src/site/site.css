@@ -7654,7 +7654,7 @@ html[data-motion-tier="reduced"] :is(.opening-light-sweep, .diamond-offer-light-
   display: none;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 1024px) {
   .opening-journey-index {
     display: none;
   }
