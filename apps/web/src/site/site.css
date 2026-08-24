@@ -7470,6 +7470,12 @@ body.sunaar-intro-active {
 }
 
 @media (max-width: 560px) {
+  .diamond-offer-scroll-story {
+    --diamond-image-opacity: 0.68;
+    --diamond-image-x: 0px;
+    --diamond-image-scale: 1.025;
+  }
+
   .diamond-offer-image {
     inset: 0;
     width: 100%;
@@ -7479,7 +7485,14 @@ body.sunaar-intro-active {
 
   .diamond-offer-surface {
     z-index: 1;
-    opacity: 0.68;
+    background: linear-gradient(
+      180deg,
+      rgba(8, 17, 14, 0.08) 0%,
+      rgba(8, 17, 14, 0.18) 36%,
+      rgba(8, 17, 14, 0.68) 72%,
+      #08110e 100%
+    );
+    opacity: 1;
   }
 
   .diamond-offer-copy {
@@ -7671,6 +7684,11 @@ html[data-motion-tier="reduced"] :is(.opening-light-sweep, .diamond-offer-light-
     top: 104px;
     height: calc(100svh - 104px);
     min-height: 0;
+  }
+
+  .diamond-offer-scroll-story .diamond-offer-image {
+    opacity: clamp(0.68, var(--diamond-image-opacity), 0.94);
+    transform: translate3d(0, 0, 0) scale(var(--diamond-image-scale));
   }
 }
 

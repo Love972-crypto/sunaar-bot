@@ -25,6 +25,16 @@ export function savingAtProgress(progress: number, amount: number) {
   return Math.round((amount * savingProgress) / 50) * 50;
 }
 
+export function diamondVisualStateForWidth(viewportWidth: number) {
+  const isPhone = viewportWidth <= 560;
+  return {
+    startOpacity: isPhone ? 0.68 : 0.28,
+    endOpacity: isPhone ? 0.94 : 0.84,
+    startX: isPhone ? '0px' : '58px',
+    startScale: isPhone ? 1.025 : 1.065
+  };
+}
+
 export function useHomeOpeningMotion({
   scope,
   offer,
@@ -120,10 +130,11 @@ export function useHomeOpeningMotion({
 
     if (diamondSection) {
       const bounds = () => scrollBounds(diamondSection);
+      const diamondVisual = diamondVisualStateForWidth(window.innerWidth);
       gsap.set(diamondSection, {
-        '--diamond-image-opacity': 0.28,
-        '--diamond-image-x': '58px',
-        '--diamond-image-scale': 1.065,
+        '--diamond-image-opacity': diamondVisual.startOpacity,
+        '--diamond-image-x': diamondVisual.startX,
+        '--diamond-image-scale': diamondVisual.startScale,
         '--diamond-kicker-opacity': 0,
         '--diamond-kicker-y': '18px',
         '--diamond-value-opacity': 0,
@@ -156,7 +167,7 @@ export function useHomeOpeningMotion({
         }
       })
         .to(diamondSection, {
-          '--diamond-image-opacity': 0.84,
+          '--diamond-image-opacity': diamondVisual.endOpacity,
           '--diamond-image-x': '0px',
           '--diamond-image-scale': 1,
           duration: 0.61

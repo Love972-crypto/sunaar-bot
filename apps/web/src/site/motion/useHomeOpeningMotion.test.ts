@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { diamondPhaseAt, openingPhaseAt, savingAtProgress } from './useHomeOpeningMotion';
+import {
+  diamondPhaseAt,
+  diamondVisualStateForWidth,
+  openingPhaseAt,
+  savingAtProgress
+} from './useHomeOpeningMotion';
 
 describe('home opening motion phases', () => {
   it('keeps opening and diamond phases deterministic at their boundaries', () => {
@@ -15,5 +20,20 @@ describe('home opening motion phases', () => {
     expect(savingAtProgress(0.59, 15_000)).toBe(0);
     expect(savingAtProgress(0.705, 15_000)).toBe(7_500);
     expect(savingAtProgress(1, 15_000)).toBe(15_000);
+  });
+
+  it('keeps the phone diamond arrival visible without changing the desktop composition', () => {
+    expect(diamondVisualStateForWidth(390)).toEqual({
+      startOpacity: 0.68,
+      endOpacity: 0.94,
+      startX: '0px',
+      startScale: 1.025
+    });
+    expect(diamondVisualStateForWidth(1440)).toEqual({
+      startOpacity: 0.28,
+      endOpacity: 0.84,
+      startX: '58px',
+      startScale: 1.065
+    });
   });
 });
