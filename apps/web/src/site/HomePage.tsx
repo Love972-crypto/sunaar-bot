@@ -98,10 +98,24 @@ export default function HomePage() {
   const savingAmount = amount(zeroMakingSection.comparisonAmount, 12_000);
   const zeroMakingPercentage = amount(zeroMakingFact?.amount, 0);
   const diamondPercentage = amount(diamondOfferFact?.amount, amount(diamondOfferSection.percentage, 50));
-  const heroImage = publishedImage(heroSection.media, content, {
-    src: '/site/images/editorial-hero.webp', width: 1672, height: 941,
-    alt: 'Luxury Indian jewellery editorial created for the Sunaar website',
-    focalX: 0.68, focalY: 0.36, focalMobileX: 0.69, focalMobileY: 0.3
+  const heroMedia = record(heroSection.media);
+  const isLegacyDefaultHero = heroMedia.src === '/site/images/editorial-hero.webp' && !heroMedia.assetId;
+  const heroImage = publishedImage(isLegacyDefaultHero ? null : heroMedia, content, {
+    src: '/site/images/sanshi-hero-desktop-v1.webp', width: 1672, height: 941,
+    alt: 'Sunaar bride wearing a complete traditional gold jewellery ensemble',
+    focalX: 0.5, focalY: 0.5
+  });
+  const heroTabletLandscapeImage = publishedImage(heroMedia.tabletLandscape, content, {
+    src: '/site/images/sanshi-hero-tablet-landscape-v1.webp', width: 1448, height: 1086,
+    alt: heroImage.alt, focalX: 0.5, focalY: 0.5
+  });
+  const heroTabletPortraitImage = publishedImage(heroMedia.tabletPortrait, content, {
+    src: '/site/images/sanshi-hero-tablet-portrait-v1.webp', width: 1600, height: 2000,
+    alt: heroImage.alt, focalX: 0.5, focalY: 0.5
+  });
+  const heroMobileImage = publishedImage(heroMedia.mobile, content, {
+    src: '/site/images/sanshi-hero-mobile-v1.webp', width: 1080, height: 1920,
+    alt: heroImage.alt, focalX: 0.5, focalY: 0.5
   });
   const diamondImage = publishedImage(diamondOfferSection.media, content, {
     src: '/site/images/diamond-editorial-official.webp', width: 1400, height: 1751,
@@ -251,16 +265,16 @@ export default function HomePage() {
         aria-labelledby="zero-making-heading"
       >
         <div className="home-hero home-opening-sticky">
-          <img
+          <ResponsiveSiteImage
             className="home-hero-image"
-            src={heroImage.src}
-            width={heroImage.width}
-            height={heroImage.height}
-            alt={heroImage.alt}
-            style={focalPointStyle(heroImage)}
+            pictureClassName="home-hero-picture"
+            desktop={heroImage}
+            tabletLandscape={heroTabletLandscapeImage}
+            tabletPortrait={heroTabletPortraitImage}
+            mobile={heroMobileImage}
             loading="eager"
             decoding="async"
-            {...{ fetchpriority: 'high' }}
+            fetchPriority="high"
           />
           <div className="home-hero-shade" aria-hidden="true" />
           <span className="opening-light-sweep" aria-hidden="true" />

@@ -78,8 +78,8 @@ export function useHomeOpeningMotion({
         '--opening-terms-progress': 0,
         '--opening-marker-progress': 0,
         '--opening-marker-scale': 0.72,
-        '--opening-image-scale': 1.025,
-        '--opening-image-x': '0.7%',
+        '--opening-image-scale': 1,
+        '--opening-image-x': '0%',
         '--opening-light-x': '-24vw',
         '--opening-journey-progress': 0
       });

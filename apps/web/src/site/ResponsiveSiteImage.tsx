@@ -24,6 +24,8 @@ type ResponsiveSiteImageProps = Omit<
   desktop: SiteImage;
   mobile?: SiteImage;
   tablet?: SiteImage;
+  tabletLandscape?: SiteImage;
+  tabletPortrait?: SiteImage;
   pictureClassName?: string;
   loading?: 'eager' | 'lazy';
   rootMargin?: string;
@@ -58,6 +60,8 @@ export function ResponsiveSiteImage({
   desktop,
   mobile,
   tablet,
+  tabletLandscape,
+  tabletPortrait,
   pictureClassName = '',
   loading = 'lazy',
   rootMargin = '800px 0px',
@@ -70,6 +74,8 @@ export function ResponsiveSiteImage({
   const [requested, setRequested] = useState(loading === 'eager');
   const phoneImage = mobile ?? desktop.mobile ?? tablet?.mobile ?? tablet;
   const tabletImage = tablet ?? desktop.mobile ?? mobile;
+  const portraitTabletImage = tabletPortrait ?? tabletImage;
+  const landscapeTabletImage = tabletLandscape ?? tabletImage;
 
   useEffect(() => {
     const image = imageRef.current;
@@ -117,6 +123,8 @@ export function ResponsiveSiteImage({
       className={['responsive-site-picture', pictureClassName].filter(Boolean).join(' ')}
       data-desktop-src={desktop.src}
       data-tablet-src={tabletImage?.src}
+      data-tablet-landscape-src={landscapeTabletImage?.src}
+      data-tablet-portrait-src={portraitTabletImage?.src}
       data-mobile-src={phoneImage?.src}
       data-image-state={requested ? 'requested' : 'waiting'}
     >
@@ -126,7 +134,19 @@ export function ResponsiveSiteImage({
           srcSet={requested ? phoneImage.src : TRANSPARENT_PIXEL}
         />
       ) : null}
-      {tabletImage ? (
+      {portraitTabletImage ? (
+        <source
+          media="(min-width: 621px) and (max-width: 1024px) and (orientation: portrait)"
+          srcSet={requested ? portraitTabletImage.src : TRANSPARENT_PIXEL}
+        />
+      ) : null}
+      {landscapeTabletImage ? (
+        <source
+          media="(min-width: 621px) and (max-width: 1024px) and (orientation: landscape)"
+          srcSet={requested ? landscapeTabletImage.src : TRANSPARENT_PIXEL}
+        />
+      ) : null}
+      {tabletImage && !tabletPortrait && !tabletLandscape ? (
         <source
           media="(max-width: 1024px)"
           srcSet={requested ? tabletImage.src : TRANSPARENT_PIXEL}

@@ -6060,8 +6060,8 @@ body.sunaar-intro-active {
   --opening-terms-progress: 0;
   --opening-marker-progress: 0;
   --opening-marker-scale: 0.72;
-  --opening-image-scale: 1.025;
-  --opening-image-x: 0.7%;
+  --opening-image-scale: 1;
+  --opening-image-x: 0%;
   --opening-light-x: -24vw;
   --opening-journey-progress: 0;
   position: relative;
@@ -6081,7 +6081,7 @@ body.sunaar-intro-active {
 .home-opening .home-hero-image {
   z-index: 0;
   transform: translate3d(var(--opening-image-x), 0, 0) scale(var(--opening-image-scale));
-  transform-origin: 68% 50%;
+  transform-origin: 50% 50%;
   will-change: transform;
 }
 
@@ -6467,7 +6467,7 @@ body.sunaar-intro-active {
 
 .motion-ready .home-opening .home-hero-image {
   opacity: 0;
-  transform: translate3d(2%, 0, 0) scale(1.075);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .motion-entered .home-opening .home-hero-image {
@@ -6698,7 +6698,7 @@ body.sunaar-intro-active {
   }
 
   .home-opening .home-hero-image {
-    transform: scale(1.025) !important;
+    transform: scale(1) !important;
   }
 
   .home-opening .home-hero-copy,
@@ -9970,8 +9970,19 @@ html[data-motion-tier="reduced"] .site-route-transition {
 }
 
 .home-page-editorial .home-opening .home-hero-image {
-  object-position: 50% top;
-  transform-origin: 68% top;
+  object-fit: contain;
+  object-position: center;
+  transform-origin: center;
+  background: #211315;
+}
+
+.home-page-editorial .home-opening .home-hero-picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #211315;
 }
 
 @media (max-width: 860px) {
@@ -9980,7 +9991,7 @@ html[data-motion-tier="reduced"] .site-route-transition {
   }
 
   .home-page-editorial .home-opening .home-hero-image {
-    object-position: 66% top;
+    object-position: center;
   }
 }
 
@@ -9990,7 +10001,7 @@ html[data-motion-tier="reduced"] .site-route-transition {
   }
 
   .home-page-editorial .home-opening .home-hero-image {
-    object-position: 67% top;
+    object-position: center;
   }
 
   .home-page-editorial .home-hero-copy h1 {

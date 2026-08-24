@@ -24,6 +24,25 @@ describe('responsive public-site imagery', () => {
     expect(markup).toContain('data-mobile-src="/mobile.webp"');
   });
 
+  it('art-directs portrait and landscape tablets independently', () => {
+    const markup = renderToStaticMarkup(
+      <ResponsiveSiteImage
+        desktop={{ src: '/desktop.webp', width: 1600, height: 900, alt: 'Desktop editorial' }}
+        tabletLandscape={{ src: '/tablet-landscape.webp', width: 1400, height: 1050, alt: 'Tablet landscape editorial' }}
+        tabletPortrait={{ src: '/tablet-portrait.webp', width: 1200, height: 1500, alt: 'Tablet portrait editorial' }}
+        mobile={{ src: '/mobile.webp', width: 900, height: 1600, alt: 'Mobile editorial' }}
+        loading="eager"
+      />
+    );
+
+    expect(markup).toContain('media="(min-width: 621px) and (max-width: 1024px) and (orientation: portrait)"');
+    expect(markup).toContain('srcSet="/tablet-portrait.webp"');
+    expect(markup).toContain('media="(min-width: 621px) and (max-width: 1024px) and (orientation: landscape)"');
+    expect(markup).toContain('srcSet="/tablet-landscape.webp"');
+    expect(markup).toContain('data-tablet-portrait-src="/tablet-portrait.webp"');
+    expect(markup).toContain('data-tablet-landscape-src="/tablet-landscape.webp"');
+  });
+
   it('uses the Website Admin phone image embedded in the desktop record when no override prop is needed', () => {
     const markup = renderToStaticMarkup(
       <ResponsiveSiteImage
@@ -110,11 +129,17 @@ describe('responsive public-site imagery', () => {
     expect(css).toContain('max-width: min(76vw, 310px)');
   });
 
-  it('preserves the approved hero focal point while keeping non-hero Diamond portraits face-safe', () => {
+  it('keeps the responsive bridal hero uncropped while preserving non-hero Diamond face safety', () => {
     const home = readFileSync(resolve(process.cwd(), 'src/site/HomePage.tsx'), 'utf8');
     const css = readFileSync(resolve(process.cwd(), 'src/site/site.css'), 'utf8');
 
-    expect(home).toContain('focalX: 0.68, focalY: 0.36, focalMobileX: 0.69, focalMobileY: 0.3');
+    expect(home).toContain("src: '/site/images/sanshi-hero-desktop-v1.webp'");
+    expect(home).toContain("src: '/site/images/sanshi-hero-tablet-landscape-v1.webp'");
+    expect(home).toContain("src: '/site/images/sanshi-hero-tablet-portrait-v1.webp'");
+    expect(home).toContain("src: '/site/images/sanshi-hero-mobile-v1.webp'");
+    expect(css).toMatch(/\.home-page-editorial \.home-opening \.home-hero-image\s*\{[^}]*object-fit:\s*contain;/s);
+    expect(css).toContain('--opening-image-scale: 1;');
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.home-opening \.home-hero-image\s*\{[^}]*transform:\s*scale\(1\) !important;/);
     expect(home).toContain('focalX: 0.5, focalY: 0, focalMobileX: 0.52, focalMobileY: 0');
     expect(css).toMatch(/\.diamond-offer-image\s*\{[^}]*object-position:\s*50% top !important;/s);
     expect(css).toMatch(/\.collection-tile--diamond-love \.collection-art-picture img\s*\{[^}]*object-position:\s*50% top !important;/s);

@@ -105,12 +105,36 @@ export const defaultSitePages: Record<string, SitePageContent> = {
         primaryCta: { label: 'Explore collections', href: '/collections' },
         secondaryCta: { label: 'Find a showroom', href: '/stores' },
         media: {
-          src: '/site/images/editorial-hero.webp',
-          alt: 'Luxury Indian jewellery editorial created for the Sunaar website',
+          src: '/site/images/sanshi-hero-desktop-v1.webp',
+          alt: 'Sunaar bride wearing a complete traditional gold jewellery ensemble',
           width: 1672,
           height: 941,
-          focalX: 0.68,
-          focalY: 0.36
+          focalX: 0.5,
+          focalY: 0.5,
+          tabletLandscape: {
+            src: '/site/images/sanshi-hero-tablet-landscape-v1.webp',
+            alt: 'Sunaar bride wearing a complete traditional gold jewellery ensemble',
+            width: 1448,
+            height: 1086,
+            focalX: 0.5,
+            focalY: 0.5
+          },
+          tabletPortrait: {
+            src: '/site/images/sanshi-hero-tablet-portrait-v1.webp',
+            alt: 'Sunaar bride wearing a complete traditional gold jewellery ensemble',
+            width: 1600,
+            height: 2000,
+            focalX: 0.5,
+            focalY: 0.5
+          },
+          mobile: {
+            src: '/site/images/sanshi-hero-mobile-v1.webp',
+            alt: 'Sunaar bride wearing a complete traditional gold jewellery ensemble',
+            width: 1080,
+            height: 1920,
+            focalX: 0.5,
+            focalY: 0.5
+          }
         }
       },
       zeroMaking: {

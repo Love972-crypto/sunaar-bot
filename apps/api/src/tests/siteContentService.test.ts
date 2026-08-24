@@ -287,6 +287,48 @@ describe('website content draft and publication lifecycle', () => {
     expect(migrated?.pages.collections.seo.description.length).toBeGreaterThanOrEqual(90);
   });
 
+  it('upgrades the legacy schema-9 homepage hero to the responsive Sanshi media set', async () => {
+    const bootstrap = await content!.getWebsiteAdminBootstrap(owner);
+    const home = bootstrap.pages.find((page) => page.slug === 'home')!;
+    const legacyHome = {
+      ...home.published!,
+      sections: {
+        ...home.published!.sections,
+        hero: {
+          ...(home.published!.sections.hero as Record<string, unknown>),
+          media: {
+            src: '/site/images/editorial-hero.webp',
+            alt: 'Luxury Indian jewellery editorial created for the Sunaar website',
+            width: 1672,
+            height: 941,
+            focalX: 0.68,
+            focalY: 0.36
+          }
+        }
+      }
+    };
+
+    await db!.query(
+      'UPDATE site_pages SET draft_content = $2, published_content = $2 WHERE slug = $1',
+      ['home', JSON.stringify(legacyHome)]
+    );
+    await db!.query('UPDATE site_content_schema_state SET schema_version = 9 WHERE singleton_id = 1');
+    await db!.closeDb();
+
+    vi.resetModules();
+    db = await import('../db.js');
+    content = await import('../services/siteContentService.js');
+    await content.ensureSiteContentSeed();
+
+    const hero = (await content.getPublishedSiteSnapshot())?.pages.home.sections.hero as Record<string, unknown>;
+    expect(hero.media).toMatchObject({
+      src: '/site/images/sanshi-hero-desktop-v1.webp',
+      tabletLandscape: { src: '/site/images/sanshi-hero-tablet-landscape-v1.webp' },
+      tabletPortrait: { src: '/site/images/sanshi-hero-tablet-portrait-v1.webp' },
+      mobile: { src: '/site/images/sanshi-hero-mobile-v1.webp' }
+    });
+  });
+
   it('blocks a publish when a protected bot fact changes or prohibited public wording appears', async () => {
     await content!.updateSiteBusinessFactDraft(
       'tax.jewellery_gst',
