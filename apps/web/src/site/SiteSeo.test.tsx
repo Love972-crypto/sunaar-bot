@@ -79,7 +79,8 @@ describe('public site SEO metadata', () => {
       const actual = resolveSiteMetadata(route);
       if (route !== '/stores') expect(actual.title, route).toBe(expected.title);
       expect(actual.image, route).toBe(expected.image);
-      expect(actual.description.length, route).toBeGreaterThan(60);
+      expect(actual.description.length, route).toBeGreaterThanOrEqual(90);
+      expect(actual.description.length, route).toBeLessThanOrEqual(170);
     });
   });
 });

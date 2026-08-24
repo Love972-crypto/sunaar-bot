@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { collectionGalleryPieces } from './collectionGalleryData';
 
-export type SiteImage = {
+export type SiteImageSource = {
   src: string;
   width: number;
   height: number;
@@ -21,9 +21,14 @@ export type SiteImage = {
   focalMobileY?: number;
 };
 
+export type SiteImage = SiteImageSource & {
+  mobile?: SiteImageSource;
+};
+
 export type JewelleryPiece = SiteImage & {
   name: string;
   category: string;
+  description?: string;
   enquiry: string;
 };
 

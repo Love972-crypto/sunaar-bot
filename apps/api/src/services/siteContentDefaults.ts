@@ -7,6 +7,62 @@ import type {
 
 type GallerySpec = readonly [width: number, height: number, name: string];
 
+const canonicalSeoTitleByPageTitle: Record<string, string> = {
+  'Sunaar The Jeweller': 'Sunaar The Jeweller | Gold, Diamond & Bridal Jewellery',
+  Collections: 'Jewellery Collections | Sunaar The Jeweller',
+  'About Sunaar': 'Our Story & Craft | Sunaar The Jeweller',
+  'Our Promises': 'Purity & Value Promises | Sunaar The Jeweller',
+  'Jewellery Services': 'Jewellery Care & Services | Sunaar The Jeweller',
+  'Sunaar Gold Purchase Schemes': 'Sunaar Gold Purchase Schemes | Bandhan & SwarnaNidhi',
+  'Sunaar Loyalty': 'Loyalty Program | Sunaar The Jeweller',
+  'Our Showrooms': 'Sunaar Showrooms | Chandigarh, Delhi NCR, Noida & Jaipur',
+  'Contact Sunaar': 'Contact Sunaar | Showrooms, Visits & Jewellery Help',
+  'The Sunaar Journal': 'Jewellery Journal & Guides | Sunaar The Jeweller'
+};
+
+export const legacySchema8PageSeo: Record<string, { title: string; description: string }> = {
+  home: {
+    title: 'Sunaar The Jeweller | Sunaar The Jeweller',
+    description: 'Explore fine gold, diamond and bridal jewellery, verified offers and Sunaar showrooms.'
+  },
+  collections: {
+    title: 'Collections | Sunaar The Jeweller',
+    description: 'Explore authentic Sunaar jewellery collections and request a showroom consultation.'
+  },
+  about: {
+    title: 'About Sunaar | Sunaar The Jeweller',
+    description: 'Discover the Sunaar story, craftsmanship and transparent showroom experience.'
+  },
+  promises: {
+    title: 'Our Promises | Sunaar The Jeweller',
+    description: 'Read Sunaar commitments on purity guidance, transparent value and jewellery care.'
+  },
+  services: {
+    title: 'Jewellery Services | Sunaar The Jeweller',
+    description: 'Explore Sunaar showroom services for cleaning, repairs, sizing and stone care.'
+  },
+  'gold-scheme': {
+    title: 'Sunaar Gold Purchase Schemes | Sunaar The Jeweller',
+    description: 'Compare the official Bandhan and SwarnaNidhi monthly gold purchase schemes and confirm current enrolment, benefit and redemption terms with Sunaar.'
+  },
+  loyalty: {
+    title: 'Sunaar Loyalty | Sunaar The Jeweller',
+    description: 'Discover the current Sunaar loyalty experience and confirm eligibility at a showroom.'
+  },
+  stores: {
+    title: 'Our Showrooms | Sunaar The Jeweller',
+    description: 'Find verified Sunaar showroom addresses, phone numbers and visit timings.'
+  },
+  contact: {
+    title: 'Contact Sunaar | Sunaar The Jeweller',
+    description: 'Contact Sunaar for jewellery guidance, showroom visits and callback support.'
+  },
+  blog: {
+    title: 'The Sunaar Journal | Sunaar The Jeweller',
+    description: 'Read Sunaar jewellery stories, styling guidance and showroom advice.'
+  }
+};
+
 function gallery(slug: string, title: string, category: string, specs: readonly GallerySpec[]) {
   return specs.map(([width, height, name], index) => ({
     id: `${slug}-${String(index + 1).padStart(2, '0')}`,
@@ -32,7 +88,7 @@ function page(
   return {
     title,
     isVisible: true,
-    seo: { title: `${title} | Sunaar The Jeweller`, description },
+    seo: { title: canonicalSeoTitleByPageTitle[title] ?? `${title} | Sunaar The Jeweller`, description },
     sections
   };
 }
@@ -40,7 +96,7 @@ function page(
 export const defaultSitePages: Record<string, SitePageContent> = {
   home: page(
     'Sunaar The Jeweller',
-    'Explore fine gold, diamond and bridal jewellery, verified offers and Sunaar showrooms.',
+    'Explore Sunaar gold, diamond and bridal jewellery, verified offers, jewellery care and seven showrooms across Chandigarh, Delhi NCR, Noida and Jaipur.',
     {
       hero: {
         eyebrow: 'Hallmark and HUID guidance',
@@ -74,7 +130,9 @@ export const defaultSitePages: Record<string, SitePageContent> = {
           width: 1400,
           height: 1751,
           focalX: 0.5,
-          focalY: 0.28
+          focalY: 0,
+          focalMobileX: 0.52,
+          focalMobileY: 0
         }
       },
       collectionIntro: {
@@ -154,7 +212,7 @@ export const defaultSitePages: Record<string, SitePageContent> = {
   ),
   collections: page(
     'Collections',
-    'Explore authentic Sunaar jewellery collections and request a showroom consultation.',
+    "Explore eight authentic Sunaar gold, diamond, bridal, kundan, everyday and men's jewellery collections, with final availability confirmed at a showroom.",
     { hero: {
       eyebrow: 'The collection house',
       heading: 'Jewellery with eight distinct points of view.',
@@ -164,7 +222,7 @@ export const defaultSitePages: Record<string, SitePageContent> = {
   ),
   about: page(
     'About Sunaar',
-    'Discover the Sunaar story, craftsmanship and transparent showroom experience.',
+    "Discover Sunaar The Jeweller's story of purity, pricing integrity, considered craftsmanship and personal guidance across seven showroom locations.",
     {
       hero: {
         eyebrow: 'Our story',
@@ -195,7 +253,7 @@ export const defaultSitePages: Record<string, SitePageContent> = {
   ),
   promises: page(
     'Our Promises',
-    'Read Sunaar commitments on purity guidance, transparent value and jewellery care.',
+    'Read Sunaar guidance on hallmark and HUID, jewellery purity, transparent value, current offers, exchange evaluation and showroom-confirmed pricing.',
     {
       hero: { eyebrow: 'Our promises', heading: 'Clarity you can carry with you.', description: "Every fact shown here comes from Sunaar's verified public information. Final item details remain showroom-confirmed." },
       promises: {
@@ -213,7 +271,7 @@ export const defaultSitePages: Record<string, SitePageContent> = {
   ),
   services: page(
     'Jewellery Services',
-    'Explore Sunaar showroom services for cleaning, repairs, sizing and stone care.',
+    'Explore Sunaar showroom-led jewellery cleaning, repair, restoration, ring sizing and stone-care assessment across Chandigarh, Delhi NCR, Noida and Jaipur.',
     {
       hero: {
         eyebrow: 'Services and jewellery care',
@@ -367,7 +425,7 @@ export const defaultSitePages: Record<string, SitePageContent> = {
   ),
   loyalty: page(
     'Sunaar Loyalty',
-    'Discover the current Sunaar loyalty experience and confirm eligibility at a showroom.',
+    'Learn how the Sunaar loyalty program works, including membership levels, points validity and showroom-confirmed eligibility under current program terms.',
     {
       hero: { eyebrow: 'Sunaar loyalty program', heading: 'Recognition that grows with every chapter.', description: 'Move from Bronze to Platinum under the current official earning and validity terms.' },
       membership: {
@@ -385,12 +443,12 @@ export const defaultSitePages: Record<string, SitePageContent> = {
   ),
   stores: page(
     'Our Showrooms',
-    'Find verified Sunaar showroom addresses, phone numbers and visit timings.',
+    'Find seven verified Sunaar showroom addresses, phone numbers, directions and visit timings across Chandigarh, Manimajra, Delhi NCR, Noida and Jaipur.',
     { hero: { eyebrow: 'Visit Sunaar', heading: 'Seven destinations. One personal welcome.' } }
   ),
   contact: page(
     'Contact Sunaar',
-    'Contact Sunaar for jewellery guidance, showroom visits and callback support.',
+    'Contact Sunaar for jewellery guidance, gold rates, old-gold exchange questions, showroom visits, callbacks and verified support across seven locations.',
     {
       hero: { eyebrow: 'Contact Sunaar', heading: 'Tell us what you are looking for.', description: 'A collection, a service, an exchange question or the nearest showroom. Start wherever you are.' },
       directContact: { phoneLabel: 'Call or WhatsApp', botLabel: 'Multilingual help', botTitle: 'Ask Sunaar Bot' },
@@ -400,7 +458,7 @@ export const defaultSitePages: Record<string, SitePageContent> = {
   ),
   blog: page(
     'The Sunaar Journal',
-    'Read Sunaar jewellery stories, styling guidance and showroom advice.',
+    'Read practical Sunaar jewellery guidance on traditional styling, hallmark and HUID, choosing a trusted showroom, diamond quality and jewellery care.',
     {
       hero: { eyebrow: 'The Sunaar journal', heading: 'Guidance, craft and the choices behind jewellery.', description: 'Explore selected stories from the official Sunaar journal.' },
       articles: {

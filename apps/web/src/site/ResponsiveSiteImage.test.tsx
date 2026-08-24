@@ -24,6 +24,33 @@ describe('responsive public-site imagery', () => {
     expect(markup).toContain('data-mobile-src="/mobile.webp"');
   });
 
+  it('uses the Website Admin phone image embedded in the desktop record when no override prop is needed', () => {
+    const markup = renderToStaticMarkup(
+      <ResponsiveSiteImage
+        desktop={{
+          src: '/managed-pc.webp',
+          width: 1600,
+          height: 900,
+          alt: 'Managed jewellery',
+          mobile: {
+            src: '/managed-phone.webp',
+            width: 800,
+            height: 1100,
+            alt: 'Managed jewellery',
+            focalX: 0.4,
+            focalY: 0.35
+          }
+        }}
+        loading="eager"
+      />
+    );
+
+    expect(markup).toContain('srcSet="/managed-phone.webp"');
+    expect(markup).toContain('data-mobile-src="/managed-phone.webp"');
+    expect(markup).toContain('src="/managed-pc.webp"');
+    expect(markup).toContain('--sunaar-mobile-focal:40% 35%');
+  });
+
   it('chooses a real portrait-safe gallery photograph for every collection', () => {
     const expectedSources: Record<string, string> = {
       'turkish-treasure': '/site/images/collections/turkish-treasure/03.webp',
@@ -81,5 +108,25 @@ describe('responsive public-site imagery', () => {
     expect(home).toContain('mobile={diamondStoryImage}');
     expect(css).toContain('height: clamp(268px, 39svh, 328px)');
     expect(css).toContain('max-width: min(76vw, 310px)');
+  });
+
+  it('preserves the approved hero focal point while keeping non-hero Diamond portraits face-safe', () => {
+    const home = readFileSync(resolve(process.cwd(), 'src/site/HomePage.tsx'), 'utf8');
+    const css = readFileSync(resolve(process.cwd(), 'src/site/site.css'), 'utf8');
+
+    expect(home).toContain('focalX: 0.68, focalY: 0.36, focalMobileX: 0.69, focalMobileY: 0.3');
+    expect(home).toContain('focalX: 0.5, focalY: 0, focalMobileX: 0.52, focalMobileY: 0');
+    expect(css).toMatch(/\.diamond-offer-image\s*\{[^}]*object-position:\s*50% top !important;/s);
+    expect(css).toMatch(/\.collection-tile--diamond-love \.collection-art-picture img\s*\{[^}]*object-position:\s*50% top !important;/s);
+  });
+
+  it('keeps search-guide and showroom hero media recognizable before mobile copy', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/site/responsiveCompatibility.css'), 'utf8');
+
+    expect(css).toContain('.seo-answer-hero,');
+    expect(css).toContain('.showroom-page-hero {');
+    expect(css).toContain('grid-template-rows: var(--answer-hero-media-height) auto');
+    expect(css).toMatch(/\.seo-answer-hero > img,[\s\S]*?object-fit:\s*contain;/);
+    expect(css).toMatch(/\.seo-answer-hero \.page-hero-copy,[\s\S]*?grid-row:\s*2;/);
   });
 });

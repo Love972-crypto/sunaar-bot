@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { mapPublishedCollections, resolvePublishedImage, type PublishedSiteSnapshot } from './SiteContext';
+import {
+  mapPublishedCollections,
+  resolveManagedHeroImage,
+  resolvePublishedImage,
+  type PublishedSiteSnapshot
+} from './SiteContext';
 import type { Collection } from './siteData';
 
 const fallback: Collection[] = [{
@@ -30,7 +35,18 @@ describe('published Website Admin content adapters', () => {
       focalX: 0.2,
       focalY: 0.7
     });
-    expect(mapped[0]?.pieces[0]).toMatchObject({ name: 'Published piece', enquiry: 'Ask for published piece' });
+    expect(mapped[0]?.hero.mobile).toMatchObject({
+      src: '/api/public/site-media/media-2/primary',
+      width: 900,
+      height: 1200
+    });
+    expect(mapped[0]?.pieces).toHaveLength(1);
+    expect(mapped[0]?.pieces[0]).toMatchObject({
+      name: 'Published piece',
+      description: 'Shared product description',
+      enquiry: 'Ask for published piece',
+      mobile: { src: '/api/public/site-media/media-3/primary', width: 800, height: 1100 }
+    });
   });
 
   it('does not resurrect fallback collections when every published collection is intentionally hidden', () => {
@@ -46,6 +62,30 @@ describe('published Website Admin content adapters', () => {
     );
     expect(image).toMatchObject({ src: '/site/images/editorial-hero.webp', width: 1600, height: 900 });
   });
+
+  it('preserves the page fallback focal points when published hero media leaves them unset', () => {
+    const image = resolveManagedHeroImage(
+      { src: '/site/images/about-official.webp', alt: 'Managed about hero' },
+      siteSnapshot(),
+      {
+        src: '/site/images/about-official.webp',
+        alt: 'Fallback about hero',
+        width: 1600,
+        height: 832,
+        focalX: 0.68,
+        focalY: 0.34,
+        focalMobileX: 0.72,
+        focalMobileY: 0.3
+      }
+    );
+
+    expect(image).toMatchObject({
+      focalX: 0.68,
+      focalY: 0.34,
+      focalMobileX: 0.72,
+      focalMobileY: 0.3
+    });
+  });
 });
 
 function siteSnapshot(): PublishedSiteSnapshot {
@@ -60,12 +100,23 @@ function siteSnapshot(): PublishedSiteSnapshot {
     enquiryText: 'Ask about published collection',
     heroMode: 'portrait' as const,
     hero: { assetId: 'media-1', alt: 'Managed hero', focalX: 0.2, focalY: 0.7 },
+    heroMobile: { assetId: 'media-2', alt: 'Managed hero', focalX: 0.5, focalY: 0.4 },
     gallery: [{
       id: 'piece-1',
       name: 'Published piece',
       category: 'Gold jewellery',
+      description: 'Shared product description',
       enquiryText: 'Ask for published piece',
-      media: { src: '/piece.webp', alt: 'Published gold piece', focalX: 0.5, focalY: 0.5 }
+      media: { src: '/piece.webp', alt: 'Published gold piece', focalX: 0.5, focalY: 0.5 },
+      mobileMedia: { assetId: 'media-3', alt: 'Published gold piece', focalX: 0.5, focalY: 0.45 }
+    }, {
+      id: 'piece-hidden',
+      name: 'Hidden piece',
+      category: 'Gold jewellery',
+      description: 'Should not reach the website',
+      enquiryText: 'Hidden enquiry',
+      isVisible: false,
+      media: { src: '/hidden.webp', alt: 'Hidden gold piece', focalX: 0.5, focalY: 0.5 }
     }]
   };
   return {
@@ -92,6 +143,34 @@ function siteSnapshot(): PublishedSiteSnapshot {
         focalY: 0.5,
         url: '/api/public/site-media/media-1/primary',
         thumbnailUrl: '/api/public/site-media/media-1/thumbnail',
+        posterUrl: null
+      },
+      'media-2': {
+        id: 'media-2',
+        mediaType: 'image',
+        mimeType: 'image/webp',
+        width: 900,
+        height: 1200,
+        durationSeconds: null,
+        altText: 'Uploaded phone hero',
+        focalX: 0.5,
+        focalY: 0.4,
+        url: '/api/public/site-media/media-2/primary',
+        thumbnailUrl: '/api/public/site-media/media-2/thumbnail',
+        posterUrl: null
+      },
+      'media-3': {
+        id: 'media-3',
+        mediaType: 'image',
+        mimeType: 'image/webp',
+        width: 800,
+        height: 1100,
+        durationSeconds: null,
+        altText: 'Uploaded phone product',
+        focalX: 0.5,
+        focalY: 0.45,
+        url: '/api/public/site-media/media-3/primary',
+        thumbnailUrl: '/api/public/site-media/media-3/thumbnail',
         posterUrl: null
       }
     }

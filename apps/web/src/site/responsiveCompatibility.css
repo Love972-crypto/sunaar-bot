@@ -229,6 +229,51 @@
     line-height: 1.55;
   }
 
+  /* Search landing pages show the original campaign frame before the answer. */
+  .seo-answer-hero,
+  .showroom-page-hero {
+    --answer-hero-media-height: clamp(220px, 64vw, 286px);
+    height: auto;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: var(--answer-hero-media-height) auto;
+    background: #071c17;
+  }
+
+  .seo-answer-hero > img,
+  .showroom-page-hero > img {
+    position: relative;
+    inset: auto;
+    grid-row: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center !important;
+    background: #0b1814;
+  }
+
+  .seo-answer-hero .page-hero-shade,
+  .showroom-page-hero .page-hero-shade {
+    display: none;
+  }
+
+  .seo-answer-hero .page-hero-copy,
+  .showroom-page-hero .page-hero-copy {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    width: auto;
+    padding: 34px 18px 42px;
+    transform: none;
+    background: #071c17;
+  }
+
+  .seo-answer-hero .page-hero-copy h1,
+  .showroom-page-hero .page-hero-copy h1 {
+    font-size: clamp(38px, 11vw, 48px);
+    line-height: 0.98;
+  }
+
   .collection-detail-hero {
     height: clamp(680px, calc(100svh - 111px), 820px);
     min-height: 680px;

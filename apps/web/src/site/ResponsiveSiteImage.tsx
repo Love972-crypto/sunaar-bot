@@ -43,6 +43,8 @@ function imageScore(image: SiteImage) {
 }
 
 export function resolveCollectionDeviceImage(collection: Collection): SiteImage {
+  if (collection.hero.mobile?.src) return collection.hero.mobile;
+
   const preferredSource = COLLECTION_DEVICE_IMAGE_BY_SLUG[collection.slug];
   const preferredImage = collection.pieces.find((image) => image.src === preferredSource);
   if (preferredImage) return preferredImage;
@@ -66,8 +68,8 @@ export function ResponsiveSiteImage({
 }: ResponsiveSiteImageProps) {
   const imageRef = useRef<HTMLImageElement>(null);
   const [requested, setRequested] = useState(loading === 'eager');
-  const phoneImage = mobile ?? tablet;
-  const tabletImage = tablet ?? mobile;
+  const phoneImage = mobile ?? desktop.mobile ?? tablet?.mobile ?? tablet;
+  const tabletImage = tablet ?? desktop.mobile ?? mobile;
 
   useEffect(() => {
     const image = imageRef.current;
@@ -104,6 +106,9 @@ export function ResponsiveSiteImage({
 
   const resolvedStyle: CSSProperties = {
     ...focalPointStyle(desktop),
+    ...(phoneImage ? {
+      '--sunaar-mobile-focal': `${(phoneImage.focalMobileX ?? phoneImage.focalX ?? 0.5) * 100}% ${(phoneImage.focalMobileY ?? phoneImage.focalY ?? 0.5) * 100}%`
+    } : {}),
     ...style
   };
 

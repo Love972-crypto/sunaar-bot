@@ -67,12 +67,16 @@ export type PublishedCollection = {
   enquiryText: string;
   heroMode: 'wide' | 'portrait';
   hero: PublishedMediaReference;
+  heroMobile?: PublishedMediaReference | null;
   gallery: Array<{
     id: string;
     name: string;
     category: string;
+    description?: string;
     enquiryText: string;
+    isVisible?: boolean;
     media: PublishedMediaReference;
+    mobileMedia?: PublishedMediaReference | null;
   }>;
 };
 
@@ -460,13 +464,24 @@ export function mapPublishedCollections(content: PublishedSiteSnapshot | null, f
       shortDescription: collection.shortDescription,
       story: collection.story,
       heroMode: collection.heroMode,
-      hero: resolvePublishedImage(collection.hero, content),
-      pieces: collection.gallery.map((piece) => ({
-        ...resolvePublishedImage(piece.media, content),
-        name: piece.name,
-        category: piece.category,
-        enquiry: piece.enquiryText
-      }))
+      hero: {
+        ...resolvePublishedImage(collection.hero, content),
+        mobile: collection.heroMobile
+          ? resolvePublishedImage(collection.heroMobile, content)
+          : undefined
+      },
+      pieces: collection.gallery
+        .filter((piece) => piece.isVisible !== false)
+        .map((piece) => ({
+          ...resolvePublishedImage(piece.media, content),
+          mobile: piece.mobileMedia
+            ? resolvePublishedImage(piece.mobileMedia, content)
+            : undefined,
+          name: piece.name,
+          category: piece.category,
+          description: piece.description,
+          enquiry: piece.enquiryText
+        }))
     }));
 }
 
@@ -526,6 +541,26 @@ export type ManagedPageHero = {
   isVisible: boolean;
 };
 
+export function resolveManagedHeroImage(
+  candidate: Record<string, unknown> | null,
+  content: PublishedSiteSnapshot | null,
+  fallback: SiteImage
+): SiteImage {
+  if (!content || !candidate || (!candidate.assetId && !candidate.src)) return fallback;
+
+  return resolvePublishedImage({
+    assetId: typeof candidate.assetId === 'string' ? candidate.assetId : null,
+    src: typeof candidate.src === 'string' ? candidate.src : null,
+    alt: typeof candidate.alt === 'string' && candidate.alt.trim() ? candidate.alt : fallback.alt,
+    width: typeof candidate.width === 'number' ? candidate.width : null,
+    height: typeof candidate.height === 'number' ? candidate.height : null,
+    focalX: typeof candidate.focalX === 'number' ? candidate.focalX : fallback.focalX ?? 0.5,
+    focalY: typeof candidate.focalY === 'number' ? candidate.focalY : fallback.focalY ?? 0.5,
+    focalMobileX: typeof candidate.focalMobileX === 'number' ? candidate.focalMobileX : fallback.focalMobileX,
+    focalMobileY: typeof candidate.focalMobileY === 'number' ? candidate.focalMobileY : fallback.focalMobileY
+  }, content);
+}
+
 export function useManagedPageHero(slug: string, fallback: Omit<ManagedPageHero, 'isVisible'>): ManagedPageHero {
   const { content } = useSiteContext();
   return useMemo(() => {
@@ -536,19 +571,7 @@ export function useManagedPageHero(slug: string, fallback: Omit<ManagedPageHero,
     const candidate = hero.media && typeof hero.media === 'object' && !Array.isArray(hero.media)
       ? hero.media as Record<string, unknown>
       : null;
-    const image = content && candidate && (candidate.assetId || candidate.src)
-      ? resolvePublishedImage({
-          assetId: typeof candidate.assetId === 'string' ? candidate.assetId : null,
-          src: typeof candidate.src === 'string' ? candidate.src : null,
-          alt: typeof candidate.alt === 'string' && candidate.alt.trim() ? candidate.alt : fallback.image.alt,
-          width: typeof candidate.width === 'number' ? candidate.width : null,
-          height: typeof candidate.height === 'number' ? candidate.height : null,
-          focalX: typeof candidate.focalX === 'number' ? candidate.focalX : 0.5,
-          focalY: typeof candidate.focalY === 'number' ? candidate.focalY : 0.5,
-          focalMobileX: typeof candidate.focalMobileX === 'number' ? candidate.focalMobileX : undefined,
-          focalMobileY: typeof candidate.focalMobileY === 'number' ? candidate.focalMobileY : undefined
-        }, content)
-      : fallback.image;
+    const image = resolveManagedHeroImage(candidate, content ?? null, fallback.image);
     return {
       kicker: typeof hero.eyebrow === 'string' && hero.eyebrow.trim() ? hero.eyebrow : fallback.kicker,
       title: typeof hero.heading === 'string' && hero.heading.trim() ? hero.heading : fallback.title,

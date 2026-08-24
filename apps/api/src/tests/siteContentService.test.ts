@@ -99,6 +99,82 @@ describe('website content draft and publication lifecycle', () => {
     }));
   });
 
+  it('publishes separate PC and phone collection imagery with one shared product description', async () => {
+    const bootstrap = await content!.getWebsiteAdminBootstrap(owner);
+    const collection = bootstrap.collections.find((item) => item.draft?.gallery.length) ?? bootstrap.collections[0]!;
+    const original = collection.draft!;
+    const firstPiece = original.gallery[0]!;
+    const firstPublicationId = bootstrap.publications.find((publication) => publication.version === 1)?.id;
+    expect(firstPiece).toBeTruthy();
+    expect(firstPublicationId).toBeTruthy();
+
+    const sharedDescription = 'Owner-approved antique gold design for showroom enquiry.';
+    const nextContent = {
+      ...original,
+      heroMobile: {
+        src: `/site/images/collections/${collection.slug}/phone-cover.webp`,
+        alt: original.hero.alt,
+        focalX: 0.42,
+        focalY: 0.36
+      },
+      gallery: original.gallery.map((piece, index) => index === 0 ? {
+        ...piece,
+        description: sharedDescription,
+        isVisible: true,
+        mobileMedia: {
+          src: `/site/images/collections/${collection.slug}/phone-product.webp`,
+          alt: piece.media.alt,
+          focalX: 0.48,
+          focalY: 0.31
+        }
+      } : {
+        ...piece,
+        isVisible: false
+      })
+    };
+
+    await content!.updateSiteCollectionDraft(
+      collection.slug,
+      {
+        content: nextContent,
+        displayOrder: collection.displayOrder,
+        isVisible: true
+      },
+      owner.id
+    );
+
+    const publishedBefore = (await content!.getPublishedSiteSnapshot())!.collections.find((item) => item.slug === collection.slug)!;
+    expect(publishedBefore.heroMobile).toBeUndefined();
+
+    const previewCollection = (await content!.getDraftSitePreview()).snapshot.collections.find((item) => item.slug === collection.slug)!;
+    expect(previewCollection.hero.src).toBe(original.hero.src);
+    expect(previewCollection.heroMobile).toMatchObject({
+      src: `/site/images/collections/${collection.slug}/phone-cover.webp`,
+      alt: original.hero.alt
+    });
+    expect(previewCollection.gallery[0]).toMatchObject({
+      description: sharedDescription,
+      isVisible: true,
+      mobileMedia: {
+        src: `/site/images/collections/${collection.slug}/phone-product.webp`,
+        alt: firstPiece.media.alt
+      }
+    });
+    if (previewCollection.gallery[1]) expect(previewCollection.gallery[1].isVisible).toBe(false);
+
+    const publication = await content!.publishSiteDraft(owner);
+    expect(publication.published).toBe(true);
+    const publishedCollection = (await content!.getPublishedSiteSnapshot())!.collections.find((item) => item.slug === collection.slug)!;
+    expect(publishedCollection.heroMobile?.src).toBe(`/site/images/collections/${collection.slug}/phone-cover.webp`);
+    expect(publishedCollection.gallery[0]?.description).toBe(sharedDescription);
+    expect(publishedCollection.gallery[0]?.mobileMedia?.src).toBe(`/site/images/collections/${collection.slug}/phone-product.webp`);
+
+    await content!.rollbackSitePublication(firstPublicationId!, owner);
+    const rolledBackCollection = (await content!.getPublishedSiteSnapshot())!.collections.find((item) => item.slug === collection.slug)!;
+    expect(rolledBackCollection.heroMobile).toBeUndefined();
+    expect(rolledBackCollection.gallery[0]?.description).toBeUndefined();
+  });
+
   it('validates the verified Noida email before a store draft can be saved', async () => {
     const bootstrap = await content!.getWebsiteAdminBootstrap(owner);
     const noida = bootstrap.stores.find((store) => store.key === 'noida')!;
@@ -160,6 +236,55 @@ describe('website content draft and publication lifecycle', () => {
       name: 'Wave One, Sector 18',
       email: 'n18.sunaar@thestjgroup.com'
     }));
+  });
+
+  it('upgrades default schema-8 SEO metadata without overwriting owner-authored fields', async () => {
+    const bootstrap = await content!.getWebsiteAdminBootstrap(owner);
+    const home = bootstrap.pages.find((page) => page.slug === 'home')!;
+    const collections = bootstrap.pages.find((page) => page.slug === 'collections')!;
+    const ownerDescription = 'Owner-authored homepage description that must remain unchanged.';
+    const legacyHome = {
+      ...home.published!,
+      seo: {
+        ...home.published!.seo,
+        title: 'Sunaar The Jeweller | Sunaar The Jeweller',
+        description: ownerDescription
+      }
+    };
+    const legacyCollections = {
+      ...collections.published!,
+      seo: {
+        ...collections.published!.seo,
+        title: 'Collections | Sunaar The Jeweller',
+        description: 'Explore authentic Sunaar jewellery collections and request a showroom consultation.'
+      }
+    };
+
+    await db!.query(
+      'UPDATE site_pages SET draft_content = $2, published_content = $2 WHERE slug = $1',
+      ['home', JSON.stringify(legacyHome)]
+    );
+    await db!.query(
+      'UPDATE site_pages SET draft_content = $2, published_content = $2 WHERE slug = $1',
+      ['collections', JSON.stringify(legacyCollections)]
+    );
+    await db!.query('UPDATE site_content_schema_state SET schema_version = 8 WHERE singleton_id = 1');
+    await db!.closeDb();
+
+    vi.resetModules();
+    db = await import('../db.js');
+    content = await import('../services/siteContentService.js');
+    await content.ensureSiteContentSeed();
+
+    const migrated = await content.getPublishedSiteSnapshot();
+    expect(migrated?.pages.home.seo).toMatchObject({
+      title: 'Sunaar The Jeweller | Gold, Diamond & Bridal Jewellery',
+      description: ownerDescription
+    });
+    expect(migrated?.pages.collections.seo).toMatchObject({
+      title: 'Jewellery Collections | Sunaar The Jeweller'
+    });
+    expect(migrated?.pages.collections.seo.description.length).toBeGreaterThanOrEqual(90);
   });
 
   it('blocks a publish when a protected bot fact changes or prohibited public wording appears', async () => {

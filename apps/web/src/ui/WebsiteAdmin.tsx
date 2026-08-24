@@ -68,12 +68,16 @@ type CollectionContent = {
   enquiryText: string;
   heroMode: 'wide' | 'portrait';
   hero: MediaReference;
+  heroMobile?: MediaReference | null;
   gallery: Array<{
     id: string;
     name: string;
     category: string;
+    description?: string;
     enquiryText: string;
+    isVisible?: boolean;
     media: MediaReference;
+    mobileMedia?: MediaReference | null;
   }>;
 };
 
@@ -566,6 +570,7 @@ function CollectionsView({ data, refresh, setMessage }: { data: WebsiteAdminData
   const [displayOrderDraft, setDisplayOrderDraft] = useState(String(selected?.displayOrder ?? 0));
   const [isVisible, setIsVisible] = useState(selected?.isVisible ?? true);
   const [saving, setSaving] = useState(false);
+  const [selectedPieceId, setSelectedPieceId] = useState(selected?.draft.gallery[0]?.id ?? '');
 
   useEffect(() => {
     if (creating) return;
@@ -573,6 +578,7 @@ function CollectionsView({ data, refresh, setMessage }: { data: WebsiteAdminData
     setDisplayOrder(selected?.displayOrder ?? 0);
     setDisplayOrderDraft(String(selected?.displayOrder ?? 0));
     setIsVisible(selected?.isVisible ?? true);
+    setSelectedPieceId(selected?.draft.gallery[0]?.id ?? '');
   }, [creating, selected?.id, selected?.draftVersion]);
   useBeforeUnload(Boolean(
     creating
@@ -593,6 +599,7 @@ function CollectionsView({ data, refresh, setMessage }: { data: WebsiteAdminData
     setDisplayOrder(nextDisplayOrder);
     setDisplayOrderDraft(String(nextDisplayOrder));
     setIsVisible(false);
+    setSelectedPieceId('');
   }
 
   function selectCollection(slug: string) {
@@ -603,7 +610,8 @@ function CollectionsView({ data, refresh, setMessage }: { data: WebsiteAdminData
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!draft) return;
-    const collectionDraft = draft;
+    const collectionDraft = normalizeCollectionDeviceMedia(draft);
+    setDraft(collectionDraft);
     const nextDisplayOrder = normalizeIntegerDraft(displayOrderDraft, displayOrder);
     setDisplayOrder(nextDisplayOrder);
     setDisplayOrderDraft(String(nextDisplayOrder));
@@ -637,23 +645,47 @@ function CollectionsView({ data, refresh, setMessage }: { data: WebsiteAdminData
   }
 
   function addPiece() {
-    const asset = data.media.find((item) => item.mediaType === 'image');
-    if (!asset || !draft) return;
+    if (!draft) return;
     const collectionDraft = draft;
+    const pieceId = `${collectionDraft.slug}-${Date.now()}`;
     setDraft({
       ...collectionDraft,
       gallery: [
         ...collectionDraft.gallery,
         {
-          id: `${collectionDraft.slug}-${Date.now()}`,
-          name: 'New jewellery piece',
+          id: pieceId,
+          name: 'New jewellery product',
           category: collectionDraft.title,
+          description: '',
           enquiryText: `${collectionDraft.title} collection ka yeh design showroom me dekhna hai`,
-          media: mediaReference(asset)
+          isVisible: true,
+          media: clone(collectionDraft.hero),
+          mobileMedia: clone(collectionDraft.heroMobile ?? null)
         }
       ]
     });
+    setSelectedPieceId(pieceId);
   }
+
+  function updatePiece(index: number, change: Partial<CollectionContent['gallery'][number]>) {
+    if (!draft) return;
+    setDraft({
+      ...draft,
+      gallery: draft.gallery.map((item, itemIndex) => itemIndex === index ? { ...item, ...change } : item)
+    });
+  }
+
+  function removePiece(index: number) {
+    if (!draft) return;
+    const piece = draft.gallery[index];
+    if (!piece || !window.confirm(`Remove ${piece.name} from this collection draft?`)) return;
+    const gallery = draft.gallery.filter((_, itemIndex) => itemIndex !== index);
+    setDraft({ ...draft, gallery });
+    if (selectedPieceId === piece.id) setSelectedPieceId(gallery[Math.min(index, gallery.length - 1)]?.id ?? '');
+  }
+
+  const selectedPieceIndex = draft.gallery.findIndex((piece) => piece.id === selectedPieceId);
+  const selectedPiece = selectedPieceIndex >= 0 ? draft.gallery[selectedPieceIndex] : null;
 
   return (
     <div className="website-admin-editor-layout">
@@ -678,24 +710,63 @@ function CollectionsView({ data, refresh, setMessage }: { data: WebsiteAdminData
           <Field label="Hero shape"><select value={draft.heroMode} onChange={(event) => setDraft({ ...draft, heroMode: event.target.value as 'wide' | 'portrait' })} disabled={!data.capabilities.canEditDrafts}><option value="wide">Wide editorial</option><option value="portrait">Portrait editorial</option></select></Field>
           <ToggleField label="Visible on website" checked={isVisible} onChange={setIsVisible} disabled={!data.capabilities.canEditDrafts} />
         </div>
-        <MediaReferenceEditor label="Collection hero" value={draft.hero} media={data.media} disabled={!data.capabilities.canEditDrafts} onChange={(hero) => setDraft({ ...draft, hero })} />
+        <DeviceMediaPairEditor
+          label="Collection cover"
+          help="Upload the wide PC image and a separate phone image. The collection text stays shared on every device."
+          desktop={draft.hero}
+          mobile={draft.heroMobile ?? null}
+          media={data.media}
+          disabled={!data.capabilities.canEditDrafts}
+          refresh={refresh}
+          setMessage={setMessage}
+          onChange={({ desktop, mobile }) => setDraft({ ...draft, hero: desktop, heroMobile: mobile })}
+        />
         <section className="collection-gallery-editor">
-          <header><div><p className="admin-kicker">Gallery</p><h3>{draft.gallery.length} jewellery visuals</h3></div><button type="button" onClick={addPiece} disabled={!data.capabilities.canEditDrafts || !data.media.some((item) => item.mediaType === 'image')}><ImageIcon size={16} /> Add from library</button></header>
-          <div className="collection-gallery-admin-list">
-            {draft.gallery.map((piece, index) => (
-              <article key={piece.id}>
-                <img src={resolveMediaUrl(piece.media, data.media)} alt="" style={{ objectPosition: `${piece.media.focalX * 100}% ${piece.media.focalY * 100}%` }} />
-                <div>
-                  <input aria-label="Jewellery piece name" value={piece.name} onChange={(event) => setDraft({ ...draft, gallery: draft.gallery.map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item) })} disabled={!data.capabilities.canEditDrafts} />
-                  <input aria-label="Jewellery category" value={piece.category} onChange={(event) => setDraft({ ...draft, gallery: draft.gallery.map((item, itemIndex) => itemIndex === index ? { ...item, category: event.target.value } : item) })} disabled={!data.capabilities.canEditDrafts} />
+          <header>
+            <div><p className="admin-kicker">Products</p><h3>{draft.gallery.length} products in this collection</h3><small>Add product details once, then choose a PC and phone image.</small></div>
+            <button type="button" onClick={addPiece} disabled={!data.capabilities.canEditDrafts}><Plus size={16} /> Add product</button>
+          </header>
+          <div className="collection-product-workspace">
+            <div className="collection-product-list" aria-label="Collection products">
+              {draft.gallery.map((piece, index) => (
+                <article key={piece.id} className={piece.id === selectedPieceId ? 'active' : ''}>
+                  <button type="button" className="collection-product-select" onClick={() => setSelectedPieceId(piece.id)}>
+                    <img src={resolveMediaUrl(piece.media, data.media)} alt="" style={{ objectPosition: `${piece.media.focalX * 100}% ${piece.media.focalY * 100}%` }} />
+                    <span><strong>{piece.name}</strong><small>{piece.category} | {piece.isVisible === false ? 'Hidden' : 'Visible'}</small></span>
+                    <ChevronRight size={15} />
+                  </button>
+                  <div className="gallery-order-actions">
+                    <button type="button" title="Move product up" aria-label={`Move ${piece.name} up`} onClick={() => movePiece(index, -1)} disabled={!data.capabilities.canEditDrafts || index === 0}><ArrowUp size={15} /></button>
+                    <button type="button" title="Move product down" aria-label={`Move ${piece.name} down`} onClick={() => movePiece(index, 1)} disabled={!data.capabilities.canEditDrafts || index === draft.gallery.length - 1}><ArrowDown size={15} /></button>
+                    <button type="button" title="Remove product" aria-label={`Remove ${piece.name}`} onClick={() => removePiece(index)} disabled={!data.capabilities.canEditDrafts}><X size={15} /></button>
+                  </div>
+                </article>
+              ))}
+              {!draft.gallery.length ? <EmptyView label="No products yet. Select Add product to create the first one." /> : null}
+            </div>
+            {selectedPiece ? (
+              <div className="collection-product-editor">
+                <header><div><p className="admin-kicker">Product details</p><h4>{selectedPiece.name}</h4></div><span>Product {selectedPieceIndex + 1} of {draft.gallery.length}</span></header>
+                <div className="admin-form-grid">
+                  <Field label="Product name"><input required value={selectedPiece.name} onChange={(event) => updatePiece(selectedPieceIndex, { name: event.target.value })} disabled={!data.capabilities.canEditDrafts} /></Field>
+                  <Field label="Category"><input required value={selectedPiece.category} onChange={(event) => updatePiece(selectedPieceIndex, { category: event.target.value })} disabled={!data.capabilities.canEditDrafts} /></Field>
+                  <Field label="Product description (same on PC and phone)" wide><textarea rows={3} value={selectedPiece.description ?? ''} onChange={(event) => updatePiece(selectedPieceIndex, { description: event.target.value })} placeholder="Describe the design, finish and occasion without claiming live stock or price." disabled={!data.capabilities.canEditDrafts} /></Field>
+                  <Field label="Bot enquiry message" wide><input required value={selectedPiece.enquiryText} onChange={(event) => updatePiece(selectedPieceIndex, { enquiryText: event.target.value })} disabled={!data.capabilities.canEditDrafts} /></Field>
+                  <ToggleField label="Show this product on website" checked={selectedPiece.isVisible !== false} onChange={(checked) => updatePiece(selectedPieceIndex, { isVisible: checked })} disabled={!data.capabilities.canEditDrafts} />
                 </div>
-                <div className="gallery-order-actions">
-                  <button type="button" title="Move up" aria-label="Move up" onClick={() => movePiece(index, -1)} disabled={!data.capabilities.canEditDrafts || index === 0}><ArrowUp size={15} /></button>
-                  <button type="button" title="Move down" aria-label="Move down" onClick={() => movePiece(index, 1)} disabled={!data.capabilities.canEditDrafts || index === draft.gallery.length - 1}><ArrowDown size={15} /></button>
-                  <button type="button" title="Remove" aria-label="Remove" onClick={() => setDraft({ ...draft, gallery: draft.gallery.filter((_, itemIndex) => itemIndex !== index) })} disabled={!data.capabilities.canEditDrafts}><X size={15} /></button>
-                </div>
-              </article>
-            ))}
+                <DeviceMediaPairEditor
+                  label="Product photography"
+                  help="PC and phone images may be framed differently. Product name, category, description and enquiry stay the same."
+                  desktop={selectedPiece.media}
+                  mobile={selectedPiece.mobileMedia ?? null}
+                  media={data.media}
+                  disabled={!data.capabilities.canEditDrafts}
+                  refresh={refresh}
+                  setMessage={setMessage}
+                  onChange={({ desktop, mobile }) => updatePiece(selectedPieceIndex, { media: desktop, mobileMedia: mobile })}
+                />
+              </div>
+            ) : null}
           </div>
         </section>
         <FormActions canSave={data.capabilities.canEditDrafts} saving={saving} />
@@ -1130,6 +1201,189 @@ function NumericField({ label, value, onChange, disabled }: { label: string; val
   return <Field label={label}><input type="number" value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => { const parsed = Number(draft); if (draft.trim() && Number.isFinite(parsed)) { onChange(parsed); setDraft(String(parsed)); } else { setDraft(String(value)); } }} disabled={disabled} /></Field>;
 }
 
+type DeviceMediaPair = {
+  desktop: MediaReference;
+  mobile: MediaReference | null;
+};
+
+function DeviceMediaPairEditor({
+  label,
+  help,
+  desktop,
+  mobile,
+  media,
+  disabled,
+  refresh,
+  setMessage,
+  onChange
+}: {
+  label: string;
+  help: string;
+  desktop: MediaReference;
+  mobile: MediaReference | null;
+  media: AdminMedia[];
+  disabled: boolean;
+  refresh: (message?: string) => Promise<void>;
+  setMessage: (message: string) => void;
+  onChange: (pair: DeviceMediaPair) => void;
+}) {
+  const sharedAlt = desktop.alt;
+
+  function setSharedAlt(alt: string) {
+    onChange({
+      desktop: { ...desktop, alt },
+      mobile: mobile ? { ...mobile, alt } : null
+    });
+  }
+
+  return (
+    <section className="device-media-pair-editor">
+      <header>
+        <div><p className="admin-kicker">{label}</p><h4>Device-specific images</h4><p>{help}</p></div>
+        <div className="device-media-status"><span><Monitor size={15} /> PC ready</span><span className={mobile ? 'ready' : 'fallback'}><Smartphone size={15} /> {mobile ? 'Phone ready' : 'PC fallback'}</span></div>
+      </header>
+      <Field label="Shared image description" wide>
+        <input required value={sharedAlt} onChange={(event) => setSharedAlt(event.target.value)} placeholder="Describe the jewellery shown in both images" disabled={disabled} />
+      </Field>
+      <div className="device-media-grid">
+        <DeviceMediaSlot
+          device="desktop"
+          label="PC / laptop image"
+          guidance="Best: wide landscape image, at least 1600px wide."
+          value={desktop}
+          fallback={desktop}
+          sharedAlt={sharedAlt}
+          media={media}
+          disabled={disabled}
+          refresh={refresh}
+          setMessage={setMessage}
+          onChange={(next) => next && onChange({ desktop: { ...next, alt: sharedAlt }, mobile })}
+        />
+        <DeviceMediaSlot
+          device="mobile"
+          label="Phone image (Android / iPhone)"
+          guidance="Best: portrait or square image. Leave empty to reuse the PC image."
+          value={mobile}
+          fallback={desktop}
+          sharedAlt={sharedAlt}
+          media={media}
+          disabled={disabled}
+          refresh={refresh}
+          setMessage={setMessage}
+          onChange={(next) => onChange({ desktop, mobile: next ? { ...next, alt: sharedAlt } : null })}
+        />
+      </div>
+    </section>
+  );
+}
+
+function DeviceMediaSlot({
+  device,
+  label,
+  guidance,
+  value,
+  fallback,
+  sharedAlt,
+  media,
+  disabled,
+  refresh,
+  setMessage,
+  onChange
+}: {
+  device: 'desktop' | 'mobile';
+  label: string;
+  guidance: string;
+  value: MediaReference | null;
+  fallback: MediaReference;
+  sharedAlt: string;
+  media: AdminMedia[];
+  disabled: boolean;
+  refresh: (message?: string) => Promise<void>;
+  setMessage: (message: string) => void;
+  onChange: (value: MediaReference | null) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageMedia = media.filter((asset) => asset.mediaType === 'image');
+  const previewReference = value ?? fallback;
+  const previewUrl = resolveMediaUrl(previewReference, media);
+  const selectedAsset = value?.assetId ? media.find((asset) => asset.id === value.assetId) : null;
+  const horizontalFocus = value?.focalX ?? 0.5;
+  const verticalFocus = value?.focalY ?? 0.5;
+
+  async function uploadFile(file: File | null) {
+    if (!file) return;
+    if (!sharedAlt.trim()) {
+      setMessage('Upload se pehle shared image description likhiye.');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.set('file', file);
+      body.set('altText', sharedAlt.trim());
+      body.set('focalX', '0.5');
+      body.set('focalY', '0.5');
+      body.set('focalMobileX', '0.5');
+      body.set('focalMobileY', '0.5');
+      const result = await api<{ asset: AdminMedia; duplicate: boolean }>('/api/internal/website-admin/media', { method: 'POST', body });
+      onChange({ ...mediaReference(result.asset), alt: sharedAlt.trim() });
+      await refresh(result.duplicate ? `${label}: existing image reused.` : `${label}: image uploaded and selected.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : `${label} upload failed.`);
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }
+
+  function selectAsset(assetId: string) {
+    if (!assetId) {
+      if (device === 'mobile') onChange(null);
+      return;
+    }
+    const asset = imageMedia.find((item) => item.id === assetId);
+    if (asset) onChange({ ...mediaReference(asset), alt: sharedAlt || asset.altText });
+  }
+
+  function updateFocus(key: 'focalX' | 'focalY', next: number) {
+    if (!value) return;
+    onChange({ ...value, [key]: next });
+  }
+
+  return (
+    <article className={`device-media-slot device-media-slot--${device}`}>
+      <header><span>{device === 'desktop' ? <Monitor size={18} /> : <Smartphone size={18} />}</span><div><strong>{label}</strong><small>{guidance}</small></div></header>
+      <div className="device-media-preview">
+        {previewUrl ? <img src={previewUrl} alt={sharedAlt} style={{ objectPosition: `${horizontalFocus * 100}% ${verticalFocus * 100}%` }} /> : <div><ImageIcon size={24} /> No image selected</div>}
+        {device === 'mobile' && !value ? <em>Using PC image</em> : null}
+      </div>
+      <Field label="Choose from Media Library" wide>
+        <select value={value?.assetId ?? ''} onChange={(event) => selectAsset(event.target.value)} disabled={disabled}>
+          <option value="">{device === 'mobile' ? 'Use PC image automatically' : value?.src ? 'Current bundled image' : 'Select an image'}</option>
+          {imageMedia.map((asset) => <option key={asset.id} value={asset.id}>{asset.originalName}</option>)}
+        </select>
+      </Field>
+      <div className="device-media-actions">
+        <label className={disabled || uploading ? 'disabled' : ''}>
+          {uploading ? <LoaderCircle className="spin" size={16} /> : <Upload size={16} />} {uploading ? 'Uploading...' : `Upload ${device === 'desktop' ? 'PC' : 'phone'} image`}
+          <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => uploadFile(event.target.files?.[0] ?? null)} disabled={disabled || uploading} />
+        </label>
+        {device === 'mobile' && value ? <button type="button" onClick={() => onChange(null)} disabled={disabled}><X size={15} /> Use PC image</button> : null}
+      </div>
+      {value ? (
+        <details className="device-crop-controls">
+          <summary>Adjust visible area</summary>
+          <div className="focal-control"><label>Horizontal focus <span>{Math.round(horizontalFocus * 100)}%</span></label><input type="range" min="0" max="1" step="0.01" value={horizontalFocus} onChange={(event) => updateFocus('focalX', Number(event.target.value))} disabled={disabled} /></div>
+          <div className="focal-control"><label>Vertical focus <span>{Math.round(verticalFocus * 100)}%</span></label><input type="range" min="0" max="1" step="0.01" value={verticalFocus} onChange={(event) => updateFocus('focalY', Number(event.target.value))} disabled={disabled} /></div>
+        </details>
+      ) : null}
+      <small className="device-media-file-name">{selectedAsset?.originalName ?? (value?.src ? 'Bundled website image' : 'No separate file')}</small>
+    </article>
+  );
+}
+
 function MediaReferenceEditor({ label, value, onChange, media, disabled }: { label: string; value: MediaReference; onChange: (value: MediaReference) => void; media: AdminMedia[]; disabled: boolean }) {
   const selected = value.assetId ? media.find((asset) => asset.id === value.assetId) : null;
   const previewUrl = resolveMediaUrl(value, media);
@@ -1208,6 +1462,21 @@ function mediaReference(asset: AdminMedia): MediaReference {
   };
 }
 
+function normalizeCollectionDeviceMedia(collection: CollectionContent): CollectionContent {
+  return {
+    ...collection,
+    heroMobile: collection.heroMobile
+      ? { ...collection.heroMobile, alt: collection.hero.alt }
+      : null,
+    gallery: collection.gallery.map((piece) => ({
+      ...piece,
+      mobileMedia: piece.mobileMedia
+        ? { ...piece.mobileMedia, alt: piece.media.alt }
+        : null
+    }))
+  };
+}
+
 function newCollectionTemplate(data: WebsiteAdminData): CollectionContent | null {
   const uploadedHero = data.media.find((asset) => asset.mediaType === 'image');
   const existingHero = data.collections[0]?.draft.hero;
@@ -1223,6 +1492,7 @@ function newCollectionTemplate(data: WebsiteAdminData): CollectionContent | null
     enquiryText: 'I want to know more about this Sunaar collection',
     heroMode: 'wide',
     hero,
+    heroMobile: null,
     gallery: []
   };
 }

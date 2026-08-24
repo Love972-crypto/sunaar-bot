@@ -44,14 +44,18 @@ export const siteCollectionContentSchema = z
     enquiryText: z.string().min(1).max(500),
     heroMode: z.enum(['wide', 'portrait']).default('wide'),
     hero: siteMediaReferenceSchema,
+    heroMobile: siteMediaReferenceSchema.nullable().optional(),
     gallery: z.array(
       z
         .object({
           id: z.string().min(1).max(120),
           name: z.string().min(1).max(160),
           category: z.string().min(1).max(160),
+          description: z.string().max(1000).optional(),
           enquiryText: z.string().min(1).max(500),
-          media: siteMediaReferenceSchema
+          isVisible: z.boolean().optional(),
+          media: siteMediaReferenceSchema,
+          mobileMedia: siteMediaReferenceSchema.nullable().optional()
         })
         .strict()
     ).max(300)

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import sharp from 'sharp';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthUser } from '../types.js';
@@ -120,6 +121,105 @@ describe('website admin HTTP permissions and release lifecycle', () => {
     ]));
   });
 
+  it('uploads separate PC and phone collection media through HTTP and publishes one shared product description', async () => {
+    const app = testApp();
+    currentUser = users.manager;
+
+    const [desktopPng, phonePng] = await Promise.all([
+      sharp({
+        create: { width: 8, height: 5, channels: 4, background: { r: 132, g: 29, b: 54, alpha: 1 } }
+      }).png().toBuffer(),
+      sharp({
+        create: { width: 5, height: 8, channels: 4, background: { r: 18, g: 74, b: 61, alpha: 1 } }
+      }).png().toBuffer()
+    ]);
+    const desktopUpload = await request(app)
+      .post('/api/internal/website-admin/media')
+      .field('altText', 'Sunaar desktop collection fixture')
+      .field('focalX', '0.44')
+      .field('focalY', '0.36')
+      .attach('file', desktopPng, { filename: 'collection-desktop.png', contentType: 'image/png' });
+    const phoneUpload = await request(app)
+      .post('/api/internal/website-admin/media')
+      .field('altText', 'Sunaar phone collection fixture')
+      .field('focalX', '0.51')
+      .field('focalY', '0.28')
+      .attach('file', phonePng, { filename: 'collection-phone.png', contentType: 'image/png' });
+
+    expect(desktopUpload.status).toBe(201);
+    expect(phoneUpload.status).toBe(201);
+    expect(desktopUpload.body.asset.id).not.toBe(phoneUpload.body.asset.id);
+
+    const bootstrap = await request(app).get('/api/internal/website-admin');
+    const collection = bootstrap.body.collections.find(
+      (item: { draft?: { gallery?: unknown[] } }) => item.draft?.gallery?.length
+    );
+    const sharedDescription = 'One owner-approved description shared across PC and phone layouts.';
+    const nextContent = {
+      ...collection.draft,
+      hero: mediaReference(desktopUpload.body.asset, 'Sunaar desktop collection cover'),
+      heroMobile: mediaReference(phoneUpload.body.asset, 'Sunaar phone collection cover'),
+      gallery: collection.draft.gallery.map((piece: Record<string, unknown>, index: number) => index === 0 ? {
+        ...piece,
+        description: sharedDescription,
+        isVisible: true,
+        media: mediaReference(desktopUpload.body.asset, 'Sunaar desktop collection product'),
+        mobileMedia: mediaReference(phoneUpload.body.asset, 'Sunaar phone collection product')
+      } : piece)
+    };
+    const collectionPayload = {
+      content: nextContent,
+      displayOrder: collection.displayOrder,
+      isVisible: true
+    };
+
+    currentUser = users.staff;
+    await request(app)
+      .put(`/api/internal/website-admin/collections/${collection.slug}`)
+      .send(collectionPayload)
+      .expect(403);
+
+    currentUser = users.manager;
+    const saved = await request(app)
+      .put(`/api/internal/website-admin/collections/${collection.slug}`)
+      .send(collectionPayload);
+    expect(saved.status).toBe(200);
+    expect(saved.body.changed).toBe(true);
+
+    const preview = await request(app).get('/api/internal/website-admin/preview');
+    const previewCollection = preview.body.snapshot.collections.find(
+      (item: { slug: string }) => item.slug === collection.slug
+    );
+    expect(previewCollection.hero.assetId).toBe(desktopUpload.body.asset.id);
+    expect(previewCollection.heroMobile.assetId).toBe(phoneUpload.body.asset.id);
+    expect(previewCollection.gallery[0]).toMatchObject({
+      description: sharedDescription,
+      isVisible: true,
+      media: { assetId: desktopUpload.body.asset.id },
+      mobileMedia: { assetId: phoneUpload.body.asset.id }
+    });
+    expect((await content!.getPublishedSiteSnapshot())?.media[desktopUpload.body.asset.id]).toBeUndefined();
+    expect((await content!.getPublishedSiteSnapshot())?.media[phoneUpload.body.asset.id]).toBeUndefined();
+
+    currentUser = users.owner;
+    await request(app).post('/api/internal/website-admin/publish').expect(201);
+    const published = await content!.getPublishedSiteSnapshot();
+    const publishedCollection = published!.collections.find((item) => item.slug === collection.slug)!;
+    expect(publishedCollection.hero.assetId).toBe(desktopUpload.body.asset.id);
+    expect(publishedCollection.heroMobile?.assetId).toBe(phoneUpload.body.asset.id);
+    expect(publishedCollection.gallery[0]).toMatchObject({
+      description: sharedDescription,
+      media: { assetId: desktopUpload.body.asset.id },
+      mobileMedia: { assetId: phoneUpload.body.asset.id }
+    });
+    expect(published!.media[desktopUpload.body.asset.id]?.url).toBe(
+      `/api/public/site-media/${desktopUpload.body.asset.id}/primary`
+    );
+    expect(published!.media[phoneUpload.body.asset.id]?.url).toBe(
+      `/api/public/site-media/${phoneUpload.body.asset.id}/primary`
+    );
+  });
+
   it('blocks manager rollback, allows owner rollback, and rejects disguised executable uploads', async () => {
     const app = testApp();
     const bootstrap = await request(app).get('/api/internal/website-admin');
@@ -171,4 +271,18 @@ function testApp(authenticated = true) {
   app.use('/api/internal/website-admin', websiteAdminRouter!);
   app.use(routeErrorHandler!);
   return app;
+}
+
+function mediaReference(
+  asset: { id: string; width: number; height: number; focalX: number; focalY: number },
+  alt: string
+) {
+  return {
+    assetId: asset.id,
+    alt,
+    width: asset.width,
+    height: asset.height,
+    focalX: asset.focalX,
+    focalY: asset.focalY
+  };
 }

@@ -1,13 +1,13 @@
 {
   "/": {
     "title": "Sunaar The Jeweller | Gold, Diamond & Bridal Jewellery",
-    "description": "Explore Sunaar gold, diamond and bridal jewellery, verified showroom guidance, jewellery care and seven showrooms across Chandigarh, Delhi NCR, Noida and Jaipur.",
+    "description": "Explore Sunaar gold, diamond and bridal jewellery, verified offers, jewellery care and seven showrooms across Chandigarh, Delhi NCR, Noida and Jaipur.",
     "image": "/site/images/editorial-hero.webp",
     "type": "website"
   },
   "/collections": {
     "title": "Jewellery Collections | Sunaar The Jeweller",
-    "description": "Explore eight authentic Sunaar jewellery collections spanning gold, diamond, bridal, kundan, everyday and men's designs.",
+    "description": "Explore eight authentic Sunaar gold, diamond, bridal, kundan, everyday and men's jewellery collections, with final availability confirmed at a showroom.",
     "image": "/site/images/diamond-editorial-official.webp",
     "type": "website"
   },
@@ -60,20 +60,20 @@
     "type": "website"
   },
   "/about": {
-    "title": "Our Story | Sunaar The Jeweller",
-    "description": "Discover Sunaar The Jeweller, founded around purity, pricing integrity and a personal showroom jewellery experience.",
+    "title": "Our Story & Craft | Sunaar The Jeweller",
+    "description": "Discover Sunaar The Jeweller's story of purity, pricing integrity, considered craftsmanship and personal guidance across seven showroom locations.",
     "image": "/site/images/about-official.webp",
     "type": "website"
   },
   "/promises": {
     "title": "Purity & Value Promises | Sunaar The Jeweller",
-    "description": "Read Sunaar guidance on hallmark and HUID, verified jewellery details, current offers and showroom-confirmed pricing.",
+    "description": "Read Sunaar guidance on hallmark and HUID, jewellery purity, transparent value, current offers, exchange evaluation and showroom-confirmed pricing.",
     "image": "/site/images/promises-official.webp",
     "type": "website"
   },
   "/services": {
     "title": "Jewellery Care & Services | Sunaar The Jeweller",
-    "description": "Explore showroom-led jewellery cleaning, repair, restoration, ring sizing and stone-care assessment at Sunaar.",
+    "description": "Explore Sunaar showroom-led jewellery cleaning, repair, restoration, ring sizing and stone-care assessment across Chandigarh, Delhi NCR, Noida and Jaipur.",
     "image": "/site/images/service-care-action-poster.webp",
     "type": "website"
   },
@@ -97,37 +97,37 @@
   },
   "/loyalty": {
     "title": "Loyalty Program | Sunaar The Jeweller",
-    "description": "Learn about the Sunaar loyalty experience and confirm current eligibility and benefits directly with the showroom team.",
+    "description": "Learn how the Sunaar loyalty program works, including membership levels, points validity and showroom-confirmed eligibility under current program terms.",
     "image": "/site/images/editorial-hero.webp",
     "type": "website"
   },
   "/stores": {
     "title": "Sunaar Showrooms | Chandigarh, Delhi NCR, Noida & Jaipur",
-    "description": "Find seven verified Sunaar showroom addresses and contact details across Chandigarh, Delhi NCR, Noida and Jaipur.",
+    "description": "Find seven verified Sunaar showroom addresses, phone numbers, directions and visit timings across Chandigarh, Manimajra, Delhi NCR, Noida and Jaipur.",
     "image": "/site/images/showrooms-official.webp",
     "type": "website"
   },
   "/contact": {
-    "title": "Contact Sunaar The Jeweller",
-    "description": "Contact Sunaar for jewellery guidance, exchange questions, showroom visits, callbacks and verified current information.",
+    "title": "Contact Sunaar | Showrooms, Visits & Jewellery Help",
+    "description": "Contact Sunaar for jewellery guidance, gold rates, old-gold exchange questions, showroom visits, callbacks and verified support across seven locations.",
     "image": "/site/images/showrooms-official.webp",
     "type": "website"
   },
   "/blog": {
-    "title": "Jewellery Journal | Sunaar The Jeweller",
-    "description": "Read Sunaar jewellery guidance on traditional styling, choosing a showroom and understanding diamond jewellery.",
+    "title": "Jewellery Journal & Guides | Sunaar The Jeweller",
+    "description": "Read practical Sunaar jewellery guidance on traditional styling, hallmark and HUID, choosing a trusted showroom, diamond quality and jewellery care.",
     "image": "/site/images/blog-01.webp",
     "type": "website"
   },
   "/privacy": {
     "title": "Privacy Policy | Sunaar The Jeweller",
-    "description": "Read the official Sunaar privacy policy and information-handling guidance.",
+    "description": "Read the official Sunaar privacy policy covering website enquiries, callback details, information collection, data handling and customer privacy guidance.",
     "image": "/site/images/editorial-hero.webp",
     "type": "website"
   },
   "/terms": {
     "title": "Terms of Use | Sunaar The Jeweller",
-    "description": "Read the official terms governing use of the Sunaar website and public information.",
+    "description": "Read the official terms governing use of the Sunaar website, public jewellery information, showroom-confirmed details, offers and enquiry services.",
     "image": "/site/images/editorial-hero.webp",
     "type": "website"
   }

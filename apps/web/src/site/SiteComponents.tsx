@@ -19,6 +19,7 @@ import { api } from '../api';
 import { useChatDock } from './ChatDockContext';
 import { DeferredImage } from './DeferredImage';
 import { isValidPublicPhone } from './leadValidation';
+import { ResponsiveSiteImage } from './ResponsiveSiteImage';
 import { focalPointStyle, useSiteContext } from './SiteContext';
 import type { PublicShowroom } from './SiteContext';
 import type { JewelleryPiece, SiteImage } from './siteData';
@@ -210,11 +211,9 @@ export function JewelleryGallery({
               }}
               aria-label={`View ${piece.name}`}
             >
-              <DeferredImage
-                src={piece.src}
-                width={piece.width}
-                height={piece.height}
-                alt={piece.alt}
+              <ResponsiveSiteImage
+                desktop={piece}
+                mobile={piece.mobile}
                 rootMargin="700px 0px"
               />
               <span aria-hidden="true">
@@ -224,6 +223,7 @@ export function JewelleryGallery({
             <div className="piece-copy">
               <p>{piece.category}</p>
               <h3>{piece.name}</h3>
+              {piece.description ? <span className="piece-description">{piece.description}</span> : null}
               <div>
                 <span>Price on request</span>
                 <button type="button" onClick={() => openChat(piece.enquiry)}>
@@ -266,7 +266,13 @@ export function JewelleryGallery({
             >
               <ChevronLeft />
             </button>
-            <img src={selected.src} width={selected.width} height={selected.height} alt={selected.alt} />
+            <ResponsiveSiteImage
+              desktop={selected}
+              mobile={selected.mobile}
+              pictureClassName="lightbox-media"
+              loading="eager"
+              fetchPriority="high"
+            />
             <button
               className="lightbox-nav lightbox-nav--next"
               type="button"
@@ -283,6 +289,7 @@ export function JewelleryGallery({
               </p>
               <p>{selected.category}</p>
               <h2>{selected.name}</h2>
+              {selected.description ? <span className="lightbox-description">{selected.description}</span> : null}
               <span>Price on request</span>
               <button
                 type="button"

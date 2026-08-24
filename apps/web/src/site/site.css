@@ -1340,6 +1340,18 @@ html[data-motion-tier="lite"] :is(
   font-weight: 400;
 }
 
+.piece-description {
+  min-height: 2.9em;
+  margin: -5px 0 14px;
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--site-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .piece-copy > div {
   padding-top: 11px;
   display: flex;
@@ -1408,7 +1420,14 @@ html[data-motion-tier="lite"] :is(
   }
 }
 
-.lightbox-content > img {
+.lightbox-content > .lightbox-media {
+  min-width: 0;
+  min-height: 0;
+  display: block;
+  background: #eee7dc;
+}
+
+.lightbox-content > .lightbox-media img {
   width: 100%;
   height: min(760px, calc(100svh - 48px));
   object-fit: contain;
@@ -1431,6 +1450,13 @@ html[data-motion-tier="lite"] :is(
 .lightbox-content > div > span {
   color: var(--site-muted);
   font-size: 11px;
+}
+
+.lightbox-content > div > .lightbox-description {
+  margin: 0 0 18px;
+  color: #5f5954;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .lightbox-content > div > button {
@@ -5415,7 +5441,7 @@ body.sunaar-intro-active {
     grid-template-columns: 1fr;
   }
 
-  .lightbox-content > img {
+  .lightbox-content > .lightbox-media img {
     height: calc(100svh - 230px);
   }
 
@@ -7297,12 +7323,18 @@ body.sunaar-intro-active {
   width: 57%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 18%;
+  object-position: 50% top !important;
   box-shadow: -90px 0 110px rgba(8, 17, 14, 0.88);
   opacity: 0;
   transform: translate3d(64px, 0, 0) scale(1.075);
-  transform-origin: 62% 34%;
+  transform-origin: 62% top;
   will-change: opacity, transform;
+}
+
+@media (min-width: 1025px) {
+  .home-page-editorial .collection-tile--diamond-love .collection-art-picture img {
+    object-position: 50% top !important;
+  }
 }
 
 .diamond-offer-copy {
@@ -7425,7 +7457,7 @@ body.sunaar-intro-active {
   .diamond-offer-image {
     inset: 0;
     width: 100%;
-    object-position: 68% 18%;
+    object-position: 54% top !important;
     box-shadow: none;
     opacity: 0;
   }
@@ -7467,7 +7499,7 @@ body.sunaar-intro-active {
   .diamond-offer-image {
     inset: 0;
     width: 100%;
-    object-position: 52% 20%;
+    object-position: 52% top !important;
     box-shadow: none;
   }
 

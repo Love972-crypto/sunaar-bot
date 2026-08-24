@@ -8,7 +8,8 @@ import {
   defaultSiteBusinessFacts,
   defaultSiteCollections,
   defaultSitePages,
-  defaultSiteStores
+  defaultSiteStores,
+  legacySchema8PageSeo
 } from './siteContentDefaults.js';
 import {
   siteBusinessFactValueSchema,
@@ -99,7 +100,7 @@ type MediaRow = {
 };
 
 let seedPromise: Promise<void> | null = null;
-const SITE_CONTENT_SCHEMA_VERSION = 8;
+const SITE_CONTENT_SCHEMA_VERSION = 9;
 
 export async function ensureSiteContentSeed() {
   if (!seedPromise) {
@@ -258,6 +259,9 @@ async function upgradeSitePageDrafts(execute: QueryExecutor) {
   if (currentVersion > 0 && currentVersion < 8) {
     await upgradeStoreNetworkToSchema8(execute);
   }
+  if (currentVersion > 0 && currentVersion < 9) {
+    await upgradeSeoMetadataToSchema9(execute);
+  }
 
   await execute(
     `INSERT INTO site_content_schema_state(singleton_id, schema_version, updated_at)
@@ -402,6 +406,108 @@ function migrateSchema8PageContent(slug: string, content: SitePageContent): Site
       if (article && defaults[key]) article.href = defaults[key].href;
     }
   }
+  return next;
+}
+
+async function upgradeSeoMetadataToSchema9(execute: QueryExecutor) {
+  let publishedContentChanged = false;
+
+  for (const [slug, defaults] of Object.entries(defaultSitePages)) {
+    const legacySeo = legacySchema8PageSeo[slug];
+    if (!legacySeo) continue;
+
+    const result = await execute<PageRow>('SELECT * FROM site_pages WHERE slug = $1', [slug]);
+    const row = result.rows[0];
+    if (!row) continue;
+
+    const draft = migrateSchema9PageSeo(slug, parseJson(row.draft_content, defaults));
+    const published = migrateSchema9PageSeo(slug, parseJson(row.published_content, defaults));
+    const serializedDraft = stringify(draft);
+    const serializedPublished = stringify(published);
+    const draftChanged = serializedDraft !== row.draft_content;
+    const publishedChanged = serializedPublished !== row.published_content;
+    if (!draftChanged && !publishedChanged) continue;
+
+    const draftVersion = Number(row.draft_version) + (draftChanged ? 1 : 0);
+    const publishedVersion = Number(row.published_version) + (publishedChanged ? 1 : 0);
+    await execute(
+      `UPDATE site_pages
+       SET draft_content = $2, published_content = $3, draft_version = $4,
+           published_version = $5, updated_at = datetime('now')
+       WHERE slug = $1`,
+      [slug, serializedDraft, serializedPublished, draftVersion, publishedVersion]
+    );
+    if (draftChanged) {
+      await execute(
+        `INSERT OR IGNORE INTO site_page_revisions(page_id, version_number, content, revision_status)
+         VALUES($1,$2,$3,'draft')`,
+        [row.id, draftVersion, serializedDraft]
+      );
+    }
+    publishedContentChanged ||= publishedChanged;
+  }
+
+  if (!publishedContentChanged) return;
+
+  const active = await execute<{ id: string }>(
+    `SELECT publication.id
+     FROM site_publication_state state
+     JOIN site_publications publication ON publication.id = state.active_publication_id
+     WHERE state.singleton_id = 1`
+  );
+  if (!active.rows[0]) return;
+
+  const versionResult = await execute<{ next_version: number }>(
+    'SELECT COALESCE(MAX(version_number), 0) + 1 AS next_version FROM site_publications'
+  );
+  const version = Number(versionResult.rows[0]?.next_version ?? 1);
+  const publishedAt = new Date().toISOString();
+  const snapshot = await buildSnapshot(execute, 'published', version, publishedAt);
+  const validation = await validateSiteSnapshot(snapshot, execute);
+  if (!validation.valid) {
+    throw new Error(`Schema 9 SEO migration is invalid: ${validation.issues.map((issue) => issue.message).join('; ')}`);
+  }
+  const publication = await execute<{ id: string }>(
+    `INSERT INTO site_publications(
+       version_number, snapshot, validation_report, change_summary, source_publication_id,
+       publication_kind, published_at
+     ) VALUES($1,$2,$3,$4,$5,'publish',$6)
+     RETURNING id`,
+    [
+      version,
+      stringify(snapshot),
+      stringify(validation),
+      stringify({ migration: 'schema-9-seo-metadata' }),
+      active.rows[0].id,
+      publishedAt
+    ]
+  );
+  const publicationId = publication.rows[0]?.id;
+  if (!publicationId) throw new Error('Schema 9 SEO publication could not be created.');
+  await execute(
+    `UPDATE site_publication_state
+     SET active_publication_id = $1, updated_at = datetime('now')
+     WHERE singleton_id = 1`,
+    [publicationId]
+  );
+  for (const pageRow of (await execute<PageRow>('SELECT * FROM site_pages')).rows) {
+    await execute(
+      `INSERT OR IGNORE INTO site_page_revisions(
+         page_id, publication_id, version_number, content, revision_status
+       ) VALUES($1,$2,$3,$4,'published')`,
+      [pageRow.id, publicationId, pageRow.published_version, pageRow.published_content]
+    );
+  }
+}
+
+function migrateSchema9PageSeo(slug: string, content: SitePageContent): SitePageContent {
+  const legacySeo = legacySchema8PageSeo[slug];
+  const defaults = defaultSitePages[slug];
+  if (!legacySeo || !defaults) return content;
+
+  const next = parseJson<SitePageContent>(stringify(content), content);
+  if (next.seo.title === legacySeo.title) next.seo.title = defaults.seo.title;
+  if (next.seo.description === legacySeo.description) next.seo.description = defaults.seo.description;
   return next;
 }
 

@@ -51,12 +51,12 @@
 
 .site-header.is-cinematic-home .site-wordmark {
   min-height: 54px;
-  padding: 5px 14px;
+  padding: 5px 0;
   justify-self: start;
-  background: rgba(250, 246, 237, 0.92);
-  border: 1px solid rgba(235, 205, 143, 0.3);
-  border-radius: 2px;
-  box-shadow: 0 12px 36px rgba(6, 15, 13, 0.16);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   transition: min-height 320ms ease, padding 320ms ease, background-color 320ms ease, box-shadow 320ms ease;
 }
 

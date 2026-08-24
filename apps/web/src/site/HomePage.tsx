@@ -105,7 +105,8 @@ export default function HomePage() {
   });
   const diamondImage = publishedImage(diamondOfferSection.media, content, {
     src: '/site/images/diamond-editorial-official.webp', width: 1400, height: 1751,
-    alt: 'Sunaar models wearing diamond jewellery', focalX: 0.5, focalY: 0.28
+    alt: 'Sunaar models wearing diamond jewellery',
+    focalX: 0.5, focalY: 0, focalMobileX: 0.52, focalMobileY: 0
   });
   const diamondStoryImage = publishedImage(diamondStory.media, content, {
     src: '/site/images/diamond-03.webp', width: 697, height: 840,
