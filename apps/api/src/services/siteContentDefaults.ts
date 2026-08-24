@@ -99,9 +99,9 @@ export const defaultSitePages: Record<string, SitePageContent> = {
     'Explore Sunaar gold, diamond and bridal jewellery, verified offers, jewellery care and seven showrooms across Chandigarh, Delhi NCR, Noida and Jaipur.',
     {
       hero: {
-        eyebrow: 'Hallmark and HUID guidance',
+        eyebrow: '',
         heading: 'Sunaar The Jeweller',
-        description: 'Fine gold, diamond and bridal jewellery, guided by verified value and a distinctly personal showroom experience.',
+        description: 'Fine gold, diamond and bridal jewellery, with personal guidance from the Sunaar showroom team.',
         primaryCta: { label: 'Explore collections', href: '/collections' },
         secondaryCta: { label: 'Find a showroom', href: '/stores' },
         media: {
@@ -139,8 +139,8 @@ export const defaultSitePages: Record<string, SitePageContent> = {
       },
       zeroMaking: {
         heading: '0% Making',
-        comparisonAmount: 12000,
-        description: 'Save at least Rs.12,000 on 10g gold jewellery, compared with another jeweller.',
+        comparisonAmount: 15000,
+        description: 'Save up to Rs.15,000+ on 10g gold jewellery, compared to other jewellers.',
         terms: "Regular, non-custom gold jewellery under current offer terms. Other jewellers' making charges may vary."
       },
       diamondOffer: {

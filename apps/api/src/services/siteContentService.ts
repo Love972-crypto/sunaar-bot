@@ -100,7 +100,7 @@ type MediaRow = {
 };
 
 let seedPromise: Promise<void> | null = null;
-const SITE_CONTENT_SCHEMA_VERSION = 10;
+const SITE_CONTENT_SCHEMA_VERSION = 11;
 
 export async function ensureSiteContentSeed() {
   if (!seedPromise) {
@@ -264,6 +264,9 @@ async function upgradeSitePageDrafts(execute: QueryExecutor) {
   }
   if (currentVersion > 0 && currentVersion < 10) {
     await upgradeHomeHeroToSchema10(execute);
+  }
+  if (currentVersion > 0 && currentVersion < 11) {
+    await upgradeHomeOfferCopyToSchema11(execute);
   }
 
   await execute(
@@ -594,6 +597,112 @@ async function upgradeHomeHeroToSchema10(execute: QueryExecutor) {
   );
   const publicationId = publication.rows[0]?.id;
   if (!publicationId) throw new Error('Schema 10 home hero publication could not be created.');
+  await execute(
+    `UPDATE site_publication_state
+     SET active_publication_id = $1, updated_at = datetime('now')
+     WHERE singleton_id = 1`,
+    [publicationId]
+  );
+  for (const pageRow of (await execute<PageRow>('SELECT * FROM site_pages')).rows) {
+    await execute(
+      `INSERT OR IGNORE INTO site_page_revisions(
+         page_id, publication_id, version_number, content, revision_status
+       ) VALUES($1,$2,$3,$4,'published')`,
+      [pageRow.id, publicationId, pageRow.published_version, pageRow.published_content]
+    );
+  }
+}
+
+async function upgradeHomeOfferCopyToSchema11(execute: QueryExecutor) {
+  const slug = 'home';
+  const defaults = defaultSitePages[slug];
+  const result = await execute<PageRow>('SELECT * FROM site_pages WHERE slug = $1', [slug]);
+  const row = result.rows[0];
+  if (!row || !defaults) return;
+
+  const migrate = (content: SitePageContent) => {
+    const next = parseJson<SitePageContent>(stringify(content), content);
+    const sections = next.sections as Record<string, Record<string, unknown>>;
+    const defaultSections = defaults.sections as Record<string, Record<string, unknown>>;
+    const hero = sections.hero;
+    const zeroMaking = sections.zeroMaking;
+
+    if (hero?.eyebrow === 'Hallmark and HUID guidance') {
+      hero.eyebrow = defaultSections.hero?.eyebrow ?? '';
+    }
+    if (hero?.description === 'Fine gold, diamond and bridal jewellery, guided by verified value and a distinctly personal showroom experience.') {
+      hero.description = defaultSections.hero?.description;
+    }
+    if (zeroMaking?.comparisonAmount === 12000) {
+      zeroMaking.comparisonAmount = defaultSections.zeroMaking?.comparisonAmount;
+    }
+    if (zeroMaking?.description === 'Save at least Rs.12,000 on 10g gold jewellery, compared with another jeweller.') {
+      zeroMaking.description = defaultSections.zeroMaking?.description;
+    }
+    return next;
+  };
+
+  const draft = migrate(parseJson(row.draft_content, defaults));
+  const published = migrate(parseJson(row.published_content, defaults));
+  const serializedDraft = stringify(draft);
+  const serializedPublished = stringify(published);
+  const draftChanged = serializedDraft !== row.draft_content;
+  const publishedChanged = serializedPublished !== row.published_content;
+  if (!draftChanged && !publishedChanged) return;
+
+  const draftVersion = Number(row.draft_version) + (draftChanged ? 1 : 0);
+  const publishedVersion = Number(row.published_version) + (publishedChanged ? 1 : 0);
+  await execute(
+    `UPDATE site_pages
+     SET draft_content = $2, published_content = $3, draft_version = $4,
+         published_version = $5, updated_at = datetime('now')
+     WHERE slug = $1`,
+    [slug, serializedDraft, serializedPublished, draftVersion, publishedVersion]
+  );
+  if (draftChanged) {
+    await execute(
+      `INSERT OR IGNORE INTO site_page_revisions(page_id, version_number, content, revision_status)
+       VALUES($1,$2,$3,'draft')`,
+      [row.id, draftVersion, serializedDraft]
+    );
+  }
+  if (!publishedChanged) return;
+
+  const active = await execute<{ id: string }>(
+    `SELECT publication.id
+     FROM site_publication_state state
+     JOIN site_publications publication ON publication.id = state.active_publication_id
+     WHERE state.singleton_id = 1`
+  );
+  if (!active.rows[0]) return;
+
+  const versionResult = await execute<{ next_version: number }>(
+    'SELECT COALESCE(MAX(version_number), 0) + 1 AS next_version FROM site_publications'
+  );
+  const version = Number(versionResult.rows[0]?.next_version ?? 1);
+  const publishedAt = new Date().toISOString();
+  const snapshot = await buildSnapshot(execute, 'published', version, publishedAt);
+  const validation = await validateSiteSnapshot(snapshot, execute);
+  if (!validation.valid) {
+    throw new Error(`Schema 11 home offer migration is invalid: ${validation.issues.map((issue) => issue.message).join('; ')}`);
+  }
+  const publication = await execute<{ id: string }>(
+    `INSERT INTO site_publications(
+       version_number, snapshot, validation_report, change_summary, source_publication_id,
+       publication_kind, published_at
+     ) VALUES($1,$2,$3,$4,$5,'publish',$6)
+     RETURNING id`,
+    [
+      version,
+      stringify(snapshot),
+      stringify(validation),
+      stringify({ migration: 'schema-11-home-offer-copy' }),
+      active.rows[0].id,
+      publishedAt
+    ]
+  );
+  const publicationId = publication.rows[0]?.id;
+  if (!publicationId) throw new Error('Schema 11 home offer publication could not be created.');
   await execute(
     `UPDATE site_publication_state
      SET active_publication_id = $1, updated_at = datetime('now')

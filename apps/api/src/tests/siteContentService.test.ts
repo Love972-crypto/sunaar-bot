@@ -329,6 +329,67 @@ describe('website content draft and publication lifecycle', () => {
     });
   });
 
+  it('upgrades legacy homepage offer copy without replacing owner-authored draft values', async () => {
+    const bootstrap = await content!.getWebsiteAdminBootstrap(owner);
+    const home = bootstrap.pages.find((page) => page.slug === 'home')!;
+    const publishedSections = home.published!.sections as Record<string, Record<string, unknown>>;
+    const draftSections = home.draft!.sections as Record<string, Record<string, unknown>>;
+    const ownerDraftDescription = 'Owner-authored homepage guidance that must stay unchanged.';
+    const legacyPublished = {
+      ...home.published!,
+      sections: {
+        ...publishedSections,
+        hero: {
+          ...publishedSections.hero,
+          eyebrow: 'Hallmark and HUID guidance',
+          description: 'Fine gold, diamond and bridal jewellery, guided by verified value and a distinctly personal showroom experience.'
+        },
+        zeroMaking: {
+          ...publishedSections.zeroMaking,
+          comparisonAmount: 12000,
+          description: 'Save at least Rs.12,000 on 10g gold jewellery, compared with another jeweller.'
+        }
+      }
+    };
+    const ownerDraft = {
+      ...home.draft!,
+      sections: {
+        ...draftSections,
+        hero: { ...draftSections.hero, description: ownerDraftDescription },
+        zeroMaking: { ...draftSections.zeroMaking, comparisonAmount: 13500 }
+      }
+    };
+
+    await db!.query(
+      'UPDATE site_pages SET draft_content = $2, published_content = $3 WHERE slug = $1',
+      ['home', JSON.stringify(ownerDraft), JSON.stringify(legacyPublished)]
+    );
+    await db!.query('UPDATE site_content_schema_state SET schema_version = 10 WHERE singleton_id = 1');
+    await db!.closeDb();
+
+    vi.resetModules();
+    db = await import('../db.js');
+    content = await import('../services/siteContentService.js');
+    await content.ensureSiteContentSeed();
+
+    const migrated = await content.getPublishedSiteSnapshot();
+    const migratedHero = migrated?.pages.home.sections.hero as Record<string, unknown>;
+    const migratedOffer = migrated?.pages.home.sections.zeroMaking as Record<string, unknown>;
+    expect(migratedHero).toMatchObject({
+      eyebrow: '',
+      description: 'Fine gold, diamond and bridal jewellery, with personal guidance from the Sunaar showroom team.'
+    });
+    expect(migratedOffer).toMatchObject({
+      comparisonAmount: 15000,
+      description: 'Save up to Rs.15,000+ on 10g gold jewellery, compared to other jewellers.'
+    });
+
+    const migratedDraft = (await content.getWebsiteAdminBootstrap(owner)).pages.find((page) => page.slug === 'home')!.draft!;
+    const migratedDraftSections = migratedDraft.sections as Record<string, Record<string, unknown>>;
+    expect(migratedDraftSections.hero?.description).toBe(ownerDraftDescription);
+    expect(migratedDraftSections.zeroMaking?.comparisonAmount).toBe(13500);
+  });
+
   it('blocks a publish when a protected bot fact changes or prohibited public wording appears', async () => {
     await content!.updateSiteBusinessFactDraft(
       'tax.jewellery_gst',

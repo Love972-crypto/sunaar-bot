@@ -12,8 +12,8 @@ describe('home opening motion phases', () => {
   });
 
   it('animates the saving without overshooting the verified comparison amount', () => {
-    expect(savingAtProgress(0.59, 12_000)).toBe(0);
-    expect(savingAtProgress(0.705, 12_000)).toBe(6_000);
-    expect(savingAtProgress(1, 12_000)).toBe(12_000);
+    expect(savingAtProgress(0.59, 15_000)).toBe(0);
+    expect(savingAtProgress(0.705, 15_000)).toBe(7_500);
+    expect(savingAtProgress(1, 15_000)).toBe(15_000);
   });
 });

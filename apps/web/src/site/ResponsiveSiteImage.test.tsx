@@ -147,6 +147,22 @@ describe('responsive public-site imagery', () => {
     expect(css).toMatch(/\.collection-tile--diamond-love \.collection-art-picture img\s*\{[^}]*object-position:\s*50% top !important;/s);
   });
 
+  it('keeps the homepage offer copy clear and the mobile header transparent until scroll', () => {
+    const home = readFileSync(resolve(process.cwd(), 'src/site/HomePage.tsx'), 'utf8');
+    const css = readFileSync(resolve(process.cwd(), 'src/site/site.css'), 'utf8');
+    const headerCss = readFileSync(resolve(process.cwd(), 'src/site/cinematicHeader.css'), 'utf8');
+
+    expect(home).not.toContain('Hallmark and HUID guidance');
+    expect(home).not.toContain('guided by verified value');
+    expect(home).toContain('with personal guidance from the Sunaar showroom team');
+    expect(home).toContain('amount(zeroMakingSection.comparisonAmount, 15_000)');
+    expect(home).toContain('<span>Save up to</span>');
+    expect(home).toContain('compared to other jewellers.');
+    expect(css).toMatch(/\.diamond-offer-kicker\s*\{[^}]*font-size:\s*clamp\(14px, 1\.05vw, 16px\);/s);
+    expect(headerCss).toMatch(/@media \(max-width: 860px\)[\s\S]*?\.site-header\.is-cinematic-home\.is-at-top\s*\{[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/s);
+    expect(headerCss).toMatch(/\.site-header\.is-cinematic-home\.is-scrolled,[\s\S]*?\.site-header\.is-cinematic-home\.is-expanded\s*\{[^}]*background:\s*rgba\(249, 246, 239, 0\.96\);/s);
+  });
+
   it('keeps search-guide and showroom hero media recognizable before mobile copy', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/site/responsiveCompatibility.css'), 'utf8');
 

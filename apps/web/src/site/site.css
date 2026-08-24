@@ -7335,9 +7335,15 @@ body.sunaar-intro-active {
   align-items: center;
   gap: 9px;
   color: #e8cb8e;
-  font-size: 12px;
+  font-size: clamp(14px, 1.05vw, 16px);
   font-weight: 700;
   text-transform: uppercase;
+}
+
+.diamond-offer-kicker svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
 }
 
 .diamond-offer-value {

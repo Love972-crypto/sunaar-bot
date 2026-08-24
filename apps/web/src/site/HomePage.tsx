@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, Gem, MapPin, MessageCircle, ShieldCheck } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Gem, MapPin, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useChatDock } from './ChatDockContext';
 import { DeferredImage } from './DeferredImage';
@@ -95,7 +95,7 @@ export default function HomePage() {
   const heroHeading = text(heroSection.heading, 'Sunaar The Jeweller');
   const [heroLead, ...heroTailParts] = heroHeading.split(/\s+/);
   const heroTail = heroTailParts.join(' ') || 'The Jeweller';
-  const savingAmount = amount(zeroMakingSection.comparisonAmount, 12_000);
+  const savingAmount = amount(zeroMakingSection.comparisonAmount, 15_000);
   const zeroMakingPercentage = amount(zeroMakingFact?.amount, 0);
   const diamondPercentage = amount(diamondOfferFact?.amount, amount(diamondOfferSection.percentage, 50));
   const heroMedia = record(heroSection.media);
@@ -282,16 +282,12 @@ export default function HomePage() {
           <div className="zero-making-frame" aria-hidden="true" />
 
           <div className="home-hero-copy">
-            <p className="hero-overline">
-              <ShieldCheck size={15} /> {text(heroSection.eyebrow, 'Hallmark and HUID guidance')}
-            </p>
-            <span className="text-motion-line" aria-hidden="true" />
             <h1>
               <span>{heroLead}</span>
               <em>{heroTail}</em>
             </h1>
             <div className="home-hero-details">
-              <p>{text(heroSection.description, 'Fine gold, diamond and bridal jewellery, guided by verified value and a distinctly personal showroom experience.')}</p>
+              <p>{text(heroSection.description, 'Fine gold, diamond and bridal jewellery, with personal guidance from the Sunaar showroom team.')}</p>
               <div className="hero-actions">
                 <Link className="button-light" to={text(heroCtaPrimary.href, '/collections')}>
                   {text(heroCtaPrimary.label, 'Explore collections')} <ArrowRight size={17} />
@@ -329,7 +325,7 @@ export default function HomePage() {
                 <span className="zero-making-comparison-label">Making charge comparison</span>
                 <div className="zero-making-comparison-values">
                   <div className="zero-making-other">
-                    <span>Another jeweller</span>
+                    <span>Other jewellers</span>
                     <strong>Rs.{savingAmount.toLocaleString('en-IN')}+</strong>
                   </div>
                   <div className="zero-making-sunaar">
@@ -342,11 +338,11 @@ export default function HomePage() {
 
               <div
                 className="zero-making-saving"
-                aria-label={`Save at least Rs.${savingAmount.toLocaleString('en-IN')} on 10 gram gold jewellery compared with another jeweller`}
+                aria-label={`Save up to Rs.${savingAmount.toLocaleString('en-IN')} plus on 10 gram gold jewellery compared to other jewellers`}
               >
-                <span>Save at least</span>
+                <span>Save up to</span>
                 <strong ref={savingValueRef} aria-hidden="true">Rs.0+</strong>
-                <p>on <b>10g gold jewellery</b>, compared with another jeweller.</p>
+                <p>on <b>10g gold jewellery</b>, compared to other jewellers.</p>
               </div>
 
               <p className="zero-making-terms">
@@ -377,7 +373,7 @@ export default function HomePage() {
         <span id="zero-making-offer" className="home-opening-offer-anchor" aria-hidden="true" />
         <div className="zero-making-reduced-summary">
           <p>{zeroMakingPercentage}% making</p>
-          <h2>Save at least Rs.{savingAmount.toLocaleString('en-IN')} on 10g gold jewellery.</h2>
+          <h2>Save up to Rs.{savingAmount.toLocaleString('en-IN')}+ on 10g gold jewellery, compared to other jewellers.</h2>
           <span>{text(zeroMakingSection.terms, "Regular, non-custom gold jewellery under current offer terms. Other jewellers' making charges may vary.")}</span>
         </div>
       </section>
