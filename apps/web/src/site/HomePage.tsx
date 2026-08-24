@@ -308,10 +308,6 @@ export default function HomePage() {
             <span>Scroll once to reveal the Sunaar value difference.</span>
           </div>
 
-          <div className="opening-journey-index" aria-hidden="true">
-            <span>01</span><i><b /></i><span>03</span>
-          </div>
-
           <div className="zero-making-offer">
             <div className="zero-making-copy">
               <header className="zero-making-brand">

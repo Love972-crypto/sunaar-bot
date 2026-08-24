@@ -140,7 +140,8 @@ describe('responsive public-site imagery', () => {
     expect(css).toMatch(/\.home-page-editorial \.home-opening \.home-hero-image\s*\{[^}]*object-fit:\s*contain;/s);
     expect(css).toContain('--opening-image-scale: 1;');
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.home-opening \.home-hero-image\s*\{[^}]*transform:\s*scale\(1\) !important;/);
-    expect(css).toMatch(/@media \(max-width: 1024px\)\s*\{\s*\.opening-journey-index\s*\{\s*display:\s*none;/s);
+    expect(home).not.toContain('opening-journey-index');
+    expect(css).not.toContain('.opening-journey-index');
     expect(home).toContain('focalX: 0.5, focalY: 0, focalMobileX: 0.52, focalMobileY: 0');
     expect(css).toMatch(/\.diamond-offer-image\s*\{[^}]*object-position:\s*50% top !important;/s);
     expect(css).toMatch(/\.collection-tile--diamond-love \.collection-art-picture img\s*\{[^}]*object-position:\s*50% top !important;/s);

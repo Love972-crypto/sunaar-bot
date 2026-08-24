@@ -6103,38 +6103,6 @@ body.sunaar-intro-active {
   will-change: transform;
 }
 
-.opening-journey-index {
-  position: absolute;
-  top: 50%;
-  right: clamp(24px, 3.6vw, 68px);
-  z-index: 6;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  color: rgba(255, 248, 234, 0.68);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  transform: translateY(-50%);
-}
-
-.opening-journey-index i {
-  position: relative;
-  width: 1px;
-  height: clamp(54px, 9vh, 92px);
-  overflow: hidden;
-  background: rgba(255, 248, 234, 0.24);
-}
-
-.opening-journey-index b {
-  position: absolute;
-  inset: 0;
-  display: block;
-  background: #e7ca86;
-  transform: scaleY(var(--opening-journey-progress));
-  transform-origin: top center;
-}
-
 .zero-making-field,
 .zero-making-frame {
   position: absolute;
@@ -7652,12 +7620,6 @@ body.sunaar-intro-active {
 html[data-motion-tier="lite"] :is(.opening-light-sweep, .diamond-offer-light-sweep),
 html[data-motion-tier="reduced"] :is(.opening-light-sweep, .diamond-offer-light-sweep) {
   display: none;
-}
-
-@media (max-width: 1024px) {
-  .opening-journey-index {
-    display: none;
-  }
 }
 
 .diamond-offer-scroll-story[data-scroll-phase="arrival"] .diamond-offer-action {
