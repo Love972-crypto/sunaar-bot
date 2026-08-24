@@ -9932,7 +9932,7 @@ html[data-motion-tier="reduced"] .site-route-transition {
 }
 
 .home-page-editorial .home-opening .home-hero-image {
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
   transform-origin: center;
   background: #211315;

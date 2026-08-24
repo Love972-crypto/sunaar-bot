@@ -137,7 +137,7 @@ describe('responsive public-site imagery', () => {
     expect(home).toContain("src: '/site/images/sanshi-hero-tablet-landscape-v1.webp'");
     expect(home).toContain("src: '/site/images/sanshi-hero-tablet-portrait-v1.webp'");
     expect(home).toContain("src: '/site/images/sanshi-hero-mobile-v1.webp'");
-    expect(css).toMatch(/\.home-page-editorial \.home-opening \.home-hero-image\s*\{[^}]*object-fit:\s*contain;/s);
+    expect(css).toMatch(/\.home-page-editorial \.home-opening \.home-hero-image\s*\{[^}]*object-fit:\s*cover;/s);
     expect(css).toContain('--opening-image-scale: 1;');
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.home-opening \.home-hero-image\s*\{[^}]*transform:\s*scale\(1\) !important;/);
     expect(home).not.toContain('opening-journey-index');
