@@ -163,6 +163,18 @@ describe('responsive public-site imagery', () => {
     expect(headerCss).toMatch(/\.site-header\.is-cinematic-home\.is-scrolled,[\s\S]*?\.site-header\.is-cinematic-home\.is-expanded\s*\{[^}]*background:\s*rgba\(249, 246, 239, 0\.96\);/s);
   });
 
+  it('uses a compact static making offer and a lower Diamond copy safe-zone on mobile', () => {
+    const home = readFileSync(resolve(process.cwd(), 'src/site/HomePage.tsx'), 'utf8');
+    const css = readFileSync(resolve(process.cwd(), 'src/site/responsiveCompatibility.css'), 'utf8');
+
+    expect(home).toContain("const cinematicOverlay = header.dataset.homeHeaderOverlay === 'true';");
+    expect(home).not.toContain("window.matchMedia('(min-width: 861px)').matches");
+    expect(css).toContain('Mobile homepage: overlay the transparent nav');
+    expect(css).toMatch(/@media \(max-width: 860px\)[\s\S]*?\.home-page-editorial \.home-opening-scroll\.home-opening\s*\{[^}]*height:\s*auto !important;/s);
+    expect(css).toMatch(/\.home-page-editorial \.zero-making-reduced-summary\s*\{[^}]*display:\s*grid;/s);
+    expect(css).toMatch(/\.home-page-editorial \.diamond-offer-scroll-story \.diamond-offer-copy\s*\{[^}]*justify-content:\s*flex-end;/s);
+  });
+
   it('keeps search-guide and showroom hero media recognizable before mobile copy', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/site/responsiveCompatibility.css'), 'utf8');
 

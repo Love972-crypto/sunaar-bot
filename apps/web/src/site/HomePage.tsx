@@ -238,8 +238,7 @@ export default function HomePage() {
     if (!page || !header) return;
 
     const syncHeaderHeight = () => {
-      const cinematicOverlay = header.dataset.homeHeaderOverlay === 'true'
-        && window.matchMedia('(min-width: 861px)').matches;
+      const cinematicOverlay = header.dataset.homeHeaderOverlay === 'true';
       const headerHeight = cinematicOverlay ? 0 : Math.ceil(header.getBoundingClientRect().height);
       page.style.setProperty('--home-header-height', `${headerHeight}px`);
     };

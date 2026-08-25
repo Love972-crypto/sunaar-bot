@@ -35,6 +35,10 @@ export function diamondVisualStateForWidth(viewportWidth: number) {
   };
 }
 
+export function usesStaticOfferForWidth(viewportWidth: number) {
+  return viewportWidth <= 860;
+}
+
 export function useHomeOpeningMotion({
   scope,
   offer,
@@ -67,8 +71,14 @@ export function useHomeOpeningMotion({
     // scrub delay can leave the animation catching up after the sticky frame
     // has already released into the next section.
     const scrub = true;
+    const staticOffer = usesStaticOfferForWidth(window.innerWidth);
 
-    if (offerSection) {
+    if (offerSection && staticOffer) {
+      offerSection.dataset.openingPhase = 'hero';
+      if (savingLabel) savingLabel.textContent = formatAmount(savingAmount);
+    }
+
+    if (offerSection && !staticOffer) {
       const bounds = () => scrollBounds(offerSection);
       gsap.set(offerSection, {
         '--opening-hero-opacity': 1,
