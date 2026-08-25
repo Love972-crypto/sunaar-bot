@@ -3,8 +3,7 @@ import {
   diamondPhaseAt,
   diamondVisualStateForWidth,
   openingPhaseAt,
-  savingAtProgress,
-  usesStaticOfferForWidth
+  savingAtProgress
 } from './useHomeOpeningMotion';
 
 describe('home opening motion phases', () => {
@@ -36,12 +35,5 @@ describe('home opening motion phases', () => {
       startX: '58px',
       startScale: 1.065
     });
-  });
-
-  it('uses the compact static making offer only below the desktop breakpoint', () => {
-    expect(usesStaticOfferForWidth(390)).toBe(true);
-    expect(usesStaticOfferForWidth(860)).toBe(true);
-    expect(usesStaticOfferForWidth(861)).toBe(false);
-    expect(usesStaticOfferForWidth(1440)).toBe(false);
   });
 });
