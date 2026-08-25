@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Gem, MapPin, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useChatDock } from './ChatDockContext';
+import { BridalEditorialStory } from './BridalEditorialStory';
 import { DeferredImage } from './DeferredImage';
 import { GoldAssemblyFeature } from './GoldAssemblyFeature';
 import { FlowJewelleryFeature } from './FlowJewelleryFeature';
@@ -473,6 +474,8 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <BridalEditorialStory />
 
       <section ref={diamondRef} className="diamond-motion-story" data-motion-phase="detail" aria-label="Diamond jewellery detail story">
         <div className="diamond-motion-sticky">

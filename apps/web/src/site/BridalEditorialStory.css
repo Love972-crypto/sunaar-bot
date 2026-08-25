@@ -1,0 +1,393 @@
+.bridal-editorial-story {
+  --editorial-champagne: #dfc17f;
+  --editorial-ivory: #f8f1e5;
+  position: relative;
+  overflow: clip;
+  padding: clamp(92px, 10vw, 170px) max(24px, calc((100vw - 1640px) / 2));
+  color: var(--editorial-ivory);
+  background:
+    linear-gradient(180deg, #1c0f13 0%, #2a1118 42%, #132d27 100%);
+}
+
+.bridal-editorial-story::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: min(12.5vw, 180px) min(12.5vw, 180px);
+  mask-image: linear-gradient(to bottom, transparent, black 14%, black 86%, transparent);
+  opacity: 0.42;
+}
+
+.bridal-editorial-intro,
+.bridal-editorial-look,
+.bridal-editorial-finale {
+  position: relative;
+  z-index: 1;
+}
+
+.bridal-editorial-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.6fr);
+  gap: clamp(36px, 8vw, 140px);
+  align-items: end;
+  padding: 0 clamp(0px, 4vw, 72px) clamp(72px, 9vw, 150px);
+}
+
+.bridal-editorial-intro .section-kicker,
+.bridal-editorial-look-copy .section-kicker {
+  color: var(--editorial-champagne);
+}
+
+.bridal-editorial-intro h2 {
+  max-width: 900px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(54px, 6.8vw, 112px);
+  font-weight: 400;
+  line-height: 0.91;
+  text-wrap: balance;
+}
+
+.bridal-editorial-intro-copy {
+  padding-bottom: 8px;
+}
+
+.bridal-editorial-intro-copy p,
+.bridal-editorial-look-copy > p:last-child {
+  color: rgba(248, 241, 229, 0.7);
+  line-height: 1.72;
+}
+
+.bridal-editorial-intro-copy a,
+.bridal-editorial-finale a {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding-bottom: 9px;
+  color: var(--editorial-ivory);
+  border-bottom: 1px solid rgba(223, 193, 127, 0.72);
+  font-weight: 700;
+}
+
+.bridal-editorial-looks {
+  display: grid;
+  gap: clamp(108px, 14vw, 230px);
+}
+
+.bridal-editorial-look {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.28fr) minmax(0, 0.72fr);
+  gap: clamp(36px, 6vw, 110px);
+  align-items: start;
+  padding-top: clamp(28px, 3vw, 48px);
+  border-top: 1px solid rgba(223, 193, 127, 0.3);
+}
+
+.bridal-editorial-look:nth-child(even) {
+  grid-template-columns: minmax(0, 0.72fr) minmax(210px, 0.28fr);
+}
+
+.bridal-editorial-look:nth-child(even) .bridal-editorial-look-copy {
+  order: 2;
+}
+
+.bridal-editorial-look-copy {
+  position: sticky;
+  top: clamp(110px, 14vh, 170px);
+  padding: clamp(18px, 3vw, 52px) 0;
+}
+
+.bridal-editorial-look-copy h3 {
+  max-width: 500px;
+  margin: 15px 0 22px;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 4vw, 68px);
+  font-weight: 400;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+.bridal-editorial-look-copy > p:last-child {
+  max-width: 410px;
+}
+
+.bridal-editorial-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 26px);
+  align-items: start;
+}
+
+.bridal-editorial-frame {
+  position: relative;
+  grid-column: span 6;
+  aspect-ratio: 2 / 3;
+  margin: 0;
+  overflow: hidden;
+  background: #2b201d;
+  border: 1px solid rgba(223, 193, 127, 0.22);
+}
+
+.bridal-editorial-frame[data-media-id="dsc05027"] {
+  aspect-ratio: 1200 / 1910;
+}
+
+.bridal-editorial-frame:nth-child(even) {
+  margin-top: clamp(58px, 8vw, 132px);
+}
+
+.bridal-editorial-frame:nth-child(3) {
+  grid-column: 4 / span 6;
+  margin-top: clamp(12px, 3vw, 48px);
+}
+
+.bridal-editorial-picture,
+.bridal-editorial-picture img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bridal-editorial-picture img {
+  object-fit: contain;
+}
+
+.bridal-editorial-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 66%, rgba(18, 10, 10, 0.56));
+}
+
+.bridal-editorial-frame figcaption {
+  position: absolute;
+  z-index: 1;
+  right: 18px;
+  bottom: 16px;
+  left: 18px;
+  display: flex;
+  justify-content: space-between;
+  color: rgba(248, 241, 229, 0.82);
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+.bridal-editorial-frame figcaption i {
+  color: var(--editorial-champagne);
+  font-style: normal;
+}
+
+.bridal-editorial-finale {
+  display: flex;
+  justify-content: space-between;
+  gap: 36px;
+  align-items: end;
+  margin-top: clamp(110px, 14vw, 230px);
+  padding: clamp(48px, 6vw, 96px) clamp(0px, 4vw, 72px) 0;
+  border-top: 1px solid rgba(223, 193, 127, 0.3);
+}
+
+.bridal-editorial-finale p {
+  max-width: 920px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(40px, 5.2vw, 84px);
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-ready .bridal-editorial-frame[data-reveal] {
+    --editorial-enter-x: -88px;
+    opacity: 0;
+    clip-path: inset(0 10% 0 0);
+    transform: translate3d(var(--editorial-enter-x), 26px, 0) scale(0.985);
+    transition:
+      opacity 720ms ease,
+      clip-path 1080ms cubic-bezier(0.16, 0.72, 0.18, 1),
+      transform 1080ms cubic-bezier(0.16, 0.72, 0.18, 1);
+    will-change: transform, opacity, clip-path;
+  }
+
+  .motion-ready .bridal-editorial-frame[data-editorial-side="right"] {
+    --editorial-enter-x: 88px;
+    clip-path: inset(0 0 0 10%);
+  }
+
+  .motion-ready .bridal-editorial-frame[data-reveal].is-visible {
+    opacity: 1;
+    clip-path: inset(0);
+    transform: translate3d(0, 0, 0) scale(1);
+    will-change: auto;
+  }
+
+  .bridal-editorial-frame img {
+    transform: scale(1.035);
+    transition: transform 1400ms cubic-bezier(0.16, 0.72, 0.18, 1);
+  }
+
+  .bridal-editorial-frame.is-visible img {
+    transform: scale(1);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bridal-editorial-frame {
+    transition: border-color 280ms ease, box-shadow 420ms ease, transform 520ms cubic-bezier(0.16, 0.72, 0.18, 1);
+  }
+
+  .bridal-editorial-frame:hover {
+    border-color: rgba(223, 193, 127, 0.58);
+    box-shadow: 0 32px 80px rgba(5, 3, 3, 0.3);
+    transform: translateY(-6px);
+  }
+}
+
+@media (max-width: 1024px) {
+  .bridal-editorial-story {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+
+  .bridal-editorial-intro {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .bridal-editorial-intro-copy {
+    max-width: 620px;
+  }
+
+  .bridal-editorial-look,
+  .bridal-editorial-look:nth-child(even) {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .bridal-editorial-look:nth-child(even) .bridal-editorial-look-copy {
+    order: 0;
+  }
+
+  .bridal-editorial-look-copy {
+    position: static;
+    padding-bottom: 0;
+  }
+
+  .bridal-editorial-look-copy > p:last-child {
+    max-width: 650px;
+  }
+}
+
+@media (max-width: 620px) {
+  .bridal-editorial-story {
+    padding: 76px 14px 92px;
+  }
+
+  .bridal-editorial-story::before {
+    background-size: 25vw 25vw;
+  }
+
+  .bridal-editorial-intro {
+    padding: 0 4px 76px;
+  }
+
+  .bridal-editorial-intro h2 {
+    font-size: clamp(45px, 14.5vw, 64px);
+  }
+
+  .bridal-editorial-looks {
+    gap: 94px;
+  }
+
+  .bridal-editorial-look {
+    gap: 22px;
+    padding-top: 22px;
+  }
+
+  .bridal-editorial-look-copy {
+    padding: 12px 5px 0;
+  }
+
+  .bridal-editorial-look-copy h3 {
+    margin: 12px 0 16px;
+    font-size: clamp(38px, 12vw, 52px);
+  }
+
+  .bridal-editorial-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .bridal-editorial-frame,
+  .bridal-editorial-frame:nth-child(3) {
+    grid-column: span 1;
+    margin-top: 0;
+  }
+
+  .bridal-editorial-frame:first-child:last-child,
+  .bridal-editorial-frame:first-child:nth-last-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .bridal-editorial-frame:nth-child(even) {
+    margin-top: 42px;
+  }
+
+  .bridal-editorial-frame:nth-child(3) {
+    margin-top: 0;
+  }
+
+  .motion-ready .bridal-editorial-frame[data-reveal] {
+    --editorial-enter-x: -34px;
+  }
+
+  .motion-ready .bridal-editorial-frame[data-editorial-side="right"] {
+    --editorial-enter-x: 34px;
+  }
+
+  .bridal-editorial-frame figcaption {
+    right: 10px;
+    bottom: 9px;
+    left: 10px;
+  }
+
+  .bridal-editorial-finale {
+    display: grid;
+    gap: 24px;
+    margin-top: 94px;
+    padding: 48px 5px 0;
+  }
+
+  .bridal-editorial-finale p {
+    font-size: clamp(39px, 12vw, 54px);
+  }
+}
+
+@media (max-width: 380px) {
+  .bridal-editorial-story {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .bridal-editorial-intro h2 {
+    font-size: 43px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bridal-editorial-frame,
+  .bridal-editorial-frame img {
+    opacity: 1 !important;
+    clip-path: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
