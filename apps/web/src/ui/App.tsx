@@ -47,13 +47,46 @@ function shouldShowIntro() {
   }
 }
 
-function preloadImage(source: string) {
+function waitForHomeHero() {
+  if (window.location.pathname !== '/') return Promise.resolve();
+
   return new Promise<void>((resolve) => {
-    const image = new Image();
-    image.onload = () => resolve();
-    image.onerror = () => resolve();
-    image.src = source;
-    if (image.complete) resolve();
+    let observer: MutationObserver | null = null;
+    let timeout = 0;
+    let settled = false;
+
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      observer?.disconnect();
+      window.clearTimeout(timeout);
+      resolve();
+    };
+
+    const watchHero = () => {
+      const image = document.querySelector<HTMLImageElement>('.home-hero-image');
+      if (!image) return false;
+
+      observer?.disconnect();
+      if (image.complete) {
+        if (typeof image.decode === 'function') {
+          image.decode().catch(() => undefined).finally(finish);
+        } else {
+          finish();
+        }
+      } else {
+        image.addEventListener('load', finish, { once: true });
+        image.addEventListener('error', finish, { once: true });
+      }
+      return true;
+    };
+
+    timeout = window.setTimeout(finish, 2200);
+
+    if (watchHero()) return;
+
+    observer = new MutationObserver(watchHero);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   });
 }
 
@@ -160,7 +193,7 @@ export function App() {
     if (!window.location.hash) window.scrollTo({ top: 0, behavior: 'auto' });
 
     const fontsReady = document.fonts?.ready ?? Promise.resolve();
-    const pageReady = Promise.allSettled([fontsReady, preloadImage('/site/images/editorial-hero.webp')]);
+    const pageReady = Promise.allSettled([fontsReady, waitForHomeHero()]);
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const introDuration = prefersReducedMotion ? 700 : 2350;
 

@@ -27,6 +27,7 @@ describe('Sunaar cold-start intro', () => {
     expect(html).not.toContain('intro-jewellery-poster');
     expect(html).not.toContain('Loading Sunaar Bot');
     expect(html).not.toContain('sunaar-boot-rule');
+    expect(html).not.toMatch(/<link[^>]+rel="preload"[^>]+editorial-hero\.webp/);
   });
 });
 
