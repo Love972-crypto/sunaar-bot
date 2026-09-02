@@ -8534,16 +8534,6 @@ html[data-motion-tier="reduced"] :is(.opening-light-sweep, .diamond-offer-light-
   text-shadow: none;
 }
 
-.flow-jewellery-copy > small {
-  max-width: 470px;
-  margin-top: 18px;
-  display: block;
-  color: rgba(255, 249, 239, 0.64);
-  font-size: 9px;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
 .flow-jewellery-progress {
   position: absolute;
   left: max(28px, calc((100vw - var(--site-max)) / 2 + 28px));
@@ -9002,12 +8992,6 @@ body.heritage-editorial-visible .chat-launcher {
     line-height: 1.48;
   }
 
-  .flow-jewellery-copy > small {
-    max-width: 340px;
-    margin-top: 10px;
-    font-size: 8px;
-  }
-
   .flow-jewellery-index {
     top: 112px;
     left: 20px;
@@ -9313,10 +9297,6 @@ html[data-motion-tier="reduced"] .site-route-transition {
   font-size: 10px;
 }
 
-.flow-jewellery-copy > small {
-  font-size: 10px;
-}
-
 .collection-breadcrumb a {
   min-height: 24px;
   display: inline-flex;
@@ -9433,12 +9413,6 @@ html[data-motion-tier="reduced"] .site-route-transition {
 
   .flow-jewellery-copy > a {
     font-size: 13px;
-  }
-
-  .flow-jewellery-copy > small {
-    margin-top: 12px;
-    font-size: 11px;
-    line-height: 1.45;
   }
 
   .piece-copy > p,

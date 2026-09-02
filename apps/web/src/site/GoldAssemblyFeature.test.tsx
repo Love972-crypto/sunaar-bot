@@ -33,5 +33,6 @@ describe('homepage gold assembly feature', () => {
     expect(markup).toContain('/collections/kundan-glory');
     expect(markup).toContain('Every detail finds its place.');
     expect(markup).toContain('Many details. One signature.');
+    expect(markup).not.toContain('AI-generated editorial motion');
   });
 });

@@ -290,7 +290,6 @@ export function GoldAssemblyFeature() {
           <Link to="/collections/kundan-glory" tabIndex={phase === 'complete' ? 0 : -1}>
             Explore Kundan Glory <ArrowRight size={16} />
           </Link>
-          <small>AI-generated editorial motion. Exact design availability and the final quote are showroom-confirmed.</small>
         </div>
 
         <span className="flow-jewellery-index" aria-hidden="true">03 / CRAFT IN MOTION</span>
