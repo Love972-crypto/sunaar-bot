@@ -38,6 +38,7 @@ export type TrustLabJewelleryVisual = {
 };
 
 const DEMO_RATE_PER_GRAM = 10_000;
+const DEMO_24KT_RATE_PER_GRAM = DEMO_RATE_PER_GRAM * (24 / 22);
 const GST_PERCENT = 3;
 const CUSTOM_MAKING_PERCENT = 5;
 export const TRUST_LAB_WEIGHT_RANGE = { min: 0.1, max: 400, step: 0.1 } as const;
@@ -164,14 +165,11 @@ export function calculateTrustLabEstimate(
 }
 
 export function calculateOldGoldExchangeEstimate(
-  rate22ktPerGram: number,
+  rate24ktPerGram: number,
   meltedWeightGrams: number,
-  purityKt: number,
-  exactPurityRatePer10g?: number
+  purityKt: number
 ) {
-  const rateForPurityPerGram = exactPurityRatePer10g
-    ? exactPurityRatePer10g / 10
-    : rate22ktPerGram * (purityKt / 22);
+  const rateForPurityPerGram = rate24ktPerGram * (purityKt / 24);
   const fineGoldWeight = Number((meltedWeightGrams * (purityKt / 24)).toFixed(3));
   const assessedMetalValue = Math.round(rateForPurityPerGram * meltedWeightGrams);
 
@@ -253,9 +251,8 @@ export default function TrustLabPage() {
   const [toast, setToast] = useState('');
   const liveRate = data?.goldRate?.rate22ktPerGram ?? null;
   const exactPurityRatePer10g = data?.goldRate?.ratesPer10g[`${purityKt}kt` as '24kt' | '22kt' | '18kt'];
-  const exchangeExactRatePer10g = data?.goldRate?.ratesPer10g[
-    `${exchangePurityKt}kt` as '24kt' | '22kt' | '18kt'
-  ];
+  const live24ktRatePer10g = data?.goldRate?.ratesPer10g['24kt'] ?? null;
+  const live24ktRatePerGram = live24ktRatePer10g ? live24ktRatePer10g / 10 : null;
 
   useEffect(() => {
     if (liveRate) setUseDemoRate(false);
@@ -285,14 +282,16 @@ export default function TrustLabPage() {
   const animatedMaking = useAnimatedNumber(estimate?.making ?? 0);
   const animatedGst = useAnimatedNumber(estimate?.gst ?? 0);
   const animatedTotal = useAnimatedNumber(estimate?.total ?? 0);
+  const exchangeActive24ktRate = live24ktRatePerGram ?? (!liveRate && useDemoRate ? DEMO_24KT_RATE_PER_GRAM : null);
   const exchangeEstimate = useMemo(
-    () => activeRate
-      ? calculateOldGoldExchangeEstimate(activeRate, exchangeWeight, exchangePurityKt, exchangeExactRatePer10g)
+    () => exchangeActive24ktRate
+      ? calculateOldGoldExchangeEstimate(exchangeActive24ktRate, exchangeWeight, exchangePurityKt)
       : null,
-    [activeRate, exchangeExactRatePer10g, exchangePurityKt, exchangeWeight]
+    [exchangeActive24ktRate, exchangePurityKt, exchangeWeight]
   );
   const animatedExchangeCredit = useAnimatedNumber(exchangeEstimate?.exchangeCredit ?? 0);
   const isDemo = !liveRate && useDemoRate;
+  const isExchangeDemo = !live24ktRatePerGram && Boolean(exchangeActive24ktRate);
   const effectivePurityRatePerGram = exactPurityRatePer10g
     ? exactPurityRatePer10g / 10
     : activeRate
@@ -312,20 +311,19 @@ export default function TrustLabPage() {
     `I used Sunaar Trust Lab for a rough old-gold exchange estimate: ${exchangeWeight}g after melting at ${exchangePurityKt}kt. Please confirm the purity test, current applicable rate and exchange credit at the showroom.`
   );
   const exchangeWhatsappHref = `${whatsappUrl}${whatsappUrl.includes('?') ? '&' : '?'}text=${exchangeWhatsappText}`;
-  const exchangeRateLabel = liveRate
-    ? exchangeExactRatePer10g
-      ? `Verified ${formatWeight(exchangePurityKt, 1)}kt rate: ${formatMoney(exchangeExactRatePer10g)} / 10g`
-      : `${formatWeight(exchangePurityKt, 1)}kt rate adjusted from the verified 22kt rate`
-    : `Demo reference adjusted from ${formatMoney(DEMO_RATE_PER_GRAM)} / g at 22kt`;
+  const exchangeRateLabel = live24ktRatePerGram
+    ? `Verified 24kt base rate: ${formatMoney(live24ktRatePer10g ?? 0)} / 10g`
+    : exchangeActive24ktRate
+      ? `Demo 24kt base reference: ${formatMoney(exchangeActive24ktRate)} / g`
+      : 'A verified 24kt admin rate is required for this calculation.';
   const exchangeComparisons = useMemo(
     () => OLD_GOLD_PURITY_OPTIONS.map((purity) => {
-      const exactRate = data?.goldRate?.ratesPer10g[`${purity}kt` as '24kt' | '22kt' | '18kt'];
-      const comparison = activeRate
-        ? calculateOldGoldExchangeEstimate(activeRate, exchangeWeight, purity, exactRate)
+      const comparison = exchangeActive24ktRate
+        ? calculateOldGoldExchangeEstimate(exchangeActive24ktRate, exchangeWeight, purity)
         : null;
       return { purity, comparison };
     }),
-    [activeRate, data?.goldRate?.ratesPer10g, exchangeWeight]
+    [exchangeActive24ktRate, exchangeWeight]
   );
 
   function commitWeightDraft() {
@@ -377,7 +375,7 @@ export default function TrustLabPage() {
     if (!exchangeEstimate) return;
     const summary = [
       'Sunaar Trust Lab old-gold exchange estimate',
-      `Reference: ${isDemo ? 'Demo rate, not today\'s rate' : exchangeRateLabel}`,
+      `Reference: ${isExchangeDemo ? 'Demo 24kt rate, not today\'s rate' : exchangeRateLabel}`,
       `Weight after melting: ${formatWeight(exchangeWeight, 1)}g`,
       `Karatmeter purity: ${formatWeight(exchangePurityKt, 1)}kt (${formatWeight((exchangePurityKt / 24) * 100, 1)}%)`,
       `Applied rate: ${formatMoney(exchangeEstimate.rateForPurityPerGram)} / g`,
@@ -700,10 +698,10 @@ export default function TrustLabPage() {
               </label>
             </fieldset>
 
-            <div className={`trust-lab-exchange-rate ${liveRate ? 'is-live' : 'is-demo'}`}>
-              {liveRate ? <ShieldCheck size={18} /> : <Info size={18} />}
+            <div className={`trust-lab-exchange-rate ${live24ktRatePerGram ? 'is-live' : exchangeActive24ktRate ? 'is-demo' : 'is-unavailable'}`}>
+              {live24ktRatePerGram ? <ShieldCheck size={18} /> : exchangeActive24ktRate ? <Info size={18} /> : <CircleAlert size={18} />}
               <div>
-                <strong>{liveRate ? 'Verified admin rate connected' : 'Demo rate preview'}</strong>
+                <strong>{live24ktRatePerGram ? 'Verified 24K admin rate connected' : exchangeActive24ktRate ? 'Demo 24K rate preview' : '24K admin rate unavailable'}</strong>
                 <span>{exchangeRateLabel}</span>
               </div>
             </div>
@@ -753,11 +751,9 @@ export default function TrustLabPage() {
                 {showExchangeFormula && (
                   <div className="trust-lab-exchange-formula">
                     <code>
-                      {exchangeExactRatePer10g && liveRate
-                        ? `${formatMoney(exchangeEstimate.rateForPurityPerGram)} / g x ${formatWeight(exchangeWeight, 1)}g = ${formatMoney(exchangeEstimate.exchangeCredit)}`
-                        : `${formatMoney(activeRate ?? 0)} / g x (${formatWeight(exchangePurityKt, 1)} / 22) x ${formatWeight(exchangeWeight, 1)}g = ${formatMoney(exchangeEstimate.exchangeCredit)}`}
+                      {`${formatMoney(exchangeActive24ktRate ?? 0)} / g x (${formatWeight(exchangePurityKt, 1)} / 24) x ${formatWeight(exchangeWeight, 1)}g = ${formatMoney(exchangeEstimate.exchangeCredit)}`}
                     </code>
-                    <p>Exchange credit = final melted weight x purity-wise rate. Old-gold deduction: zero.</p>
+                    <p>Purity-wise rate is derived only from the provided 24kt rate. Exchange credit = final melted weight x derived purity rate. Old-gold deduction: zero.</p>
                   </div>
                 )}
 

@@ -76,22 +76,22 @@ describe('Sunaar Trust Lab estimate', () => {
   });
 
   it('calculates old-gold exchange credit after melting with zero deduction', () => {
-    expect(calculateOldGoldExchangeEstimate(10_000, 10, 18)).toEqual({
-      rateForPurityPerGram: 8181.818181818182,
+    expect(calculateOldGoldExchangeEstimate(12_000, 10, 18)).toEqual({
+      rateForPurityPerGram: 9_000,
       fineGoldWeight: 7.5,
-      assessedMetalValue: 81_818,
+      assessedMetalValue: 90_000,
       deduction: 0,
-      exchangeCredit: 81_818
+      exchangeCredit: 90_000
     });
   });
 
-  it('uses the exact published rate for an old-gold purity when available', () => {
-    expect(calculateOldGoldExchangeEstimate(10_000, 8.5, 22, 125_000)).toEqual({
-      rateForPurityPerGram: 12_500,
+  it('derives every old-gold purity from the provided 24kt rate', () => {
+    expect(calculateOldGoldExchangeEstimate(12_000, 8.5, 22)).toEqual({
+      rateForPurityPerGram: 11_000,
       fineGoldWeight: 7.792,
-      assessedMetalValue: 106_250,
+      assessedMetalValue: 93_500,
       deduction: 0,
-      exchangeCredit: 106_250
+      exchangeCredit: 93_500
     });
   });
 
