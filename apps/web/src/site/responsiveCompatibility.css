@@ -1479,7 +1479,7 @@
   }
 }
 
-/* Query-scoped desktop preview for the landscape brand reveal. The regular
+/* The landscape brand reveal is the homepage opening on large screens. The
    portrait opening and every mobile/tablet breakpoint remain unchanged. */
 @media (min-width: 1024px) {
   body.sunaar-logo-reveal-active .public-site {

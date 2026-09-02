@@ -37,21 +37,19 @@ const SeoGuidePage = lazy(() =>
 const INTRO_SESSION_KEY = 'sunaar-intro-seen';
 const DESKTOP_LOGO_REVEAL_QUERY = 'logo-reveal-preview';
 
-function shouldPreviewDesktopLogoReveal() {
+function shouldUseDesktopLogoReveal() {
   if (typeof window === 'undefined' || window.location.pathname !== '/') return false;
 
-  return (
-    new URLSearchParams(window.location.search).get(DESKTOP_LOGO_REVEAL_QUERY) === '1' &&
-    window.matchMedia('(min-width: 1024px)').matches
-  );
+  return window.matchMedia('(min-width: 1024px)').matches;
 }
 
 function shouldShowIntro() {
   if (typeof window === 'undefined' || window.location.pathname === '/internal') return false;
 
   try {
-    const forceIntro = new URLSearchParams(window.location.search).get('intro') === '1';
-    return forceIntro || shouldPreviewDesktopLogoReveal() || window.sessionStorage.getItem(INTRO_SESSION_KEY) !== '1';
+    const search = new URLSearchParams(window.location.search);
+    const forceIntro = search.get('intro') === '1' || search.get(DESKTOP_LOGO_REVEAL_QUERY) === '1';
+    return forceIntro || window.sessionStorage.getItem(INTRO_SESSION_KEY) !== '1';
   } catch {
     return true;
   }
@@ -191,7 +189,7 @@ function RouteTransition() {
 }
 
 export function App() {
-  const [desktopLogoReveal] = useState(shouldPreviewDesktopLogoReveal);
+  const [desktopLogoReveal] = useState(shouldUseDesktopLogoReveal);
   const [introPhase, setIntroPhase] = useState<'visible' | 'leaving' | 'hidden'>(() =>
     shouldShowIntro() ? 'visible' : 'hidden'
   );

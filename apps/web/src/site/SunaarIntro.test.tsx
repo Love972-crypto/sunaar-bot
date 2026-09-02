@@ -23,6 +23,9 @@ describe('Sunaar cold-start intro', () => {
     const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
 
     expect(html).toContain('href="/site/video/brand/sunaar-opening.mp4"');
+    expect(html).toContain('href="/site/video/brand/sunaar-logo-reveal-desktop.mp4"');
+    expect(html).toMatch(/sunaar-logo-reveal-desktop\.mp4"[^>]+media="\(min-width: 1024px\)"/);
+    expect(html).toMatch(/sunaar-opening\.mp4"[^>]+media="\(max-width: 1023px\)"/);
     expect(html).not.toContain('class="sunaar-boot-lockup"');
     expect(html).not.toContain('intro-jewellery-poster');
     expect(html).not.toContain('Loading Sunaar Bot');
@@ -30,7 +33,7 @@ describe('Sunaar cold-start intro', () => {
     expect(html).not.toMatch(/<link[^>]+rel="preload"[^>]+editorial-hero\.webp/);
   });
 
-  it('can preview the landscape desktop reveal without changing the default intro', () => {
+  it('can render the landscape desktop reveal without changing the mobile source', () => {
     const markup = renderToStaticMarkup(<SunaarIntro desktopLogoReveal overlay />);
 
     expect(markup).toContain('is-desktop-logo-reveal');
