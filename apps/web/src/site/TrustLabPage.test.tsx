@@ -2,8 +2,12 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import TrustLabPage, {
+  calculateOldGoldExchangeEstimate,
   calculateTrustLabEstimate,
   getTrustLabJewelleryVisual,
+  normalizeOldGoldPurity,
+  normalizeOldGoldWeight,
+  OLD_GOLD_PURITY_OPTIONS,
   TRUST_LAB_JEWELLERY_VISUALS,
   TRUST_LAB_WEIGHT_RANGE
 } from './TrustLabPage';
@@ -71,6 +75,34 @@ describe('Sunaar Trust Lab estimate', () => {
     expect(calculateTrustLabEstimate(10_000, 400, 22, 'regular').total).toBe(4_120_000);
   });
 
+  it('calculates old-gold exchange credit after melting with zero deduction', () => {
+    expect(calculateOldGoldExchangeEstimate(10_000, 10, 18)).toEqual({
+      rateForPurityPerGram: 8181.818181818182,
+      fineGoldWeight: 7.5,
+      assessedMetalValue: 81_818,
+      deduction: 0,
+      exchangeCredit: 81_818
+    });
+  });
+
+  it('uses the exact published rate for an old-gold purity when available', () => {
+    expect(calculateOldGoldExchangeEstimate(10_000, 8.5, 22, 125_000)).toEqual({
+      rateForPurityPerGram: 12_500,
+      fineGoldWeight: 7.792,
+      assessedMetalValue: 106_250,
+      deduction: 0,
+      exchangeCredit: 106_250
+    });
+  });
+
+  it('normalizes old-gold weight and exact Karatmeter readings safely', () => {
+    expect(normalizeOldGoldWeight('12.34', 10)).toBe(12.3);
+    expect(normalizeOldGoldWeight('5000', 10)).toBe(1000);
+    expect(normalizeOldGoldPurity('21.67', 22)).toBe(21.7);
+    expect(normalizeOldGoldPurity('27', 22)).toBe(24);
+    expect(OLD_GOLD_PURITY_OPTIONS).toEqual([14, 18, 20, 22, 24]);
+  });
+
   it.each([
     [0.1, 'gold-pin'],
     [1, 'gold-pin'],
@@ -108,5 +140,20 @@ describe('Sunaar Trust Lab estimate', () => {
     expect(weightInput.value).toBe('');
     await user.type(weightInput, '0.5');
     expect(weightInput.value).toBe('0.5');
+  });
+
+  it('allows decimal post-melting weight and Karatmeter values to be typed', async () => {
+    const user = userEvent.setup();
+    render(<TrustLabPage />);
+    const meltedWeight = screen.getByLabelText('Final gold weight after melting in grams') as HTMLInputElement;
+    const purity = screen.getByLabelText('Exact Karatmeter purity in karats') as HTMLInputElement;
+
+    await user.clear(meltedWeight);
+    await user.type(meltedWeight, '8.7');
+    await user.clear(purity);
+    await user.type(purity, '21.6');
+
+    expect(meltedWeight.value).toBe('8.7');
+    expect(purity.value).toBe('21.6');
   });
 });

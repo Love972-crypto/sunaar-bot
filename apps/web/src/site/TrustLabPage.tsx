@@ -5,15 +5,19 @@ import {
   Check,
   ChevronDown,
   CircleAlert,
+  CircleCheckBig,
   Coins,
   Copy,
+  Flame,
   Gem,
   Info,
   MessageCircle,
   Percent,
   ReceiptText,
   Scale,
+  ScanLine,
   ShieldCheck,
+  ShoppingBag,
   SlidersHorizontal,
   Sparkles
 } from 'lucide-react';
@@ -37,6 +41,9 @@ const DEMO_RATE_PER_GRAM = 10_000;
 const GST_PERCENT = 3;
 const CUSTOM_MAKING_PERCENT = 5;
 export const TRUST_LAB_WEIGHT_RANGE = { min: 0.1, max: 400, step: 0.1 } as const;
+export const OLD_GOLD_WEIGHT_RANGE = { min: 0.1, max: 1000, step: 0.1 } as const;
+export const OLD_GOLD_PURITY_RANGE = { min: 1, max: 24, step: 0.1 } as const;
+export const OLD_GOLD_PURITY_OPTIONS = [14, 18, 20, 22, 24] as const;
 
 export function normalizeTrustLabWeight(value: string, fallback: number) {
   if (!value.trim()) return fallback;
@@ -45,6 +52,22 @@ export function normalizeTrustLabWeight(value: string, fallback: number) {
   const bounded = Math.max(TRUST_LAB_WEIGHT_RANGE.min, Math.min(TRUST_LAB_WEIGHT_RANGE.max, parsed));
   const snapped = Math.round(bounded / TRUST_LAB_WEIGHT_RANGE.step) * TRUST_LAB_WEIGHT_RANGE.step;
   return Number(snapped.toFixed(1));
+}
+
+export function normalizeOldGoldWeight(value: string, fallback: number) {
+  if (!value.trim()) return fallback;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  const bounded = Math.max(OLD_GOLD_WEIGHT_RANGE.min, Math.min(OLD_GOLD_WEIGHT_RANGE.max, parsed));
+  return Number(bounded.toFixed(1));
+}
+
+export function normalizeOldGoldPurity(value: string, fallback: number) {
+  if (!value.trim()) return fallback;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  const bounded = Math.max(OLD_GOLD_PURITY_RANGE.min, Math.min(OLD_GOLD_PURITY_RANGE.max, parsed));
+  return Number(bounded.toFixed(1));
 }
 
 export const TRUST_LAB_JEWELLERY_VISUALS = [
@@ -140,6 +163,27 @@ export function calculateTrustLabEstimate(
   };
 }
 
+export function calculateOldGoldExchangeEstimate(
+  rate22ktPerGram: number,
+  meltedWeightGrams: number,
+  purityKt: number,
+  exactPurityRatePer10g?: number
+) {
+  const rateForPurityPerGram = exactPurityRatePer10g
+    ? exactPurityRatePer10g / 10
+    : rate22ktPerGram * (purityKt / 22);
+  const fineGoldWeight = Number((meltedWeightGrams * (purityKt / 24)).toFixed(3));
+  const assessedMetalValue = Math.round(rateForPurityPerGram * meltedWeightGrams);
+
+  return {
+    rateForPurityPerGram,
+    fineGoldWeight,
+    assessedMetalValue,
+    deduction: 0,
+    exchangeCredit: assessedMetalValue
+  };
+}
+
 function formatMoney(value: number) {
   return `Rs.${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Math.max(0, Math.round(value)))}`;
 }
@@ -155,6 +199,10 @@ function formatTimestamp(value: string | undefined) {
     hour: 'numeric',
     minute: '2-digit'
   }).format(parsed);
+}
+
+function formatWeight(value: number, maximumFractionDigits = 3) {
+  return new Intl.NumberFormat('en-IN', { maximumFractionDigits }).format(value);
 }
 
 function useAnimatedNumber(target: number) {
@@ -197,9 +245,17 @@ export default function TrustLabPage() {
   const [orderType, setOrderType] = useState<TrustLabOrderType>('regular');
   const [useDemoRate, setUseDemoRate] = useState(true);
   const [showFormula, setShowFormula] = useState(false);
+  const [exchangeWeight, setExchangeWeight] = useState(10);
+  const [exchangeWeightDraft, setExchangeWeightDraft] = useState('10');
+  const [exchangePurityKt, setExchangePurityKt] = useState(22);
+  const [exchangePurityDraft, setExchangePurityDraft] = useState('22');
+  const [showExchangeFormula, setShowExchangeFormula] = useState(false);
   const [toast, setToast] = useState('');
   const liveRate = data?.goldRate?.rate22ktPerGram ?? null;
   const exactPurityRatePer10g = data?.goldRate?.ratesPer10g[`${purityKt}kt` as '24kt' | '22kt' | '18kt'];
+  const exchangeExactRatePer10g = data?.goldRate?.ratesPer10g[
+    `${exchangePurityKt}kt` as '24kt' | '22kt' | '18kt'
+  ];
 
   useEffect(() => {
     if (liveRate) setUseDemoRate(false);
@@ -229,6 +285,13 @@ export default function TrustLabPage() {
   const animatedMaking = useAnimatedNumber(estimate?.making ?? 0);
   const animatedGst = useAnimatedNumber(estimate?.gst ?? 0);
   const animatedTotal = useAnimatedNumber(estimate?.total ?? 0);
+  const exchangeEstimate = useMemo(
+    () => activeRate
+      ? calculateOldGoldExchangeEstimate(activeRate, exchangeWeight, exchangePurityKt, exchangeExactRatePer10g)
+      : null,
+    [activeRate, exchangeExactRatePer10g, exchangePurityKt, exchangeWeight]
+  );
+  const animatedExchangeCredit = useAnimatedNumber(exchangeEstimate?.exchangeCredit ?? 0);
   const isDemo = !liveRate && useDemoRate;
   const effectivePurityRatePerGram = exactPurityRatePer10g
     ? exactPurityRatePer10g / 10
@@ -245,11 +308,47 @@ export default function TrustLabPage() {
     `I used Sunaar Trust Lab for a rough ${grams}g ${purityKt}kt ${orderType} gold jewellery estimate. Please confirm the current rate, product details and final showroom quote.`
   );
   const whatsappHref = `${whatsappUrl}${whatsappUrl.includes('?') ? '&' : '?'}text=${whatsappText}`;
+  const exchangeWhatsappText = encodeURIComponent(
+    `I used Sunaar Trust Lab for a rough old-gold exchange estimate: ${exchangeWeight}g after melting at ${exchangePurityKt}kt. Please confirm the purity test, current applicable rate and exchange credit at the showroom.`
+  );
+  const exchangeWhatsappHref = `${whatsappUrl}${whatsappUrl.includes('?') ? '&' : '?'}text=${exchangeWhatsappText}`;
+  const exchangeRateLabel = liveRate
+    ? exchangeExactRatePer10g
+      ? `Verified ${formatWeight(exchangePurityKt, 1)}kt rate: ${formatMoney(exchangeExactRatePer10g)} / 10g`
+      : `${formatWeight(exchangePurityKt, 1)}kt rate adjusted from the verified 22kt rate`
+    : `Demo reference adjusted from ${formatMoney(DEMO_RATE_PER_GRAM)} / g at 22kt`;
+  const exchangeComparisons = useMemo(
+    () => OLD_GOLD_PURITY_OPTIONS.map((purity) => {
+      const exactRate = data?.goldRate?.ratesPer10g[`${purity}kt` as '24kt' | '22kt' | '18kt'];
+      const comparison = activeRate
+        ? calculateOldGoldExchangeEstimate(activeRate, exchangeWeight, purity, exactRate)
+        : null;
+      return { purity, comparison };
+    }),
+    [activeRate, data?.goldRate?.ratesPer10g, exchangeWeight]
+  );
 
   function commitWeightDraft() {
     const nextGrams = normalizeTrustLabWeight(gramsDraft, grams);
     setGrams(nextGrams);
     setGramsDraft(String(nextGrams));
+  }
+
+  function commitExchangeWeightDraft() {
+    const nextWeight = normalizeOldGoldWeight(exchangeWeightDraft, exchangeWeight);
+    setExchangeWeight(nextWeight);
+    setExchangeWeightDraft(String(nextWeight));
+  }
+
+  function commitExchangePurityDraft() {
+    const nextPurity = normalizeOldGoldPurity(exchangePurityDraft, exchangePurityKt);
+    setExchangePurityKt(nextPurity);
+    setExchangePurityDraft(String(nextPurity));
+  }
+
+  function selectExchangePurity(purity: number) {
+    setExchangePurityKt(purity);
+    setExchangePurityDraft(String(purity));
   }
 
   async function copyEstimate() {
@@ -274,13 +373,35 @@ export default function TrustLabPage() {
     }
   }
 
+  async function copyExchangeEstimate() {
+    if (!exchangeEstimate) return;
+    const summary = [
+      'Sunaar Trust Lab old-gold exchange estimate',
+      `Reference: ${isDemo ? 'Demo rate, not today\'s rate' : exchangeRateLabel}`,
+      `Weight after melting: ${formatWeight(exchangeWeight, 1)}g`,
+      `Karatmeter purity: ${formatWeight(exchangePurityKt, 1)}kt (${formatWeight((exchangePurityKt / 24) * 100, 1)}%)`,
+      `Applied rate: ${formatMoney(exchangeEstimate.rateForPurityPerGram)} / g`,
+      `Assessed metal value: ${formatMoney(exchangeEstimate.assessedMetalValue)}`,
+      'Old-gold exchange deduction: Rs.0',
+      `Rough exchange credit: ${formatMoney(exchangeEstimate.exchangeCredit)}`,
+      'Indicative only. Final value requires showroom melting, certified Karatmeter testing and current-rate confirmation. Credit is for a new Sunaar purchase only; no cash payout.'
+    ].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(summary);
+      setToast('Old-gold estimate copied');
+    } catch {
+      setToast('Copy is unavailable on this device');
+    }
+  }
+
   return (
     <div className="trust-lab-page">
       <section className="trust-lab-hero">
         <div className="trust-lab-hero-copy">
           <p><ShieldCheck size={15} /> Sunaar Trust Lab / transparent jewellery math</p>
           <h1>Truth is<br /><em>beautiful.</em></h1>
-          <span>See exactly how weight, purity, making and GST shape a rough gold jewellery estimate.</span>
+          <span>See how weight, purity, making and GST shape a jewellery estimate, then calculate old-gold exchange value after melting.</span>
         </div>
         <div className="trust-lab-proof" aria-label="Trust Lab reference facts">
           <article><strong>{data?.goldRate?.sourceType === 'owner_verified' ? '3 rates' : '22kt'}</strong><span>Verified rate reference</span></article>
@@ -484,6 +605,183 @@ export default function TrustLabPage() {
         </div>
       </section>
 
+      <section className="trust-lab-exchange" aria-labelledby="trust-lab-exchange-heading">
+        <header className="trust-lab-exchange-intro">
+          <div>
+            <p><Flame size={15} /> Old gold exchange / after melting</p>
+            <h2 id="trust-lab-exchange-heading">From melted weight<br />to <em>clear value.</em></h2>
+          </div>
+          <p>Enter the final gold weight after melting and the certified Karatmeter result. The calculator applies the current purity-wise rate and shows the full old-gold exchange credit.</p>
+        </header>
+
+        <ol className="trust-lab-exchange-process" aria-label="Old gold exchange process">
+          <li><span>01</span><Flame size={18} /><div><strong>Melt in front of you</strong><small>After your signed consent</small></div></li>
+          <li><span>02</span><Scale size={18} /><div><strong>Record melted weight</strong><small>Use the final gold weight</small></div></li>
+          <li><span>03</span><ScanLine size={18} /><div><strong>Test on Karatmeter</strong><small>Use the certified purity result</small></div></li>
+          <li><span>04</span><CircleCheckBig size={18} /><div><strong>100% assessed value</strong><small>Zero old-gold deduction</small></div></li>
+        </ol>
+
+        <div className="trust-lab-exchange-workspace">
+          <div className="trust-lab-exchange-controls">
+            <header>
+              <p><SlidersHorizontal size={15} /> Enter test results</p>
+              <span>After melting</span>
+            </header>
+
+            <div className="trust-lab-exchange-field">
+              <label htmlFor="trust-lab-exchange-weight">Final melted gold weight</label>
+              <div className="trust-lab-exchange-number">
+                <input
+                  id="trust-lab-exchange-weight"
+                  aria-label="Final gold weight after melting in grams"
+                  type="number"
+                  min={OLD_GOLD_WEIGHT_RANGE.min}
+                  max={OLD_GOLD_WEIGHT_RANGE.max}
+                  step={OLD_GOLD_WEIGHT_RANGE.step}
+                  value={exchangeWeightDraft}
+                  onChange={(event) => {
+                    const nextDraft = event.target.value;
+                    const nextWeight = Number(nextDraft);
+                    setExchangeWeightDraft(nextDraft);
+                    if (
+                      Number.isFinite(nextWeight) &&
+                      nextWeight >= OLD_GOLD_WEIGHT_RANGE.min &&
+                      nextWeight <= OLD_GOLD_WEIGHT_RANGE.max
+                    ) setExchangeWeight(nextWeight);
+                  }}
+                  onBlur={commitExchangeWeightDraft}
+                />
+                <span>grams</span>
+              </div>
+              <small>Enter only the gold weight recorded after melting, without stones or non-gold parts.</small>
+            </div>
+
+            <fieldset className="trust-lab-exchange-field">
+              <legend>Karatmeter purity result</legend>
+              <div className="trust-lab-exchange-purity-options">
+                {OLD_GOLD_PURITY_OPTIONS.map((purity) => (
+                  <button
+                    key={purity}
+                    type="button"
+                    className={exchangePurityKt === purity ? 'is-selected' : ''}
+                    onClick={() => selectExchangePurity(purity)}
+                    aria-pressed={exchangePurityKt === purity}
+                  >
+                    <strong>{purity}K</strong>
+                    <span>{formatWeight((purity / 24) * 100, 1)}%</span>
+                  </button>
+                ))}
+              </div>
+              <label className="trust-lab-exchange-exact" htmlFor="trust-lab-exchange-purity">
+                <span><strong>Exact Karatmeter reading</strong><small>Use this when the result is between standard karats.</small></span>
+                <span className="trust-lab-exchange-exact-input">
+                  <input
+                    id="trust-lab-exchange-purity"
+                    aria-label="Exact Karatmeter purity in karats"
+                    type="number"
+                    min={OLD_GOLD_PURITY_RANGE.min}
+                    max={OLD_GOLD_PURITY_RANGE.max}
+                    step={OLD_GOLD_PURITY_RANGE.step}
+                    value={exchangePurityDraft}
+                    onChange={(event) => {
+                      const nextDraft = event.target.value;
+                      const nextPurity = Number(nextDraft);
+                      setExchangePurityDraft(nextDraft);
+                      if (
+                        Number.isFinite(nextPurity) &&
+                        nextPurity >= OLD_GOLD_PURITY_RANGE.min &&
+                        nextPurity <= OLD_GOLD_PURITY_RANGE.max
+                      ) setExchangePurityKt(nextPurity);
+                    }}
+                    onBlur={commitExchangePurityDraft}
+                  />
+                  <span>K</span>
+                </span>
+              </label>
+            </fieldset>
+
+            <div className={`trust-lab-exchange-rate ${liveRate ? 'is-live' : 'is-demo'}`}>
+              {liveRate ? <ShieldCheck size={18} /> : <Info size={18} />}
+              <div>
+                <strong>{liveRate ? 'Verified admin rate connected' : 'Demo rate preview'}</strong>
+                <span>{exchangeRateLabel}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="trust-lab-exchange-result">
+            <header>
+              <p><ReceiptText size={15} /> Exchange value</p>
+              <span>Zero deduction</span>
+            </header>
+
+            {exchangeEstimate ? (
+              <div className="trust-lab-exchange-result-content">
+                <div className="trust-lab-exchange-value" aria-live="polite">
+                  <span>Estimated exchange credit</span>
+                  <strong>{formatMoney(animatedExchangeCredit)}</strong>
+                  <small>100% of the assessed old-gold metal value</small>
+                </div>
+
+                <div className="trust-lab-exchange-breakdown">
+                  <div><span>After-melting weight</span><strong>{formatWeight(exchangeWeight, 1)}g</strong></div>
+                  <div><span>Assessed purity</span><strong>{formatWeight(exchangePurityKt, 1)}K <small>/ {formatWeight((exchangePurityKt / 24) * 100, 1)}%</small></strong></div>
+                  <div><span>Pure-gold equivalent</span><strong>{formatWeight(exchangeEstimate.fineGoldWeight)}g</strong></div>
+                  <div><span>Applied purity rate</span><strong>{formatMoney(exchangeEstimate.rateForPurityPerGram)} <small>/ g</small></strong></div>
+                  <div className="is-zero"><span>Old-gold deduction</span><strong>{formatMoney(exchangeEstimate.deduction)}</strong></div>
+                </div>
+
+                <div className="trust-lab-exchange-comparison">
+                  <div className="trust-lab-exchange-comparison-heading">
+                    <span>Same melted weight at other purities</span>
+                    <small>{formatWeight(exchangeWeight, 1)}g comparison</small>
+                  </div>
+                  <div className="trust-lab-exchange-comparison-list">
+                    {exchangeComparisons.map(({ purity, comparison }) => (
+                      <div key={purity} className={exchangePurityKt === purity ? 'is-selected' : ''}>
+                        <span><strong>{purity}K</strong><small>{formatWeight((purity / 24) * 100, 1)}% pure</small></span>
+                        <span>{comparison ? `${formatMoney(comparison.rateForPurityPerGram)} / g` : 'Rate unavailable'}</span>
+                        <strong>{comparison ? formatMoney(comparison.exchangeCredit) : '-'}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button className="trust-lab-exchange-formula-toggle" type="button" onClick={() => setShowExchangeFormula((value) => !value)} aria-expanded={showExchangeFormula}>
+                  <span><Calculator size={17} /> See exchange formula</span><ChevronDown className={showExchangeFormula ? 'is-open' : ''} size={17} />
+                </button>
+                {showExchangeFormula && (
+                  <div className="trust-lab-exchange-formula">
+                    <code>
+                      {exchangeExactRatePer10g && liveRate
+                        ? `${formatMoney(exchangeEstimate.rateForPurityPerGram)} / g x ${formatWeight(exchangeWeight, 1)}g = ${formatMoney(exchangeEstimate.exchangeCredit)}`
+                        : `${formatMoney(activeRate ?? 0)} / g x (${formatWeight(exchangePurityKt, 1)} / 22) x ${formatWeight(exchangeWeight, 1)}g = ${formatMoney(exchangeEstimate.exchangeCredit)}`}
+                    </code>
+                    <p>Exchange credit = final melted weight x purity-wise rate. Old-gold deduction: zero.</p>
+                  </div>
+                )}
+
+                <div className="trust-lab-exchange-actions">
+                  <button type="button" onClick={copyExchangeEstimate}><Copy size={17} /> Copy estimate</button>
+                  <a href={exchangeWhatsappHref} target="_blank" rel="noreferrer"><MessageCircle size={17} /> Confirm at showroom</a>
+                </div>
+              </div>
+            ) : (
+              <div className="trust-lab-exchange-locked">
+                <ShieldCheck size={31} />
+                <h3>No unverified value shown.</h3>
+                <p>Use the clearly labelled demo rate above, or ask Sunaar for today's verified rate.</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <footer className="trust-lab-exchange-policy">
+          <ShoppingBag size={20} />
+          <div><strong>Exchange credit, not cash payout.</strong><p>This estimate is for old gold brought against a new Sunaar purchase. Final credit is confirmed only after consent-led melting, certified Karatmeter testing, final weight and the applicable showroom rate.</p></div>
+        </footer>
+      </section>
+
       <section className="trust-lab-scope" aria-labelledby="trust-lab-scope-heading">
         <header>
           <p>What this number means</p>
@@ -494,15 +792,15 @@ export default function TrustLabPage() {
             <div><Check size={19} /><span>Included in rough math</span></div>
             <ul>
               <li><Coins size={17} /> Gold weight and selected purity</li>
-              <li><Percent size={17} /> Approx 3% jewellery GST</li>
-              <li><Sparkles size={17} /> Applicable regular/custom making</li>
+              <li><Percent size={17} /> Applicable making and approx 3% GST</li>
+              <li><Flame size={17} /> Old-gold weight x purity-wise rate</li>
             </ul>
           </article>
           <article>
             <div><Info size={19} /><span>Confirmed only at showroom</span></div>
             <ul>
               <li><Gem size={17} /> Stones, diamonds and product details</li>
-              <li><Scale size={17} /> Exact finished weight and design</li>
+              <li><ScanLine size={17} /> Melting weight and certified purity result</li>
               <li><ReceiptText size={17} /> Discounts and final invoice</li>
             </ul>
           </article>

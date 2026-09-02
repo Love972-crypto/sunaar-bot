@@ -67,9 +67,9 @@ const staticMetadata: Record<string, SiteMetadata> = {
     type: 'website'
   },
   '/trust-lab': {
-    title: 'Gold Jewellery Estimate Trust Lab | Sunaar The Jeweller',
+    title: 'Gold & Old Gold Exchange Calculator | Sunaar Trust Lab',
     description:
-      'Explore transparent rough gold jewellery estimates using weight, purity, applicable making and approximately 3% GST, with final pricing confirmed at a Sunaar showroom.',
+      'Estimate gold jewellery value and old-gold exchange credit after melting using weight, Karatmeter purity and verified rates, then confirm the final value at Sunaar.',
     image: '/site/images/promises-official.webp',
     type: 'website'
   },
