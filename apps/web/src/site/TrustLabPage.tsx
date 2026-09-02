@@ -626,6 +626,24 @@ export default function TrustLabPage() {
               <span>After melting</span>
             </header>
 
+            <div className={`trust-lab-exchange-rate ${live24ktRatePerGram ? 'is-live' : exchangeActive24ktRate ? 'is-demo' : 'is-unavailable'}`}>
+              {live24ktRatePerGram ? <ShieldCheck size={20} /> : exchangeActive24ktRate ? <Info size={20} /> : <CircleAlert size={20} />}
+              <div>
+                <strong>Today's 24K gold rate</strong>
+                <span className="trust-lab-exchange-rate-value">
+                  {exchangeActive24ktRate ? formatMoney(exchangeActive24ktRate * 10) : 'Unavailable'}
+                  {exchangeActive24ktRate && <small>/ 10g</small>}
+                </span>
+                <p>
+                  {live24ktRatePerGram
+                    ? `Published from Internal Admin${data?.goldRate?.fetchedAt ? `, verified ${formatTimestamp(data.goldRate.fetchedAt)}` : ''}.`
+                    : exchangeActive24ktRate
+                      ? 'Demo preview only. Publish today\'s 24K rate from Internal Admin for the live calculation.'
+                      : 'Publish today\'s verified 24K rate from Internal Admin to enable exchange values.'}
+                </p>
+              </div>
+            </div>
+
             <div className="trust-lab-exchange-field">
               <label htmlFor="trust-lab-exchange-weight">Gold weight</label>
               <div className="trust-lab-exchange-number">
@@ -698,13 +716,6 @@ export default function TrustLabPage() {
               </label>
             </fieldset>
 
-            <div className={`trust-lab-exchange-rate ${live24ktRatePerGram ? 'is-live' : exchangeActive24ktRate ? 'is-demo' : 'is-unavailable'}`}>
-              {live24ktRatePerGram ? <ShieldCheck size={18} /> : exchangeActive24ktRate ? <Info size={18} /> : <CircleAlert size={18} />}
-              <div>
-                <strong>{live24ktRatePerGram ? 'Verified 24K admin rate connected' : exchangeActive24ktRate ? 'Demo 24K rate preview' : '24K admin rate unavailable'}</strong>
-                <span>{exchangeRateLabel}</span>
-              </div>
-            </div>
           </div>
 
           <div className="trust-lab-exchange-result">

@@ -1200,12 +1200,13 @@
 }
 
 .trust-lab-exchange-rate {
-  min-height: 64px;
-  margin-top: 20px;
-  padding: 13px;
-  display: flex;
-  align-items: center;
-  gap: 11px;
+  min-height: 104px;
+  margin: 18px 0 4px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 13px;
   color: #8b6435;
   border: 1px solid #decfae;
   border-radius: 5px;
@@ -1228,11 +1229,31 @@
   text-transform: uppercase;
 }
 
-.trust-lab-exchange-rate span {
-  margin-top: 4px;
+.trust-lab-exchange-rate .trust-lab-exchange-rate-value {
+  margin-top: 7px;
+  color: #44372e;
+  font-family: "Quiche Text", Georgia, serif;
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.trust-lab-exchange-rate.is-live .trust-lab-exchange-rate-value {
+  color: var(--trust-lab-emerald);
+}
+
+.trust-lab-exchange-rate-value small {
+  margin-left: 6px;
+  color: #887864;
+  font-family: "Cera Pro", sans-serif;
+  font-size: 7px;
+}
+
+.trust-lab-exchange-rate p {
+  margin: 7px 0 0;
   color: #887864;
   font-size: 7px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .trust-lab-exchange-result-content {
