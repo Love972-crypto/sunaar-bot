@@ -10,6 +10,12 @@ describe('short viewport compatibility', () => {
     expect(css).toMatch(/@media \(min-width: 701px\) and \(max-height: 760px\)[\s\S]*?\.sunaar-intro-video\s*\{[^}]*height:\s*min\(76svh, 560px\);/s);
   });
 
+  it('crossfades the desktop logo reveal into the ready homepage', () => {
+    expect(css).toMatch(/body\.sunaar-logo-reveal-active \.public-site\s*\{[^}]*opacity:\s*0;[^}]*filter:[^}]*blur\(7px\);[^}]*transform:\s*scale\(1\.025\);/s);
+    expect(css).toMatch(/body\.sunaar-logo-reveal-active\.sunaar-logo-reveal-leaving \.public-site\s*\{[^}]*opacity:\s*1;[^}]*filter:\s*none;[^}]*transform:\s*scale\(1\);/s);
+    expect(css).toMatch(/prefers-reduced-motion:\s*reduce\)[\s\S]*?body\.sunaar-logo-reveal-active \.public-site\s*\{[^}]*transition:\s*none;/s);
+  });
+
   it('uses the phone-style plain 0% treatment on every short screen', () => {
     expect(css).toMatch(/@media \(max-height: 760px\)[\s\S]*?\.home-page-editorial \.zero-making-ring\s*\{[^}]*display:\s*none !important;/s);
     expect(css).toMatch(/@media \(max-height: 620px\)[\s\S]*?\.home-page-editorial \.zero-making-comparison,[\s\S]*?display:\s*none;/s);

@@ -206,7 +206,7 @@ export function App() {
     const fontsReady = document.fonts?.ready ?? Promise.resolve();
     const pageReady = Promise.allSettled([fontsReady, waitForHomeHero()]);
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const introDuration = prefersReducedMotion ? 700 : desktopLogoReveal ? 8100 : 2350;
+    const introDuration = prefersReducedMotion ? 700 : desktopLogoReveal ? 7600 : 2350;
 
     Promise.all([delay(introDuration), Promise.race([pageReady, delay(2200)])]).then(() => {
       if (!active) return;
@@ -231,9 +231,26 @@ export function App() {
   useEffect(() => {
     if (introPhase !== 'leaving') return;
 
-    const removeTimer = window.setTimeout(() => setIntroPhase('hidden'), 480);
+    const removeTimer = window.setTimeout(
+      () => setIntroPhase('hidden'),
+      desktopLogoReveal ? 1250 : 480
+    );
     return () => window.clearTimeout(removeTimer);
-  }, [introPhase]);
+  }, [desktopLogoReveal, introPhase]);
+
+  useLayoutEffect(() => {
+    if (!desktopLogoReveal) return;
+
+    document.body.classList.toggle('sunaar-logo-reveal-active', introPhase !== 'hidden');
+    document.body.classList.toggle('sunaar-logo-reveal-leaving', introPhase === 'leaving');
+  }, [desktopLogoReveal, introPhase]);
+
+  useEffect(
+    () => () => {
+      document.body.classList.remove('sunaar-logo-reveal-active', 'sunaar-logo-reveal-leaving');
+    },
+    []
+  );
 
   useLayoutEffect(() => {
     if (introPhase !== 'visible') return;

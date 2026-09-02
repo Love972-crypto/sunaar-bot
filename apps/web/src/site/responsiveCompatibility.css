@@ -1482,6 +1482,30 @@
 /* Query-scoped desktop preview for the landscape brand reveal. The regular
    portrait opening and every mobile/tablet breakpoint remain unchanged. */
 @media (min-width: 1024px) {
+  body.sunaar-logo-reveal-active .public-site {
+    opacity: 0;
+    filter: brightness(0.78) saturate(0.9) blur(7px);
+    transform: scale(1.025);
+    transform-origin: 50% 24%;
+    transition:
+      opacity 1050ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      filter 1150ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      transform 1350ms cubic-bezier(0.16, 0.72, 0.18, 1);
+    will-change: opacity, filter, transform;
+  }
+
+  body.sunaar-logo-reveal-active.sunaar-logo-reveal-leaving .public-site {
+    opacity: 1;
+    filter: none;
+    transform: scale(1);
+  }
+
+  .sunaar-intro.is-desktop-logo-reveal {
+    transition:
+      opacity 1250ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      visibility 1250ms step-end;
+  }
+
   .sunaar-intro.is-desktop-logo-reveal .sunaar-intro-media {
     display: block;
     padding: 0;
@@ -1504,10 +1528,34 @@
     object-fit: cover;
     object-position: center;
     transform: scale(1);
+    filter: brightness(1) saturate(1);
+    transition:
+      opacity 1050ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      filter 1150ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      transform 1350ms cubic-bezier(0.16, 0.72, 0.18, 1);
+  }
+
+  .sunaar-intro.is-desktop-logo-reveal.is-leaving {
+    visibility: visible;
   }
 
   .sunaar-intro.is-desktop-logo-reveal.is-leaving .sunaar-intro-video {
-    transform: scale(1.015);
+    opacity: 0;
+    filter: brightness(0.72) saturate(0.88) blur(2px);
+    transform: scale(1.035);
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  body.sunaar-logo-reveal-active .public-site {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: none;
+  }
+
+  .sunaar-intro.is-desktop-logo-reveal {
+    transition-duration: 1ms;
   }
 }
 
