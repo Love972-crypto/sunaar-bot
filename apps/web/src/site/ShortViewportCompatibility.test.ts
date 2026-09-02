@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 describe('short viewport compatibility', () => {
   const css = readFileSync(resolve(process.cwd(), 'src/site/responsiveCompatibility.css'), 'utf8');
+  const home = readFileSync(resolve(process.cwd(), 'src/site/HomePage.tsx'), 'utf8');
+  const siteCss = readFileSync(resolve(process.cwd(), 'src/site/site.css'), 'utf8');
 
   it('shows the complete portrait intro film at a restrained desktop size', () => {
     expect(css).toMatch(/@media \(min-width: 701px\)[\s\S]*?\.sunaar-intro-video\s*\{[^}]*height:\s*min\(84svh, 820px\);[^}]*object-fit:\s*contain;/s);
@@ -16,8 +18,9 @@ describe('short viewport compatibility', () => {
     expect(css).toMatch(/prefers-reduced-motion:\s*reduce\)[\s\S]*?body\.sunaar-logo-reveal-active \.public-site\s*\{[^}]*transition:\s*none;/s);
   });
 
-  it('uses the phone-style plain 0% treatment on every short screen', () => {
-    expect(css).toMatch(/@media \(max-height: 760px\)[\s\S]*?\.home-page-editorial \.zero-making-ring\s*\{[^}]*display:\s*none !important;/s);
+  it('uses the phone-style plain 0% treatment on every screen', () => {
+    expect(home).not.toContain('zero-making-ring');
+    expect(siteCss).not.toContain('.zero-making-ring');
     expect(css).toMatch(/@media \(max-height: 620px\)[\s\S]*?\.home-page-editorial \.zero-making-comparison,[\s\S]*?display:\s*none;/s);
   });
 

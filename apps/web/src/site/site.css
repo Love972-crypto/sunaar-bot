@@ -6125,7 +6125,6 @@ body.sunaar-intro-active {
   --opening-brand-progress: 0;
   --opening-zero-progress: 0;
   --opening-zero-scale: 0.72;
-  --opening-ring-offset: 930;
   --opening-compare-progress: 0;
   --opening-strike-progress: 0;
   --opening-saving-progress: 0;
@@ -6284,25 +6283,8 @@ body.sunaar-intro-active {
   min-height: 215px;
   margin-top: 42px;
   display: flex;
-  align-items: flex-end;
-}
-
-.zero-making-ring {
-  position: absolute;
-  top: -27px;
-  left: -38px;
-  width: 244px;
-  height: 244px;
-  overflow: visible;
-}
-
-.zero-making-ring circle {
-  fill: none;
-  stroke: var(--site-gold-light);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 930;
-  stroke-dashoffset: var(--opening-ring-offset);
+  align-items: center;
+  gap: clamp(6px, 0.7vw, 12px);
 }
 
 .zero-making-zero {
@@ -6317,8 +6299,8 @@ body.sunaar-intro-active {
 }
 
 .zero-making-percent {
-  align-self: flex-start;
-  margin: 20px 0 0 6px;
+  align-self: center;
+  margin: 0 0 clamp(8px, 1vw, 16px);
   color: #efd7a6;
   font-family: "Quiche Text", Georgia, serif;
   font-size: clamp(66px, 6vw, 82px);
@@ -6327,14 +6309,14 @@ body.sunaar-intro-active {
 }
 
 .zero-making-lockup h2 {
-  margin: 0 0 20px 24px;
-  color: #fff8ee;
-  font-family: "Cera Pro", sans-serif;
-  font-size: clamp(34px, 3.4vw, 44px);
-  font-weight: 500;
-  line-height: 0.9;
-  text-transform: uppercase;
-  opacity: var(--opening-zero-progress);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .zero-making-comparison {
@@ -6643,25 +6625,13 @@ body.sunaar-intro-active {
     margin-top: 25px;
   }
 
-  .zero-making-ring {
-    top: -17px;
-    left: -23px;
-    width: 158px;
-    height: 158px;
-  }
-
   .zero-making-zero {
     font-size: 132px;
   }
 
   .zero-making-percent {
-    margin-top: 12px;
+    margin: 0 0 8px;
     font-size: 48px;
-  }
-
-  .zero-making-lockup h2 {
-    margin: 0 0 13px 10px;
-    font-size: 24px;
   }
 
   .zero-making-comparison {
@@ -6827,7 +6797,6 @@ body.sunaar-intro-active {
   --opening-brand-progress: 0;
   --opening-zero-progress: 0;
   --opening-zero-scale: 0.72;
-  --opening-ring-offset: 930;
   --opening-compare-progress: 0;
   --opening-strike-progress: 0;
   --opening-saving-progress: 0;
@@ -6905,24 +6874,12 @@ body.sunaar-intro-active {
   animation: zero-making-note-in 0.55s 0.78s both ease-out;
 }
 
-.zero-making-autoplay[data-offer-state="playing"] .zero-making-ring circle {
-  animation: zero-making-ring-draw 1.35s 0.72s both cubic-bezier(0, 0.55, 0.45, 1);
-}
-
-.zero-making-autoplay[data-offer-state="playing"] .zero-making-ring {
-  animation: zero-making-ring-drift 2.1s 6.15s both ease-in-out;
-}
-
 .zero-making-autoplay[data-offer-state="playing"] .zero-making-zero {
   animation: zero-making-zero-in 0.9s 0.92s both cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .zero-making-autoplay[data-offer-state="playing"] .zero-making-percent {
   animation: zero-making-percent-in 0.7s 1.18s both cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.zero-making-autoplay[data-offer-state="playing"] .zero-making-lockup h2 {
-  animation: zero-making-word-in 0.78s 1.4s both cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .zero-making-autoplay[data-offer-state="playing"] .zero-making-comparison {
@@ -6965,7 +6922,6 @@ body.sunaar-intro-active {
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-brand,
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-zero,
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-percent,
-.zero-making-autoplay[data-offer-state="complete"] .zero-making-lockup h2,
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-comparison,
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-other,
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-sunaar,
@@ -6979,10 +6935,6 @@ body.sunaar-intro-active {
 
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-brand i {
   transform: scaleX(1);
-}
-
-.zero-making-autoplay[data-offer-state="complete"] .zero-making-ring circle {
-  stroke-dashoffset: 0;
 }
 
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-strike {
@@ -7014,16 +6966,6 @@ body.sunaar-intro-active {
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-@keyframes zero-making-ring-draw {
-  from { stroke-dashoffset: 930; transform: rotate(-35deg); }
-  to { stroke-dashoffset: 0; transform: rotate(0); }
-}
-
-@keyframes zero-making-ring-drift {
-  from { transform: rotate(0); }
-  to { transform: rotate(7deg); }
-}
-
 @keyframes zero-making-zero-in {
   from { opacity: 0; transform: translate3d(-46px, 0, 0) scale(0.72); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
@@ -7032,11 +6974,6 @@ body.sunaar-intro-active {
 @keyframes zero-making-percent-in {
   from { opacity: 0; transform: translate3d(72px, 0, 0) rotate(8deg); }
   to { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
-}
-
-@keyframes zero-making-word-in {
-  from { opacity: 0; transform: translate3d(90px, 0, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes zero-making-rise {
@@ -7203,24 +7140,12 @@ body.sunaar-intro-active {
   animation: zero-making-note-in 0.27s 0.38s both ease-out;
 }
 
-.home-opening-autoplay[data-offer-state="playing"] .zero-making-ring circle {
-  animation: zero-making-ring-draw 0.65s 0.35s both cubic-bezier(0, 0.55, 0.45, 1);
-}
-
-.home-opening-autoplay[data-offer-state="playing"] .zero-making-ring {
-  animation: zero-making-ring-drift 0.9s 3s both ease-in-out;
-}
-
 .home-opening-autoplay[data-offer-state="playing"] .zero-making-zero {
   animation: zero-making-zero-in 0.44s 0.45s both cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .home-opening-autoplay[data-offer-state="playing"] .zero-making-percent {
   animation: zero-making-percent-in 0.34s 0.58s both cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.home-opening-autoplay[data-offer-state="playing"] .zero-making-lockup h2 {
-  animation: zero-making-word-in 0.38s 0.69s both cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .home-opening-autoplay[data-offer-state="playing"] .zero-making-comparison {

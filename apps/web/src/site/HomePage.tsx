@@ -314,9 +314,6 @@ export default function HomePage() {
               </header>
 
               <div className="zero-making-lockup">
-                <svg className="zero-making-ring" viewBox="0 0 320 320" aria-hidden="true">
-                  <circle cx="160" cy="160" r="148" />
-                </svg>
                 <span className="zero-making-zero">{zeroMakingPercentage}</span>
                 <span className="zero-making-percent">%</span>
                 <h2 id="zero-making-heading">Making</h2>

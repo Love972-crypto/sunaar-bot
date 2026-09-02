@@ -164,10 +164,14 @@ describe('responsive public-site imagery', () => {
     expect(headerCss).toMatch(/@media \(max-width: 560px\)[\s\S]*?\.public-site\.is-home-route \.chat-launcher\s*\{[^}]*top:\s*54px;/s);
   });
 
-  it('removes the mobile 0% ring and keeps the smaller diamond offer below faces', () => {
+  it('uses the clean 0% lockup on every viewport and keeps the smaller diamond offer below faces', () => {
+    const home = readFileSync(resolve(process.cwd(), 'src/site/HomePage.tsx'), 'utf8');
     const css = readFileSync(resolve(process.cwd(), 'src/site/responsiveCompatibility.css'), 'utf8');
+    const siteCss = readFileSync(resolve(process.cwd(), 'src/site/site.css'), 'utf8');
 
-    expect(css).toMatch(/@media \(max-width: 560px\)[\s\S]*?\.home-page-editorial \.zero-making-ring\s*\{[^}]*display:\s*none !important;/s);
+    expect(home).not.toContain('zero-making-ring');
+    expect(siteCss).not.toContain('.zero-making-ring');
+    expect(siteCss).toMatch(/\.zero-making-lockup h2\s*\{[^}]*clip:\s*rect\(0 0 0 0\);/s);
     expect(css).toMatch(/\.diamond-offer-scroll-story \.diamond-offer-copy\s*\{[^}]*justify-content:\s*flex-end;/s);
     expect(css).toMatch(/\.diamond-offer-scroll-story \.diamond-offer-value strong\s*\{[^}]*font-size:\s*clamp\(76px, 23vw, 92px\);/s);
   });

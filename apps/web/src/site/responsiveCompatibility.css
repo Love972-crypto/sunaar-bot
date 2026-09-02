@@ -1349,13 +1349,8 @@
   }
 }
 
-/* Mobile offer typography stays inside the existing pinned compositions.
-   The desktop ring and desktop offer proportions remain unchanged. */
+/* Mobile offer typography stays inside the existing pinned compositions. */
 @media (max-width: 560px) {
-  .home-page-editorial .zero-making-ring {
-    display: none !important;
-  }
-
   .home-page-editorial .zero-making-lockup {
     min-height: 142px;
     align-items: center;
@@ -1372,17 +1367,6 @@
     align-self: center;
     margin: 0 0 8px;
     font-size: clamp(40px, 12vw, 48px);
-  }
-
-  .home-page-editorial .zero-making-lockup h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
 
   .home-page-editorial .diamond-offer-scroll-story .diamond-offer-surface {
@@ -1559,13 +1543,6 @@
   }
 }
 
-/* Short screens use the same clean 0% treatment approved for phones. */
-@media (max-height: 760px) {
-  .home-page-editorial .zero-making-ring {
-    display: none !important;
-  }
-}
-
 @media (max-width: 560px), (max-height: 760px) {
   .home-page-editorial .diamond-offer-scroll-story .diamond-offer-value {
     margin-left: 10px;
@@ -1609,17 +1586,6 @@
     align-self: center;
     margin: 0 0 8px;
     font-size: clamp(36px, 9svh, 54px);
-  }
-
-  .home-page-editorial .zero-making-lockup h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
 
   .home-page-editorial .zero-making-comparison {
