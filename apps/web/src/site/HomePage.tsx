@@ -316,7 +316,7 @@ export default function HomePage() {
               <div className="zero-making-lockup">
                 <span className="zero-making-zero">{zeroMakingPercentage}</span>
                 <span className="zero-making-percent">%</span>
-                <h2 id="zero-making-heading">Making</h2>
+                <h2 id="zero-making-heading">Making Charges</h2>
               </div>
 
               <div className="zero-making-comparison">

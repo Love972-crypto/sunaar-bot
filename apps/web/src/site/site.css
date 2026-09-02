@@ -6309,14 +6309,16 @@ body.sunaar-intro-active {
 }
 
 .zero-making-lockup h2 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+  margin: 0 0 clamp(6px, 1vw, 16px) 2px;
+  color: #fff8ee;
+  font-family: "Cera Pro", sans-serif;
+  font-size: clamp(14px, 2.1vw, 32px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: uppercase;
   white-space: nowrap;
+  opacity: var(--opening-zero-progress);
 }
 
 .zero-making-comparison {
@@ -6882,6 +6884,10 @@ body.sunaar-intro-active {
   animation: zero-making-percent-in 0.7s 1.18s both cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.zero-making-autoplay[data-offer-state="playing"] .zero-making-lockup h2 {
+  animation: zero-making-label-in 0.62s 1.32s both cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .zero-making-autoplay[data-offer-state="playing"] .zero-making-comparison {
   animation: zero-making-rise 0.72s 2.28s both cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -6922,6 +6928,7 @@ body.sunaar-intro-active {
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-brand,
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-zero,
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-percent,
+.zero-making-autoplay[data-offer-state="complete"] .zero-making-lockup h2,
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-comparison,
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-other,
 .zero-making-autoplay[data-offer-state="complete"] .zero-making-sunaar,
@@ -6974,6 +6981,11 @@ body.sunaar-intro-active {
 @keyframes zero-making-percent-in {
   from { opacity: 0; transform: translate3d(72px, 0, 0) rotate(8deg); }
   to { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
+}
+
+@keyframes zero-making-label-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes zero-making-rise {
@@ -7146,6 +7158,10 @@ body.sunaar-intro-active {
 
 .home-opening-autoplay[data-offer-state="playing"] .zero-making-percent {
   animation: zero-making-percent-in 0.34s 0.58s both cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-opening-autoplay[data-offer-state="playing"] .zero-making-lockup h2 {
+  animation: zero-making-label-in 0.3s 0.66s both cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .home-opening-autoplay[data-offer-state="playing"] .zero-making-comparison {

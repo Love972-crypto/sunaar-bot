@@ -20,6 +20,7 @@ describe('short viewport compatibility', () => {
 
   it('uses the phone-style plain 0% treatment on every screen', () => {
     expect(home).not.toContain('zero-making-ring');
+    expect(home).toContain('Making Charges');
     expect(siteCss).not.toContain('.zero-making-ring');
     expect(css).toMatch(/@media \(max-height: 620px\)[\s\S]*?\.home-page-editorial \.zero-making-comparison,[\s\S]*?display:\s*none;/s);
   });

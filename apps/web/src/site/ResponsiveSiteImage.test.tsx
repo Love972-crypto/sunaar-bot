@@ -171,7 +171,8 @@ describe('responsive public-site imagery', () => {
 
     expect(home).not.toContain('zero-making-ring');
     expect(siteCss).not.toContain('.zero-making-ring');
-    expect(siteCss).toMatch(/\.zero-making-lockup h2\s*\{[^}]*clip:\s*rect\(0 0 0 0\);/s);
+    expect(home).toContain('<h2 id="zero-making-heading">Making Charges</h2>');
+    expect(siteCss).toMatch(/\.zero-making-lockup h2\s*\{[^}]*font-size:\s*clamp\(14px, 2\.1vw, 32px\);[^}]*white-space:\s*nowrap;/s);
     expect(css).toMatch(/\.diamond-offer-scroll-story \.diamond-offer-copy\s*\{[^}]*justify-content:\s*flex-end;/s);
     expect(css).toMatch(/\.diamond-offer-scroll-story \.diamond-offer-value strong\s*\{[^}]*font-size:\s*clamp\(76px, 23vw, 92px\);/s);
   });
