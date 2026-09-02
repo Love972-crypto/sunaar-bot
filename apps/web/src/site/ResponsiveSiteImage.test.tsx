@@ -158,6 +158,8 @@ describe('responsive public-site imagery', () => {
     expect(home).toContain('amount(zeroMakingSection.comparisonAmount, 15_000)');
     expect(home).toContain('<span>Save up to</span>');
     expect(home).toContain('compared to other jewellers.');
+    expect(home).toContain('<small>Flat {diamondPercentage}% off on diamond jewellery</small>');
+    expect(home).not.toContain('Eligible item, diamond value and final terms');
     expect(css).toMatch(/\.diamond-offer-kicker\s*\{[^}]*font-size:\s*clamp\(14px, 1\.05vw, 16px\);/s);
     expect(headerCss).toMatch(/@media \(max-width: 860px\)[\s\S]*?\.site-header\.is-cinematic-home\.is-at-top\s*\{[^}]*background:\s*#f9f6ef;[^}]*box-shadow:\s*0 10px 28px rgba\(6, 18, 15, 0\.1\);/s);
     expect(headerCss).toMatch(/\.site-header\.is-cinematic-home\.is-scrolled,[\s\S]*?\.site-header\.is-cinematic-home\.is-expanded\s*\{[^}]*background:\s*rgba\(249, 246, 239, 0\.96\);/s);

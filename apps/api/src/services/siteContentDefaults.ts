@@ -147,7 +147,7 @@ export const defaultSitePages: Record<string, SitePageContent> = {
         heading: 'On Diamond Jewellery',
         percentage: 50,
         description: 'A brighter reason to choose your next signature piece.',
-        terms: 'Flat 50% off under the current offer. Eligible item, diamond value and final terms are confirmed at the showroom.',
+        terms: 'Flat 50% off on diamond jewellery',
         media: {
           src: '/site/images/diamond-editorial-official.webp',
           alt: 'Sunaar models wearing diamond jewellery',

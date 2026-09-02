@@ -406,7 +406,7 @@ export default function HomePage() {
             <Link className="diamond-offer-action" to="/collections/diamond-love">
               Explore Diamond Love <ArrowRight size={17} />
             </Link>
-            <small>{text(diamondOfferSection.terms, `Flat ${diamondPercentage}% off under the current offer. Eligible item, diamond value and final terms are confirmed at the showroom.`)}</small>
+            <small>Flat {diamondPercentage}% off on diamond jewellery</small>
           </div>
           <span className="diamond-offer-index" aria-hidden="true">02 / 03</span>
         </div>
