@@ -142,6 +142,8 @@ describe('responsive public-site imagery', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.home-opening \.home-hero-image\s*\{[^}]*transform:\s*scale\(1\) !important;/);
     expect(home).not.toContain('opening-journey-index');
     expect(css).not.toContain('.opening-journey-index');
+    expect(home).not.toContain('className="antique-motion-story"');
+    expect(home).not.toContain('/site/media/antique-necklace-scroll.mp4');
     expect(home).toContain('focalX: 0.5, focalY: 0, focalMobileX: 0.52, focalMobileY: 0');
     expect(css).toMatch(/\.diamond-offer-image\s*\{[^}]*object-position:\s*50% top !important;/s);
     expect(css).toMatch(/\.collection-tile--diamond-love \.collection-art-picture img\s*\{[^}]*object-position:\s*50% top !important;/s);

@@ -55,19 +55,9 @@ function publishedImage(
   } satisfies PublishedMediaReference, content);
 }
 
-function publishedAssetSource(value: unknown, content: PublishedSiteSnapshot | null, fallbackSrc: string) {
-  const candidate = record(value);
-  const asset = content && typeof candidate.assetId === 'string' ? content.media[candidate.assetId] : null;
-  return {
-    src: asset?.url ?? (typeof candidate.src === 'string' ? candidate.src : fallbackSrc),
-    mimeType: asset?.mimeType ?? null,
-    label: text(candidate.alt, '')
-  };
-}
-
 export default function HomePage() {
   const { openChat } = useChatDock();
-  const { tier, coarsePointer, scrollScrubEnabled } = useMotionRuntime();
+  const { tier } = useMotionRuntime();
   const { content } = useSiteContext();
   const activeCollections = usePublishedCollections(collections);
   const zeroMakingFact = usePublishedBusinessFact('offer.zero_making');
@@ -80,7 +70,6 @@ export default function HomePage() {
   const diamondStory = record(homeSections.diamondStory);
   const flagshipStory = record(homeSections.flagshipStory);
   const featuredIntro = record(homeSections.featuredIntro);
-  const antiqueStory = record(homeSections.antiqueStory);
   const servicesStory = record(homeSections.servicesStory);
   const showroomStory = record(homeSections.showroomStory);
   const schemeStory = record(homeSections.schemeStory);
@@ -131,11 +120,6 @@ export default function HomePage() {
     src: '/site/images/editorial-flagship.webp', width: 1536, height: 1024,
     alt: 'Editorial jewellery moment created for the Sunaar brand story', focalX: 0.5, focalY: 0.5
   });
-  const antiquePoster = publishedImage(antiqueStory.poster, content, {
-    src: '/site/images/antique-dressing-start-v2.webp', width: 1536, height: 1024,
-    alt: 'Editorial antique jewellery dressing sequence', focalX: 0.5, focalY: 0.5
-  });
-  const antiqueVideo = publishedAssetSource(antiqueStory.video, content, '/site/media/antique-necklace-scroll.mp4');
   const servicesStoryImage = publishedImage(servicesStory.media, content, {
     src: '/site/images/editorial-craft.webp', width: 1536, height: 1024,
     alt: 'Editorial image of fine jewellery craftsmanship created for the Sunaar story',
@@ -209,8 +193,6 @@ export default function HomePage() {
   const savingValueRef = useRef<HTMLSpanElement>(null);
   const storyRef = useRef<HTMLElement>(null);
   const diamondRef = useRef<HTMLElement>(null);
-  const antiqueRef = useRef<HTMLElement>(null);
-  const antiqueVideoRef = useRef<HTMLVideoElement>(null);
 
   useHomeOpeningMotion({
     scope: pageRef,
@@ -225,11 +207,7 @@ export default function HomePage() {
     scope: pageRef,
     flagship: storyRef,
     diamond: diamondRef,
-    antique: antiqueRef,
-    antiqueVideo: antiqueVideoRef,
-    tier,
-    coarsePointer,
-    scrollScrubEnabled
+    tier
   });
 
   useLayoutEffect(() => {
@@ -546,65 +524,6 @@ export default function HomePage() {
           body={text(featuredIntro.description, 'Authentic Sunaar collection imagery. Current design availability and the final quote are confirmed at the showroom.')}
         />
         <JewelleryGallery pieces={activeFeaturedPieces} heading="Featured Sunaar jewellery" />
-      </section>
-
-      <section
-        ref={antiqueRef}
-        className="antique-motion-story"
-        data-antique-step="lift"
-        aria-label="Antique jewellery editorial dressing story"
-      >
-        <div className="antique-motion-sticky">
-          <div className="antique-motion-media">
-            <DeferredImage
-              className="antique-motion-poster"
-              src={antiquePoster.src}
-              width={antiquePoster.width}
-              height={antiquePoster.height}
-              alt=""
-              style={focalPointStyle(antiquePoster)}
-              rootMargin="900px 0px"
-              aria-hidden="true"
-            />
-            <video
-              ref={antiqueVideoRef}
-              muted
-              playsInline
-              preload="none"
-              aria-label={antiqueVideo.label || 'Editorial scroll animation of a woman putting on an antique gold and kundan necklace'}
-            >
-              <source src={antiqueVideo.src} type={antiqueVideo.mimeType ?? 'video/mp4'} />
-            </video>
-            <span className="antique-motion-shade" aria-hidden="true" />
-          </div>
-          <div className="antique-motion-copy">
-            <div data-antique-copy="lift">
-              <span>01</span>
-              <p className="section-kicker">{text(record(antiqueStory.stepOne).eyebrow, 'Antique / The first lift')}</p>
-              <h2>{text(record(antiqueStory.stepOne).heading, 'Presence begins before the clasp closes.')}</h2>
-              <p>{text(record(antiqueStory.stepOne).description, 'Scroll into the moment where weight, craft and silhouette meet.')}</p>
-            </div>
-            <div data-antique-copy="settle">
-              <span>02</span>
-              <p className="section-kicker">{text(record(antiqueStory.stepTwo).eyebrow, 'Antique / Finding balance')}</p>
-              <h2>{text(record(antiqueStory.stepTwo).heading, 'The necklace settles. The look takes shape.')}</h2>
-              <p>{text(record(antiqueStory.stepTwo).description, 'Every layer changes how the piece sits, moves and frames the wearer.')}</p>
-            </div>
-            <div data-antique-copy="complete">
-              <span>03</span>
-              <p className="section-kicker">{text(record(antiqueStory.stepThree).eyebrow, 'Antique / The complete look')}</p>
-              <h2>{text(record(antiqueStory.stepThree).heading, 'Then the jewellery becomes part of the person.')}</h2>
-              <p>{text(record(antiqueStory.stepThree).description, "Explore Sunaar's traditional collections and confirm the exact piece in a showroom.")}</p>
-              <Link to={text(record(antiqueStory.cta).href, '/collections/kundan-glory')}>
-                {text(record(antiqueStory.cta).label, 'Explore Kundan Glory')} <ArrowRight size={16} />
-              </Link>
-            </div>
-          </div>
-          <p className="antique-editorial-note">{text(antiqueStory.note, 'Editorial visual. Product availability is showroom-confirmed.')}</p>
-          <div className="antique-motion-progress" aria-hidden="true">
-            <i />
-          </div>
-        </div>
       </section>
 
       <section className="services-story">

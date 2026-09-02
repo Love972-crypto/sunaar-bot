@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  antiqueStepAt,
   diamondDetailPhaseAt,
   flagshipStepAt
 } from './useHomeEditorialMotion';
@@ -15,12 +14,8 @@ describe('homepage editorial motion phases', () => {
     expect(flagshipStepAt(2)).toBe('three');
   });
 
-  it('keeps diamond and antique transitions on their intended thresholds', () => {
+  it('keeps diamond transitions on their intended threshold', () => {
     expect(diamondDetailPhaseAt(0.5199)).toBe('detail');
     expect(diamondDetailPhaseAt(0.52)).toBe('whole');
-    expect(antiqueStepAt(0.3399)).toBe('lift');
-    expect(antiqueStepAt(0.34)).toBe('settle');
-    expect(antiqueStepAt(0.6999)).toBe('settle');
-    expect(antiqueStepAt(0.7)).toBe('complete');
   });
 });

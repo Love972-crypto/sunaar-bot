@@ -603,10 +603,6 @@
     height: calc(var(--home-frame-height) + 270svh);
   }
 
-  .home-page-editorial .antique-motion-story {
-    height: calc(var(--home-frame-height) + 300svh);
-  }
-
   .home-page-editorial .flow-jewellery-story {
     height: calc(var(--home-frame-height) + 320svh);
   }
@@ -614,7 +610,6 @@
   .home-page-editorial :is(
     .diamond-motion-sticky,
     .flagship-sticky,
-    .antique-motion-sticky,
     .flow-jewellery-sticky
   ) {
     position: sticky !important;
@@ -668,9 +663,7 @@
   .bandhan-journey__sticky .editorial-loop video,
   .bandhan-journey__sticky .editorial-loop-poster,
   .bandhan-scheme-benefit__sticky .editorial-loop video,
-  .bandhan-scheme-benefit__sticky .editorial-loop-poster,
-  .antique-motion-media video,
-  .antique-motion-media .antique-motion-poster {
+  .bandhan-scheme-benefit__sticky .editorial-loop-poster {
     object-fit: contain !important;
     object-position: center !important;
     background: #11130f;
