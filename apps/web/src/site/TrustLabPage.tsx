@@ -627,7 +627,7 @@ export default function TrustLabPage() {
             </header>
 
             <div className="trust-lab-exchange-field">
-              <label htmlFor="trust-lab-exchange-weight">Final melted gold weight</label>
+              <label htmlFor="trust-lab-exchange-weight">Gold weight</label>
               <div className="trust-lab-exchange-number">
                 <input
                   id="trust-lab-exchange-weight"
