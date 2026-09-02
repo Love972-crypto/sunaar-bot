@@ -35,6 +35,10 @@ export function diamondVisualStateForWidth(viewportWidth: number) {
   };
 }
 
+export function diamondValueStartX(viewportWidth: number, viewportHeight: number) {
+  return viewportWidth <= 560 || viewportHeight <= 760 ? '-12px' : '-26px';
+}
+
 export function useHomeOpeningMotion({
   scope,
   offer,
@@ -70,6 +74,8 @@ export function useHomeOpeningMotion({
 
     if (offerSection) {
       const bounds = () => scrollBounds(offerSection);
+      let lastOpeningPhase = offerSection.dataset.openingPhase;
+      let lastSavingText = savingLabel?.textContent ?? '';
       gsap.set(offerSection, {
         '--opening-hero-opacity': 1,
         '--opening-hero-y': '0px',
@@ -103,9 +109,17 @@ export function useHomeOpeningMotion({
           scrub,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
-            offerSection.dataset.openingPhase = openingPhaseAt(self.progress);
+            const nextOpeningPhase = openingPhaseAt(self.progress);
+            if (nextOpeningPhase !== lastOpeningPhase) {
+              lastOpeningPhase = nextOpeningPhase;
+              offerSection.dataset.openingPhase = nextOpeningPhase;
+            }
             if (savingLabel) {
-              savingLabel.textContent = formatAmount(savingAtProgress(self.progress, savingAmount));
+              const nextSavingText = formatAmount(savingAtProgress(self.progress, savingAmount));
+              if (nextSavingText !== lastSavingText) {
+                lastSavingText = nextSavingText;
+                savingLabel.textContent = nextSavingText;
+              }
             }
           }
         }
@@ -131,6 +145,7 @@ export function useHomeOpeningMotion({
     if (diamondSection) {
       const bounds = () => scrollBounds(diamondSection);
       const diamondVisual = diamondVisualStateForWidth(window.innerWidth);
+      let lastDiamondPhase = diamondSection.dataset.scrollPhase;
       gsap.set(diamondSection, {
         '--diamond-image-opacity': diamondVisual.startOpacity,
         '--diamond-image-x': diamondVisual.startX,
@@ -138,7 +153,7 @@ export function useHomeOpeningMotion({
         '--diamond-kicker-opacity': 0,
         '--diamond-kicker-y': '18px',
         '--diamond-value-opacity': 0,
-        '--diamond-value-x': '-26px',
+        '--diamond-value-x': diamondValueStartX(window.innerWidth, window.innerHeight),
         '--diamond-value-scale': 0.9,
         '--diamond-heading-opacity': 0,
         '--diamond-heading-y': '22px',
@@ -162,7 +177,11 @@ export function useHomeOpeningMotion({
           scrub,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
-            diamondSection.dataset.scrollPhase = diamondPhaseAt(self.progress);
+            const nextDiamondPhase = diamondPhaseAt(self.progress);
+            if (nextDiamondPhase !== lastDiamondPhase) {
+              lastDiamondPhase = nextDiamondPhase;
+              diamondSection.dataset.scrollPhase = nextDiamondPhase;
+            }
           }
         }
       })

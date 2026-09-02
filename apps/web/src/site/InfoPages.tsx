@@ -226,20 +226,32 @@ function ScrollScrubVideo({
     const scrubState = { progress: 0 };
     let targetVideoTime = 0;
     let headerObserver: ResizeObserver | undefined;
+    let pinOffsetFrame: number | null = null;
+    let lastHeaderHeight = -1;
 
-    const syncPinOffset = () => {
+    const applyPinOffset = () => {
       if (!scrollSection) return;
       const headerHeight = Math.ceil(siteHeader?.getBoundingClientRect().height ?? 0);
+      if (headerHeight === lastHeaderHeight) return;
+      lastHeaderHeight = headerHeight;
       scrollSection.style.setProperty('--scroll-pin-top', `${headerHeight}px`);
       scrubTween?.scrollTrigger?.refresh();
+    };
+    const syncPinOffset = () => {
+      if (pinOffsetFrame !== null) return;
+      pinOffsetFrame = window.requestAnimationFrame(() => {
+        pinOffsetFrame = null;
+        applyPinOffset();
+      });
     };
     const clearPinOffset = () => {
       window.removeEventListener('resize', syncPinOffset);
       headerObserver?.disconnect();
+      if (pinOffsetFrame !== null) window.cancelAnimationFrame(pinOffsetFrame);
       scrollSection?.style.removeProperty('--scroll-pin-top');
     };
 
-    syncPinOffset();
+    applyPinOffset();
     window.addEventListener('resize', syncPinOffset, { passive: true });
     if (siteHeader && typeof ResizeObserver !== 'undefined') {
       headerObserver = new ResizeObserver(syncPinOffset);
@@ -291,7 +303,7 @@ function ScrollScrubVideo({
       container.style.setProperty('--scroll-video-progress', mediaProgress.toFixed(3));
       if (scrollSection) {
         scrollSection.style.setProperty('--scroll-video-progress', bounded.toFixed(3));
-        if (mediaFirst) {
+        if (mediaFirst && scrollSection.dataset.scrollVideoPhase !== mediaState.phase) {
           scrollSection.dataset.scrollVideoPhase = mediaState.phase;
         }
       }

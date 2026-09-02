@@ -85,7 +85,18 @@ export function createApp() {
 
   app.use(
     '/api/public',
-    rateLimit({ windowMs: 60_000, limit: config.PUBLIC_RATE_LIMIT_PER_MINUTE, standardHeaders: true }),
+    rateLimit({
+      windowMs: 60_000,
+      limit: config.PUBLIC_READ_RATE_LIMIT_PER_MINUTE,
+      standardHeaders: true,
+      skip: (req) => req.method !== 'GET' && req.method !== 'HEAD'
+    }),
+    rateLimit({
+      windowMs: 60_000,
+      limit: config.PUBLIC_RATE_LIMIT_PER_MINUTE,
+      standardHeaders: true,
+      skip: (req) => req.method === 'GET' || req.method === 'HEAD'
+    }),
     publicRoutes
   );
   app.use('/api/auth', rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: true }), authRoutes);

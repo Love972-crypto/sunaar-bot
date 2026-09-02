@@ -98,6 +98,7 @@ export function FlowJewelleryFeature() {
 
     let visibilityObserver: IntersectionObserver | undefined;
     let currentChapter = 0;
+    section.dataset.activeChapter = FLOW_JEWELLERY_CHAPTERS[0]?.id ?? '';
 
     if ('IntersectionObserver' in window) {
       visibilityObserver = new IntersectionObserver(
@@ -128,10 +129,9 @@ export function FlowJewelleryFeature() {
       section.style.setProperty('--heritage-guide-primary', (0.25 + localProgress * 0.75).toFixed(4));
       section.style.setProperty('--heritage-guide-secondary', (0.48 + localProgress * 0.35).toFixed(4));
       section.style.setProperty('--heritage-guide-tertiary', (0.68 + localProgress * 0.22).toFixed(4));
-      section.dataset.activeChapter = FLOW_JEWELLERY_CHAPTERS[nextChapter]?.id ?? FLOW_JEWELLERY_CHAPTERS[0]?.id ?? '';
-
       if (nextChapter !== currentChapter) {
         currentChapter = nextChapter;
+        section.dataset.activeChapter = FLOW_JEWELLERY_CHAPTERS[nextChapter]?.id ?? FLOW_JEWELLERY_CHAPTERS[0]?.id ?? '';
         setActiveChapter(nextChapter);
       }
     };

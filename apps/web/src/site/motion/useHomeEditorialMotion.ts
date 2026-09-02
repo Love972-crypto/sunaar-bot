@@ -55,6 +55,8 @@ export function useHomeEditorialMotion({
     const flagshipSection = flagship.current;
     const diamondSection = diamond.current;
     if (!flagshipSection && !diamondSection) return;
+    let activeFlagshipStep = flagshipSection?.dataset.storyStep;
+    let activeDiamondPhase = diamondSection?.dataset.motionPhase;
 
     const applyFlagshipProgress = (progress: number) => {
       if (!flagshipSection) return;
@@ -63,7 +65,11 @@ export function useHomeEditorialMotion({
       flagshipSection.style.setProperty('--story-y', `${(bounded * -18).toFixed(2)}px`);
       flagshipSection.style.setProperty('--story-scale', (1.03 + bounded * 0.035).toFixed(4));
       flagshipSection.style.setProperty('--story-width', `${(bounded * 100).toFixed(1)}%`);
-      flagshipSection.dataset.storyStep = flagshipStepAt(bounded);
+      const nextStep = flagshipStepAt(bounded);
+      if (nextStep !== activeFlagshipStep) {
+        activeFlagshipStep = nextStep;
+        flagshipSection.dataset.storyStep = nextStep;
+      }
     };
 
     const applyDiamondProgress = (progress: number) => {
@@ -72,7 +78,11 @@ export function useHomeEditorialMotion({
       diamondSection.style.setProperty('--diamond-scale', (1.14 - bounded * 0.14).toFixed(4));
       diamondSection.style.setProperty('--diamond-y', `${((1 - bounded) * 28).toFixed(2)}px`);
       diamondSection.style.setProperty('--diamond-progress', bounded.toFixed(4));
-      diamondSection.dataset.motionPhase = diamondDetailPhaseAt(bounded);
+      const nextPhase = diamondDetailPhaseAt(bounded);
+      if (nextPhase !== activeDiamondPhase) {
+        activeDiamondPhase = nextPhase;
+        diamondSection.dataset.motionPhase = nextPhase;
+      }
     };
 
     if (tier === 'reduced') {
@@ -143,11 +153,16 @@ export function useHomeEditorialMotion({
     let mediaObserver: IntersectionObserver | undefined;
     let playbackObserver: IntersectionObserver | undefined;
     let playbackVisible = false;
+    let activeAntiqueStep = section.dataset.antiqueStep;
 
     const applyProgress = (progress: number) => {
       const bounded = clamp(progress);
       section.style.setProperty('--antique-progress', bounded.toFixed(4));
-      section.dataset.antiqueStep = antiqueStepAt(bounded);
+      const nextStep = antiqueStepAt(bounded);
+      if (nextStep !== activeAntiqueStep) {
+        activeAntiqueStep = nextStep;
+        section.dataset.antiqueStep = nextStep;
+      }
     };
 
     const markReady = () => {

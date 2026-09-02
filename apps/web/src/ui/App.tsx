@@ -5,8 +5,8 @@ import { PublicSiteShell } from '../site/PublicSiteShell';
 import { SunaarBrand } from '../site/SunaarBrand';
 import { SiteErrorBoundary } from '../site/SiteErrorBoundary';
 import { SunaarIntro } from '../site/SunaarIntro';
-import { AdminApp } from './InternalApp';
 
+const AdminApp = lazy(() => import('./InternalApp').then((module) => ({ default: module.AdminApp })));
 const HomePage = lazy(() => import('../site/HomePage'));
 const CollectionsPage = lazy(() =>
   import('../site/CollectionsPages').then((module) => ({ default: module.CollectionsPage }))
@@ -35,13 +35,23 @@ const SeoGuidePage = lazy(() =>
 );
 
 const INTRO_SESSION_KEY = 'sunaar-intro-seen';
+const DESKTOP_LOGO_REVEAL_QUERY = 'logo-reveal-preview';
+
+function shouldPreviewDesktopLogoReveal() {
+  if (typeof window === 'undefined' || window.location.pathname !== '/') return false;
+
+  return (
+    new URLSearchParams(window.location.search).get(DESKTOP_LOGO_REVEAL_QUERY) === '1' &&
+    window.matchMedia('(min-width: 1024px)').matches
+  );
+}
 
 function shouldShowIntro() {
   if (typeof window === 'undefined' || window.location.pathname === '/internal') return false;
 
   try {
     const forceIntro = new URLSearchParams(window.location.search).get('intro') === '1';
-    return forceIntro || window.sessionStorage.getItem(INTRO_SESSION_KEY) !== '1';
+    return forceIntro || shouldPreviewDesktopLogoReveal() || window.sessionStorage.getItem(INTRO_SESSION_KEY) !== '1';
   } catch {
     return true;
   }
@@ -181,6 +191,7 @@ function RouteTransition() {
 }
 
 export function App() {
+  const [desktopLogoReveal] = useState(shouldPreviewDesktopLogoReveal);
   const [introPhase, setIntroPhase] = useState<'visible' | 'leaving' | 'hidden'>(() =>
     shouldShowIntro() ? 'visible' : 'hidden'
   );
@@ -195,7 +206,7 @@ export function App() {
     const fontsReady = document.fonts?.ready ?? Promise.resolve();
     const pageReady = Promise.allSettled([fontsReady, waitForHomeHero()]);
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const introDuration = prefersReducedMotion ? 700 : 2350;
+    const introDuration = prefersReducedMotion ? 700 : desktopLogoReveal ? 8100 : 2350;
 
     Promise.all([delay(introDuration), Promise.race([pageReady, delay(2200)])]).then(() => {
       if (!active) return;
@@ -215,7 +226,7 @@ export function App() {
       active = false;
       document.body.classList.remove('sunaar-intro-active');
     };
-  }, [introPhase]);
+  }, [desktopLogoReveal, introPhase]);
 
   useEffect(() => {
     if (introPhase !== 'leaving') return;
@@ -239,7 +250,13 @@ export function App() {
 
   return (
     <>
-      {introPhase !== 'hidden' ? <SunaarIntro overlay leaving={introPhase === 'leaving'} /> : null}
+      {introPhase !== 'hidden' ? (
+        <SunaarIntro
+          desktopLogoReveal={desktopLogoReveal}
+          overlay
+          leaving={introPhase === 'leaving'}
+        />
+      ) : null}
       <RouteTransition />
       <Suspense fallback={<PageLoading />}>
         <SiteErrorBoundary>

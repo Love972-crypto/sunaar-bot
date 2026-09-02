@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   diamondPhaseAt,
+  diamondValueStartX,
   diamondVisualStateForWidth,
   openingPhaseAt,
   savingAtProgress
@@ -36,4 +37,11 @@ describe('home opening motion phases', () => {
       startScale: 1.065
     });
   });
+
+  it('keeps the diamond value inside compact and short frames during its entrance', () => {
+    expect(diamondValueStartX(390, 844)).toBe('-12px');
+    expect(diamondValueStartX(1366, 600)).toBe('-12px');
+    expect(diamondValueStartX(1440, 900)).toBe('-26px');
+  });
+
 });

@@ -1348,3 +1348,424 @@
     padding: 30px 18px 34px;
   }
 }
+
+/* Mobile offer typography stays inside the existing pinned compositions.
+   The desktop ring and desktop offer proportions remain unchanged. */
+@media (max-width: 560px) {
+  .home-page-editorial .zero-making-ring {
+    display: none !important;
+  }
+
+  .home-page-editorial .zero-making-lockup {
+    min-height: 142px;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .home-page-editorial .zero-making-zero {
+    font-size: clamp(106px, 31vw, 126px);
+    line-height: 0.78;
+    transform-origin: left center;
+  }
+
+  .home-page-editorial .zero-making-percent {
+    align-self: center;
+    margin: 0 0 8px;
+    font-size: clamp(40px, 12vw, 48px);
+  }
+
+  .home-page-editorial .zero-making-lockup h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-surface {
+    background: linear-gradient(
+      180deg,
+      rgba(8, 17, 14, 0.02) 0%,
+      rgba(8, 17, 14, 0.09) 43%,
+      rgba(8, 17, 14, 0.72) 66%,
+      #08110e 100%
+    );
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-copy {
+    justify-content: flex-end;
+    padding: 0 20px clamp(26px, 4.5svh, 42px);
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-kicker {
+    margin-bottom: 5px;
+    font-size: 11px;
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-value {
+    gap: 5px;
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-value strong {
+    font-size: clamp(76px, 23vw, 92px);
+    line-height: 0.82;
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-value span {
+    font-size: clamp(18px, 5.2vw, 22px);
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-copy h2 {
+    max-width: 320px;
+    margin: 3px 0 7px;
+    font-size: clamp(28px, 7.6vw, 34px);
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-line {
+    max-width: 320px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-copy small {
+    max-width: 100%;
+    margin-top: 9px;
+    font-size: 9px;
+  }
+}
+
+/* The source intro film is portrait. Keep its complete closing lockup visible on
+   desktop instead of enlarging it until the lower brand line is cropped. */
+@media (min-width: 701px) {
+  .sunaar-intro-media {
+    display: grid;
+    place-items: center;
+    padding: clamp(24px, 4svh, 52px);
+  }
+
+  .sunaar-intro-video {
+    width: auto;
+    height: min(84svh, 820px);
+    max-width: min(72vw, 1080px);
+    max-height: calc(100svh - clamp(48px, 8svh, 104px));
+    object-fit: contain;
+    object-position: center;
+    transform: scale(1);
+    transform-origin: center;
+  }
+
+  .sunaar-intro.is-leaving .sunaar-intro-video {
+    transform: scale(0.985);
+  }
+
+  .sunaar-intro-brand > .sunaar-brand-lockup {
+    width: min(300px, 30vw, 50svh);
+  }
+}
+
+@media (min-width: 701px) and (max-height: 760px) {
+  .sunaar-intro-media {
+    padding: 18px;
+  }
+
+  .sunaar-intro-video {
+    height: min(76svh, 560px);
+    max-width: min(62vw, 840px);
+    max-height: calc(100svh - 36px);
+  }
+}
+
+/* Query-scoped desktop preview for the landscape brand reveal. The regular
+   portrait opening and every mobile/tablet breakpoint remain unchanged. */
+@media (min-width: 1024px) {
+  .sunaar-intro.is-desktop-logo-reveal .sunaar-intro-media {
+    display: block;
+    padding: 0;
+    background: #030101;
+  }
+
+  .sunaar-intro.is-desktop-logo-reveal .sunaar-intro-media::before {
+    box-shadow: inset 0 0 12vw rgba(3, 0, 1, 0.28);
+  }
+
+  .sunaar-intro.is-desktop-logo-reveal .sunaar-intro-media::after {
+    background: none;
+  }
+
+  .sunaar-intro.is-desktop-logo-reveal .sunaar-intro-video {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
+    object-position: center;
+    transform: scale(1);
+  }
+
+  .sunaar-intro.is-desktop-logo-reveal.is-leaving .sunaar-intro-video {
+    transform: scale(1.015);
+  }
+}
+
+/* Short screens use the same clean 0% treatment approved for phones. */
+@media (max-height: 760px) {
+  .home-page-editorial .zero-making-ring {
+    display: none !important;
+  }
+}
+
+@media (max-width: 560px), (max-height: 760px) {
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-value {
+    margin-left: 10px;
+  }
+}
+
+@media (min-width: 561px) and (max-height: 760px) {
+  .home-page-editorial .zero-making-copy {
+    width: min(620px, 54vw);
+    margin-left: max(24px, calc((100vw - var(--site-max)) / 2 + 24px));
+    padding: clamp(18px, 4svh, 30px) 0;
+  }
+
+  .home-page-editorial .zero-making-brand {
+    top: clamp(14px, 3svh, 24px);
+    gap: 12px;
+  }
+
+  .home-page-editorial .zero-making-brand span {
+    font-size: clamp(20px, 4.2svh, 26px);
+  }
+
+  .home-page-editorial .zero-making-brand strong {
+    font-size: 9px;
+  }
+
+  .home-page-editorial .zero-making-lockup {
+    min-height: clamp(96px, 24svh, 150px);
+    margin-top: clamp(18px, 4svh, 28px);
+    align-items: center;
+    gap: 7px;
+  }
+
+  .home-page-editorial .zero-making-zero {
+    font-size: clamp(92px, 25svh, 150px);
+    line-height: 0.76;
+    transform-origin: left center;
+  }
+
+  .home-page-editorial .zero-making-percent {
+    align-self: center;
+    margin: 0 0 8px;
+    font-size: clamp(36px, 9svh, 54px);
+  }
+
+  .home-page-editorial .zero-making-lockup h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .home-page-editorial .zero-making-comparison {
+    min-height: 58px;
+    padding: 8px 0;
+    grid-template-columns: 142px minmax(0, 1fr);
+  }
+
+  .home-page-editorial .zero-making-comparison-label,
+  .home-page-editorial :is(.zero-making-other, .zero-making-sunaar) span {
+    font-size: 8px;
+  }
+
+  .home-page-editorial :is(.zero-making-other, .zero-making-sunaar) strong {
+    font-size: 24px;
+  }
+
+  .home-page-editorial .zero-making-strike {
+    top: 27px;
+    width: 96px;
+  }
+
+  .home-page-editorial .zero-making-saving {
+    margin-top: clamp(8px, 2svh, 14px);
+    gap: 5px 10px;
+  }
+
+  .home-page-editorial .zero-making-saving > span {
+    padding-bottom: 3px;
+    font-size: 9px;
+  }
+
+  .home-page-editorial .zero-making-saving > strong {
+    font-size: clamp(36px, 8svh, 52px);
+  }
+
+  .home-page-editorial .zero-making-saving p {
+    font-size: clamp(11px, 2.2svh, 14px);
+  }
+
+  .home-page-editorial .zero-making-terms {
+    bottom: 8px;
+    padding-right: 0;
+    font-size: 8px;
+  }
+
+  .home-page-editorial .zero-making-marker {
+    display: none;
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-copy {
+    padding-top: clamp(14px, 3svh, 24px);
+    padding-bottom: clamp(14px, 3svh, 24px);
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-value strong {
+    font-size: clamp(78px, 20svh, 126px);
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-copy h2 {
+    margin: 2px 0 6px;
+    font-size: clamp(28px, 7svh, 42px);
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-line {
+    margin-bottom: 9px;
+    font-size: 12px;
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-copy small {
+    margin-top: 7px;
+    font-size: 8px;
+  }
+}
+
+/* On very shallow viewports retain the visual story, but remove secondary copy
+   that cannot fit below the live header without clipping. */
+@media (max-height: 620px) {
+  .home-page-editorial .zero-making-copy {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    justify-content: center;
+  }
+
+  .home-page-editorial .zero-making-brand,
+  .home-page-editorial .zero-making-comparison,
+  .home-page-editorial .zero-making-terms {
+    display: none;
+  }
+
+  .home-page-editorial .zero-making-lockup {
+    min-height: clamp(72px, 23svh, 116px);
+    margin-top: 0;
+  }
+
+  .home-page-editorial .zero-making-zero {
+    font-size: clamp(72px, 24svh, 118px);
+  }
+
+  .home-page-editorial .zero-making-percent {
+    font-size: clamp(28px, 8svh, 42px);
+  }
+
+  .home-page-editorial .zero-making-saving {
+    width: min(520px, 100%);
+    margin-top: 6px;
+  }
+
+  .home-page-editorial .zero-making-saving > strong {
+    font-size: clamp(30px, 8svh, 44px);
+  }
+
+  .home-page-editorial .zero-making-saving p {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-line,
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-copy small {
+    display: none;
+  }
+}
+
+@media (max-height: 620px) and (orientation: landscape) {
+  .home-page-editorial .home-opening .home-hero-copy,
+  .motion-entered .home-page-editorial .home-opening .home-hero-copy {
+    top: 50%;
+    bottom: auto;
+    left: 24px;
+    width: min(50vw, 520px);
+    transform: translateY(calc(-50% + var(--opening-hero-y)));
+  }
+
+  .home-page-editorial .home-hero-copy h1 {
+    margin-bottom: 10px;
+    font-size: clamp(40px, 11svh, 64px);
+    line-height: 0.86;
+  }
+
+  .home-page-editorial .home-hero-copy h1 em {
+    margin-left: 24px;
+  }
+
+  .home-page-editorial .hero-overline {
+    margin-bottom: 7px;
+    font-size: 9px;
+  }
+
+  .home-page-editorial .home-hero-details > p {
+    display: none;
+  }
+
+  .home-page-editorial .hero-actions > * {
+    min-height: 38px;
+    padding-inline: 12px;
+    font-size: 9px;
+  }
+
+  .home-page-editorial .hero-offer-note {
+    display: none;
+  }
+
+  .home-page-editorial .hero-scroll-cue {
+    bottom: 4px;
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-copy {
+    width: min(48%, 480px);
+    margin-left: 20px;
+    justify-content: center;
+    padding: 10px 0;
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-kicker {
+    margin-bottom: 2px;
+    font-size: 9px;
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-value strong {
+    font-size: clamp(66px, 20svh, 104px);
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-value span {
+    font-size: clamp(17px, 5svh, 24px);
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-copy h2 {
+    max-width: 360px;
+    font-size: clamp(24px, 7svh, 36px);
+  }
+
+  .home-page-editorial .diamond-offer-scroll-story .diamond-offer-action {
+    min-height: 36px;
+    padding-inline: 12px;
+    font-size: 9px;
+  }
+}

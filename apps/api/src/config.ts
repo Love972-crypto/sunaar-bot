@@ -49,6 +49,7 @@ const envSchema = z.object({
   CHROMA_COLLECTION: z.string().default('sunaar_document_chunks'),
   JWT_SECRET: z.string().min(16).default('development-secret-change-before-production'),
   PUBLIC_RATE_LIMIT_PER_MINUTE: z.coerce.number().default(30),
+  PUBLIC_READ_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(60).max(100_000).default(3000),
   WEBHOOK_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(60).max(100_000).default(3000),
   INTERNAL_RATE_LIMIT_PER_MINUTE: z.coerce.number().default(120),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),

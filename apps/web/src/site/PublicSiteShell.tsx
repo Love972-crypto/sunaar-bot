@@ -32,6 +32,12 @@ const primaryLinks = [
   { to: '/about', label: 'About' }
 ];
 
+const goldRateFormatter = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0
+});
+
 export function SiteHeader() {
   const { data, content, loading } = useSiteContext();
   const activeCollections = usePublishedCollections(collections);
@@ -123,11 +129,7 @@ export function SiteHeader() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
-  const formatRate = (rate: number) => new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0
-  }).format(rate);
+  const formatRate = (rate: number) => goldRateFormatter.format(rate);
   const verifiedRates = data?.goldRate
     ? (['24kt', '22kt', '18kt'] as const)
         .map((purity) => ({ purity, rate: data.goldRate?.ratesPer10g[purity] }))
@@ -152,10 +154,24 @@ export function SiteHeader() {
         {loading ? (
           <span className="rate-strip-message">Checking today&apos;s verified gold rates</span>
         ) : verifiedRates.length ? (
-          <div className="rate-values" aria-label="Sunaar verified gold rates per 10 grams">
-            {verifiedRates.map(({ purity, rate }) => (
-              <span key={purity}><strong>{purity}</strong> {formatRate(rate)}<small>/10g</small></span>
-            ))}
+          <div
+            className="rate-values is-marquee"
+            aria-label="Sunaar verified gold rates per 10 grams"
+            data-rate-source={data?.goldRate?.sourceType}
+            data-rate-motion="right-to-left"
+          >
+            <div className="rate-values-track">
+              <div className="rate-values-group">
+                {verifiedRates.map(({ purity, rate }) => (
+                  <span key={purity}><strong>{purity}</strong> {formatRate(rate)}<small>/10g</small></span>
+                ))}
+              </div>
+              <div className="rate-values-group rate-values-group--duplicate" aria-hidden="true">
+                {verifiedRates.map(({ purity, rate }) => (
+                  <span key={`duplicate-${purity}`}><strong>{purity}</strong> {formatRate(rate)}<small>/10g</small></span>
+                ))}
+              </div>
+            </div>
           </div>
         ) : (
           <span className="rate-strip-message">Ask Sunaar for today&apos;s verified gold rate</span>
@@ -340,6 +356,7 @@ function SiteFooter() {
           <ShieldCheck size={14} /> Verified public information
         </span>
         <span>© {new Date().getFullYear()} Sunaar The Jeweller</span>
+        <span className="footer-credit">Developed by <strong>Lovepreet Singh</strong></span>
         <nav aria-label="Legal">
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
@@ -359,7 +376,7 @@ function SiteExperience({ pathname }: { pathname: string }) {
   }, [pathname]);
 
   return (
-    <div className="public-site" ref={motionRootRef}>
+    <div className={`public-site${pathname === '/' ? ' is-home-route' : ''}`} ref={motionRootRef}>
       <a className="skip-link" href="#site-content">
         Skip to content
       </a>

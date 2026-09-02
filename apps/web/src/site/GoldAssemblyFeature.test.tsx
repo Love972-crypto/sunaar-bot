@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
+import { StaticRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import {
   GOLD_ASSEMBLY_MASTER_VIDEO,
@@ -13,9 +13,9 @@ import {
 describe('homepage gold assembly feature', () => {
   it('keeps optimized scroll media, fallback posters, and the showroom-safe CTA', () => {
     const markup = renderToStaticMarkup(
-      <MemoryRouter>
+      <StaticRouter location="/">
         <GoldAssemblyFeature />
-      </MemoryRouter>
+      </StaticRouter>
     );
 
     expect(markup).toContain('id="gold-assembly-feature"');

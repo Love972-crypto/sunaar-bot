@@ -1,6 +1,6 @@
 # Sunaar Bot Production Readiness Runbook
 
-Last updated: 2026-07-17
+Last updated: 2026-08-27
 
 ## Current Readiness
 
@@ -21,10 +21,12 @@ PUBLIC_API_ORIGIN=https://api.your-domain.example
 DATABASE_PROVIDER=sqlite
 SQLITE_DB_PATH=/data/sunaar-bot.sqlite
 UPLOAD_DIR=/data/uploads
+SITE_MEDIA_DIR=/data/site-media
 CHROMA_PATH=/data/chroma
 JWT_SECRET=replace-with-a-long-random-production-secret
 GOLD_RATE_FALLBACK_MODE=disabled
 PUBLIC_RATE_LIMIT_PER_MINUTE=30
+PUBLIC_READ_RATE_LIMIT_PER_MINUTE=3000
 INTERNAL_RATE_LIMIT_PER_MINUTE=120
 WEBHOOK_RATE_LIMIT_PER_MINUTE=3000
 TRUST_PROXY_HOPS=1
@@ -105,7 +107,7 @@ Set confirmation flags to `1` only after a human has verified the provider subsc
 
 1. Install dependencies with Node 24 or newer.
 2. Set production environment variables.
-3. Mount a durable volume for SQLite and vector data. Ensure `SQLITE_DB_PATH`, `UPLOAD_DIR`, and `CHROMA_PATH` exist with read/write access for the non-root application user. New Docker volumes are seeded with `/data/uploads` and `/data/chroma`; existing volumes may need a one-time ownership/directory repair.
+3. Mount a durable volume for SQLite, document uploads, Website Admin media, and vector data. Ensure `SQLITE_DB_PATH`, `UPLOAD_DIR`, `SITE_MEDIA_DIR`, and `CHROMA_PATH` exist with read/write access for the non-root application user. New Docker volumes are seeded with `/data/uploads`, `/data/site-media`, and `/data/chroma`; existing volumes may need a one-time ownership/directory repair.
 4. Build once, then use the compiled production commands that remain available after `npm prune --omit=dev`:
 
 ```bash
@@ -223,6 +225,7 @@ npm run db:backup:verify -- --file=output/backups/sunaar-prod-backup.sqlite
 ```
 
 - The backup command uses SQLite `VACUUM INTO`, then runs `PRAGMA quick_check`, writes a manifest, and records a SHA-256 hash.
+- Back up `UPLOAD_DIR`, `SITE_MEDIA_DIR`, and `CHROMA_PATH` alongside the verified SQLite backup. Treat all four artifacts as one release snapshot so database media references and vector metadata cannot drift apart during restore.
 - To back up a side-by-side clean/recovered database instead of the configured `SQLITE_DB_PATH`, pass `--source=<path>`.
 - If the current DB is corrupted or intentionally being rebuilt, prepare a clean migrated DB side-by-side first:
 

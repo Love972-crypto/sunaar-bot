@@ -1,5 +1,6 @@
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { useSiteContext } from '../SiteContext';
+import { PhoneStoreCards } from './PhoneStoreCards';
 import { StoreOverlay } from './StoreOverlay';
 import { StoresStatic } from './StoresStatic';
 import {
@@ -48,7 +49,7 @@ export function StoresSection() {
   const viewportRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [frame, setFrame] = useState<VideoFrame>({ left: 0, top: 0, width: 1280, height: 720 });
-  const scrub = useVideoScrub({ sectionRef, videoRef });
+  const scrub = useVideoScrub({ sectionRef, videoRef, progressTargetRef: viewportRef });
   const posterSource = scrub.mobileMode ? STORE_VIDEO_POSTER_MOBILE : STORE_VIDEO_POSTER;
   const sourceSize = scrub.mobileMode ? { width: 540, height: 960 } : { width: 1280, height: 720 };
 
@@ -109,7 +110,6 @@ export function StoresSection() {
     width: frame.width,
     height: frame.height
   };
-  const progressStyle = { '--stores-progress': scrub.progress.toFixed(4) } as CSSProperties;
   const visibleBeat = scrub.calibrationBeat ?? scrub.activeBeat;
 
   return (
@@ -119,7 +119,7 @@ export function StoresSection() {
       data-media-mode={scrub.segmentedPlaybackMode ? 'segmented-playback' : scrub.playbackMode ? 'playback' : 'scrub'}
       aria-labelledby="cinematic-stores-title"
     >
-      <div ref={viewportRef} className="cinematic-stores-viewport" style={progressStyle}>
+      <div ref={viewportRef} className="cinematic-stores-viewport">
         <div className="cinematic-stores-frame" style={frameStyle}>
           <img
             className="cinematic-stores-poster"
@@ -175,6 +175,7 @@ export function StoresSection() {
           <h2>Wherever you find us, you find the same promise.</h2>
           <span>Chandigarh / Manimajra / Delhi NCR / Noida / Jaipur</span>
         </div>
+        <PhoneStoreCards stores={stores} visibleBeat={visibleBeat} />
         <div className="cinematic-stores-progress" aria-hidden="true">
           <span />
         </div>

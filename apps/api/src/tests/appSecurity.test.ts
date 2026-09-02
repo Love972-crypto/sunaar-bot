@@ -9,6 +9,7 @@ vi.mock('../config.js', () => ({
     NODE_ENV: 'production',
     TRUST_PROXY_HOPS: 1,
     PUBLIC_RATE_LIMIT_PER_MINUTE: 30,
+    PUBLIC_READ_RATE_LIMIT_PER_MINUTE: 300,
     WEBHOOK_RATE_LIMIT_PER_MINUTE: 3000,
     INTERNAL_RATE_LIMIT_PER_MINUTE: 120
   }
@@ -67,6 +68,33 @@ describe('application HTTP security', () => {
       }
 
       expect(statuses).not.toContain(429);
+    } finally {
+      await close(server);
+    }
+  });
+
+  it('keeps read-only public website requests separate from chat and lead limits', async () => {
+    const { createApp } = await import('../app.js');
+    const server = await listen(createApp());
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Test server did not bind to a port.');
+    try {
+      const readStatuses: number[] = [];
+      for (let index = 0; index < 31; index += 1) {
+        readStatuses.push((await fetch(`http://127.0.0.1:${address.port}/api/public/site-context`)).status);
+      }
+
+      const writeStatuses: number[] = [];
+      for (let index = 0; index < 31; index += 1) {
+        writeStatuses.push((await fetch(`http://127.0.0.1:${address.port}/api/public/chat`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}'
+        })).status);
+      }
+
+      expect(readStatuses).not.toContain(429);
+      expect(writeStatuses.at(-1)).toBe(429);
     } finally {
       await close(server);
     }

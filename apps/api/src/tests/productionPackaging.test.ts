@@ -21,6 +21,7 @@ describe('production packaging contract', () => {
     expect(apiPackage.scripts['vectors:rebuild:prod']).not.toContain('tsx');
     expect(apiPackage.scripts['preflight:production:prod']).not.toContain('tsx');
     expect(dockerfile).toContain('RUN mkdir -p /data/uploads /data/chroma /app/data/model-cache');
+    expect(dockerfile).toContain('/data/site-media');
     expect(dockerfile).toContain('RUN npm prune --omit=dev');
     expect(productionEntrypoint).toContain('await reconcileInterruptedIngestions()');
     expect(productionEntrypoint.indexOf('await reconcileInterruptedIngestions()')).toBeLessThan(
@@ -36,6 +37,8 @@ describe('production packaging contract', () => {
     expect(compose).not.toContain('WEB_ORIGIN:-http://localhost');
     expect(compose).not.toContain('PUBLIC_API_ORIGIN:-http://localhost');
     expect(compose).not.toContain('TRUST_PROXY_HOPS:-0');
+    expect(compose).toContain('SITE_MEDIA_DIR: /data/site-media');
+    expect(compose).toContain('PUBLIC_READ_RATE_LIMIT_PER_MINUTE: ${PUBLIC_READ_RATE_LIMIT_PER_MINUTE:-3000}');
     for (const variable of [
       'AI_API_KEY',
       'GEMINI_API_KEY',
@@ -88,5 +91,26 @@ describe('production packaging contract', () => {
     expect(runbook).toContain('never accepted as live release evidence');
     expect(runbook).not.toContain('WHATSAPP_GRAPH_API_VERSION=v20.0');
     expect(runbook).not.toContain('META_GRAPH_API_VERSION=v20.0');
+  });
+
+  it('ships a same-origin HTTPS proxy and a non-secret production environment template', () => {
+    const nginx = fs.readFileSync(
+      resolveProjectPath('apps/web/deploy/sunaarbystj.conf.example'),
+      'utf8'
+    );
+    const productionEnv = fs.readFileSync(resolveProjectPath('deploy/production.env.template'), 'utf8');
+
+    expect(nginx).toContain('server_name sunaarbystj.com www.sunaarbystj.com;');
+    expect(nginx).toContain('location ^~ /api/');
+    expect(nginx).toContain('proxy_pass http://127.0.0.1:4000;');
+    expect(nginx).toContain('proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;');
+    expect(nginx).toContain('include /etc/nginx/snippets/sunaar-spa-routes.conf;');
+    expect(productionEnv).toMatch(/^WEB_ORIGIN=https:\/\/sunaarbystj\.com$/m);
+    expect(productionEnv).toMatch(/^PUBLIC_API_ORIGIN=https:\/\/sunaarbystj\.com$/m);
+    expect(productionEnv).toMatch(/^SITE_MEDIA_DIR=\/data\/site-media$/m);
+    expect(productionEnv).toMatch(/^GOLD_RATE_FALLBACK_MODE=disabled$/m);
+    expect(productionEnv).toMatch(/^WHATSAPP_SEND_MODE=dry_run$/m);
+    expect(productionEnv).toMatch(/^META_SEND_MODE=dry_run$/m);
+    expect(productionEnv).not.toContain('development-secret-change-before-production');
   });
 });

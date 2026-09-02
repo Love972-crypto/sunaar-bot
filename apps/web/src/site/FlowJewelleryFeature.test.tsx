@@ -1,19 +1,24 @@
-import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { cleanup, render } from '@testing-library/react';
+import { StaticRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   FLOW_JEWELLERY_CHAPTERS,
   FlowJewelleryFeature,
   jewelleryChapterIndexForProgress,
 } from './FlowJewelleryFeature';
 
+vi.mock('@gsap/react', () => ({ useGSAP: () => undefined }));
+
+afterEach(cleanup);
+
 describe('homepage jewellery editorial feature', () => {
   it('uses five selected product studies in a non-circular scroll sequence', () => {
-    const markup = renderToStaticMarkup(
-      <MemoryRouter>
+    const { container } = render(
+      <StaticRouter location="/">
         <FlowJewelleryFeature />
-      </MemoryRouter>
+      </StaticRouter>
     );
+    const markup = container.innerHTML;
 
     expect(markup).toContain('id="antique-motion-feature"');
     expect(markup).toContain('data-active-chapter="sculpted-collar"');

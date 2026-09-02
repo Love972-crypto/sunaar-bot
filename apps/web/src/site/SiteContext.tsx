@@ -193,6 +193,25 @@ function isPublishedSiteSnapshot(value: unknown): value is PublishedSiteSnapshot
   );
 }
 
+export function samePublicSiteContext(
+  left: PublicSiteContext | null,
+  right: PublicSiteContext | null
+) {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+export function samePublishedSiteSnapshot(
+  left: PublishedSiteSnapshot | null,
+  right: PublishedSiteSnapshot | null
+) {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  if (left.version !== right.version || left.publishedAt !== right.publishedAt) return false;
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
 function readCachedSiteContext(): PublicSiteContext | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -319,20 +338,27 @@ export function SiteContextProvider({ children }: { children: ReactNode }) {
         const nextContent = contentResult.status === 'fulfilled' ? contentResult.value.snapshot : null;
         if (contentResult.status === 'fulfilled' && contentResult.value.snapshot) {
           if (!previewMode) cacheSiteContent(contentResult.value.snapshot);
-          setContent(contentResult.value.snapshot);
+          setContent((current) => (
+            samePublishedSiteSnapshot(current, contentResult.value.snapshot)
+              ? current
+              : contentResult.value.snapshot
+          ));
           setContentUnavailable(false);
         } else {
           setContentUnavailable(true);
         }
         if (previewMode && nextContent) {
-          setData(siteContextFromSnapshot(
+          const previewContext = siteContextFromSnapshot(
             nextContent,
             contextResult.status === 'fulfilled' ? contextResult.value : null
-          ));
+          );
+          setData((current) => samePublicSiteContext(current, previewContext) ? current : previewContext);
           setUnavailable(false);
         } else if (contextResult.status === 'fulfilled') {
           cacheSiteContext(contextResult.value);
-          setData(contextResult.value);
+          setData((current) => (
+            samePublicSiteContext(current, contextResult.value) ? current : contextResult.value
+          ));
           setUnavailable(false);
         } else {
           setUnavailable(true);

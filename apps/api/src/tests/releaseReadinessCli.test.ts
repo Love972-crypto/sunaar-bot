@@ -196,6 +196,7 @@ function liveEnv() {
     VECTOR_PROVIDER: 'chroma',
     SQLITE_DB_PATH: 'C:\\data\\sunaar-bot.sqlite',
     UPLOAD_DIR: 'C:\\data\\uploads',
+    SITE_MEDIA_DIR: 'C:\\data\\site-media',
     CHROMA_PATH: 'C:\\data\\chroma',
     TRUST_PROXY_HOPS: '1',
     WEBHOOK_RATE_LIMIT_PER_MINUTE: '3000',
@@ -257,6 +258,7 @@ function healthyPreflightEvidence(): ReleaseReadinessPreflightEvidence {
     pathAccess: {
       sqlite: pathEvidence(env.SQLITE_DB_PATH, 'file'),
       uploads: pathEvidence(env.UPLOAD_DIR, 'directory'),
+      siteMedia: pathEvidence(env.SITE_MEDIA_DIR, 'directory'),
       chroma: pathEvidence(env.CHROMA_PATH, 'directory')
     },
     runtimeCompatibility: {

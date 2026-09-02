@@ -1,14 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
+import { StaticRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { PageHero, SectionHeading } from './SiteComponents';
 
 describe('shared editorial text motion', () => {
   it('adds a motion rule to every shared section heading', () => {
     const markup = renderToStaticMarkup(
-      <MemoryRouter>
+      <StaticRouter location="/">
         <SectionHeading kicker="Collection story" title="Made to be remembered." body="A considered description." />
-      </MemoryRouter>
+      </StaticRouter>
     );
 
     expect(markup).toContain('class="section-heading"');

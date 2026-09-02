@@ -55,10 +55,9 @@ export function GoldAssemblyFeature() {
       section.style.setProperty('--flow-intro-y', `${(-24 * introExit).toFixed(2)}px`);
       section.style.setProperty('--flow-final-opacity', finalEntry.toFixed(4));
       section.style.setProperty('--flow-final-y', `${(28 * (1 - finalEntry)).toFixed(2)}px`);
-      section.dataset.flowPhase = nextPhase;
-
       if (nextPhase !== activePhase) {
         activePhase = nextPhase;
+        section.dataset.flowPhase = nextPhase;
         setPhase(nextPhase);
       }
     };

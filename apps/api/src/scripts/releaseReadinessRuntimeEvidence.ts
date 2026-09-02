@@ -108,17 +108,20 @@ export async function collectReleaseReadinessPreflightEvidence(
   const sqlitePath = resolveConfiguredPath(sqlitePathInput);
   const uploadPathInput = env.UPLOAD_DIR ?? 'uploads';
   const uploadPath = resolveConfiguredPath(uploadPathInput);
+  const siteMediaPathInput = env.SITE_MEDIA_DIR ?? 'data/site-media';
+  const siteMediaPath = resolveConfiguredPath(siteMediaPathInput);
   const chromaPathInput = env.CHROMA_PATH ?? 'data/chroma';
   const chromaPath = resolveConfiguredPath(chromaPathInput);
   const inspectIntegrity = dependencies.inspectIntegrity ?? inspectSqliteIntegrity;
   const inspectPath = dependencies.inspectPath ?? inspectProductionPath;
 
-  const [sqliteIntegrity, sqliteAccess, uploadsAccess, chromaAccess] = await Promise.all([
+  const [sqliteIntegrity, sqliteAccess, uploadsAccess, siteMediaAccess, chromaAccess] = await Promise.all([
     (env.DATABASE_PROVIDER ?? 'sqlite') === 'sqlite'
       ? inspectIntegrity(sqlitePath).then((result) => ({ checked: true as const, ...result }))
       : Promise.resolve({ checked: false as const }),
     inspectPath({ configuredPath: sqlitePathInput, resolvedPath: sqlitePath, kind: 'file' }),
     inspectPath({ configuredPath: uploadPathInput, resolvedPath: uploadPath, kind: 'directory' }),
+    inspectPath({ configuredPath: siteMediaPathInput, resolvedPath: siteMediaPath, kind: 'directory' }),
     inspectPath({ configuredPath: chromaPathInput, resolvedPath: chromaPath, kind: 'directory' })
   ]);
 
@@ -156,7 +159,12 @@ export async function collectReleaseReadinessPreflightEvidence(
 
   return {
     sqliteIntegrity: boundSqliteIntegrity,
-    pathAccess: { sqlite: boundSqliteAccess, uploads: uploadsAccess, chroma: chromaAccess },
+    pathAccess: {
+      sqlite: boundSqliteAccess,
+      uploads: uploadsAccess,
+      siteMedia: siteMediaAccess,
+      chroma: chromaAccess
+    },
     runtimeCompatibility
   };
 }

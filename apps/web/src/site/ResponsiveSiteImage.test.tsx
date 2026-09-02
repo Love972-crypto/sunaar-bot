@@ -147,7 +147,7 @@ describe('responsive public-site imagery', () => {
     expect(css).toMatch(/\.collection-tile--diamond-love \.collection-art-picture img\s*\{[^}]*object-position:\s*50% top !important;/s);
   });
 
-  it('keeps the homepage offer copy clear and the mobile header transparent until scroll', () => {
+  it('keeps the homepage offer copy clear and the mobile header cream from first paint', () => {
     const home = readFileSync(resolve(process.cwd(), 'src/site/HomePage.tsx'), 'utf8');
     const css = readFileSync(resolve(process.cwd(), 'src/site/site.css'), 'utf8');
     const headerCss = readFileSync(resolve(process.cwd(), 'src/site/cinematicHeader.css'), 'utf8');
@@ -159,8 +159,17 @@ describe('responsive public-site imagery', () => {
     expect(home).toContain('<span>Save up to</span>');
     expect(home).toContain('compared to other jewellers.');
     expect(css).toMatch(/\.diamond-offer-kicker\s*\{[^}]*font-size:\s*clamp\(14px, 1\.05vw, 16px\);/s);
-    expect(headerCss).toMatch(/@media \(max-width: 860px\)[\s\S]*?\.site-header\.is-cinematic-home\.is-at-top\s*\{[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/s);
+    expect(headerCss).toMatch(/@media \(max-width: 860px\)[\s\S]*?\.site-header\.is-cinematic-home\.is-at-top\s*\{[^}]*background:\s*#f9f6ef;[^}]*box-shadow:\s*0 10px 28px rgba\(6, 18, 15, 0\.1\);/s);
     expect(headerCss).toMatch(/\.site-header\.is-cinematic-home\.is-scrolled,[\s\S]*?\.site-header\.is-cinematic-home\.is-expanded\s*\{[^}]*background:\s*rgba\(249, 246, 239, 0\.96\);/s);
+    expect(headerCss).toMatch(/@media \(max-width: 560px\)[\s\S]*?\.public-site\.is-home-route \.chat-launcher\s*\{[^}]*top:\s*54px;/s);
+  });
+
+  it('removes the mobile 0% ring and keeps the smaller diamond offer below faces', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/site/responsiveCompatibility.css'), 'utf8');
+
+    expect(css).toMatch(/@media \(max-width: 560px\)[\s\S]*?\.home-page-editorial \.zero-making-ring\s*\{[^}]*display:\s*none !important;/s);
+    expect(css).toMatch(/\.diamond-offer-scroll-story \.diamond-offer-copy\s*\{[^}]*justify-content:\s*flex-end;/s);
+    expect(css).toMatch(/\.diamond-offer-scroll-story \.diamond-offer-value strong\s*\{[^}]*font-size:\s*clamp\(76px, 23vw, 92px\);/s);
   });
 
   it('keeps search-guide and showroom hero media recognizable before mobile copy', () => {

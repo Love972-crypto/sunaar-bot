@@ -110,6 +110,7 @@ export type ProductionRuntimeCompatibilityInput = {
 export type ProductionPreflightPathAccess = {
   sqlite?: ProductionPathAccessInput | null;
   uploads?: ProductionPathAccessInput | null;
+  siteMedia?: ProductionPathAccessInput | null;
   chroma?: ProductionPathAccessInput | null;
 };
 
@@ -239,6 +240,15 @@ export function buildProductionPreflightReport(options: BuildOptions = {}): Prod
     env.UPLOAD_DIR,
     'directory',
     options.pathAccess?.uploads
+  );
+  checkDurablePath(
+    checks,
+    target,
+    'storage.site_media_dir',
+    'SITE_MEDIA_DIR',
+    env.SITE_MEDIA_DIR,
+    'directory',
+    options.pathAccess?.siteMedia
   );
   checkDurablePath(
     checks,

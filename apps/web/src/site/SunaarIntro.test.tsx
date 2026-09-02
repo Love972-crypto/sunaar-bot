@@ -29,6 +29,14 @@ describe('Sunaar cold-start intro', () => {
     expect(html).not.toContain('sunaar-boot-rule');
     expect(html).not.toMatch(/<link[^>]+rel="preload"[^>]+editorial-hero\.webp/);
   });
+
+  it('can preview the landscape desktop reveal without changing the default intro', () => {
+    const markup = renderToStaticMarkup(<SunaarIntro desktopLogoReveal overlay />);
+
+    expect(markup).toContain('is-desktop-logo-reveal');
+    expect(markup).toContain('src="/site/video/brand/sunaar-logo-reveal-desktop.mp4"');
+    expect(markup).not.toContain('src="/site/video/brand/sunaar-opening.mp4"');
+  });
 });
 
 describe('Sunaar intro mobile autoplay fallback', () => {

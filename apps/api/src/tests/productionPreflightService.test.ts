@@ -18,6 +18,7 @@ const baseEnv = {
   VECTOR_PROVIDER: 'chroma',
   SQLITE_DB_PATH: '/data/sunaar-bot.sqlite',
   UPLOAD_DIR: '/data/uploads',
+  SITE_MEDIA_DIR: '/data/site-media',
   CHROMA_PATH: '/data/chroma',
   TRUST_PROXY_HOPS: '1',
   WEBHOOK_RATE_LIMIT_PER_MINUTE: '3000',
@@ -56,6 +57,7 @@ function healthyPathAccess(env: typeof baseEnv = baseEnv): ProductionPreflightPa
   return {
     sqlite: evidence(env.SQLITE_DB_PATH, env.SQLITE_DB_PATH, 'file'),
     uploads: evidence(env.UPLOAD_DIR, env.UPLOAD_DIR, 'directory'),
+    siteMedia: evidence(env.SITE_MEDIA_DIR, env.SITE_MEDIA_DIR, 'directory'),
     chroma: evidence(env.CHROMA_PATH, env.CHROMA_PATH, 'directory')
   };
 }
@@ -425,6 +427,35 @@ describe('production preflight service', () => {
         ])
       );
     }
+  });
+
+  it('blocks release when Website Admin media is not on readable, writable storage', () => {
+    const siteMedia = {
+      checked: true,
+      configuredPath: baseEnv.SITE_MEDIA_DIR,
+      resolvedPath: baseEnv.SITE_MEDIA_DIR,
+      kind: 'directory' as const,
+      typeValid: true,
+      exists: true,
+      readable: true,
+      writable: false,
+      error: 'EACCES: write denied'
+    };
+    const report = buildProductionPreflightReport({
+      target: 'live',
+      nodeVersion: '24.18.0',
+      env: baseEnv,
+      sqliteIntegrity: { checked: true, exists: true, ok: true, quickCheck: 'ok' },
+      pathAccess: { ...healthyPathAccess(), siteMedia },
+      runtimeCompatibility: healthyRuntime()
+    });
+
+    expect(report.accepted).toBe(false);
+    expect(report.checks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'storage.site_media_dir.writable', status: 'fail' })
+      ])
+    );
   });
 
   it('reports a genuinely missing path from the filesystem probe', async () => {

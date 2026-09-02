@@ -20,7 +20,7 @@ COPY --from=build /app/apps/api/package.json ./apps/api/package.json
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=build /app/apps/api/migrations ./apps/api/migrations
 COPY --from=build /app/data/sunaar_kb.jsonl ./data/sunaar_kb.jsonl
-RUN mkdir -p /data/uploads /data/chroma /app/data/model-cache && chown -R node:node /app /data
+RUN mkdir -p /data/uploads /data/chroma /app/data/model-cache /data/site-media && chown -R node:node /app /data
 USER node
 EXPOSE 4000
 CMD ["node", "apps/api/dist/productionEntrypoint.js"]

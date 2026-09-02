@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { SunaarBrand } from './SunaarBrand';
 
 type SunaarIntroProps = {
+  desktopLogoReveal?: boolean;
   leaving?: boolean;
   overlay?: boolean;
 };
 
-export function SunaarIntro({ leaving = false, overlay = false }: SunaarIntroProps) {
+export function SunaarIntro({ desktopLogoReveal = false, leaving = false, overlay = false }: SunaarIntroProps) {
   const [videoFailed, setVideoFailed] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -45,7 +46,7 @@ export function SunaarIntro({ leaving = false, overlay = false }: SunaarIntroPro
 
   return (
     <div
-      className={`sunaar-intro${overlay ? ' is-overlay' : ''}${leaving ? ' is-leaving' : ''}${videoFailed ? ' is-video-failed' : ''}`}
+      className={`sunaar-intro${overlay ? ' is-overlay' : ''}${desktopLogoReveal ? ' is-desktop-logo-reveal' : ''}${leaving ? ' is-leaving' : ''}${videoFailed ? ' is-video-failed' : ''}`}
       role="status"
       aria-live="polite"
       aria-label="Opening Sunaar The Jeweller"
@@ -55,7 +56,11 @@ export function SunaarIntro({ leaving = false, overlay = false }: SunaarIntroPro
           <video
             ref={videoRef}
             className="sunaar-intro-video"
-            src="/site/video/brand/sunaar-opening.mp4"
+            src={
+              desktopLogoReveal
+                ? '/site/video/brand/sunaar-logo-reveal-desktop.mp4'
+                : '/site/video/brand/sunaar-opening.mp4'
+            }
             autoPlay
             muted
             playsInline

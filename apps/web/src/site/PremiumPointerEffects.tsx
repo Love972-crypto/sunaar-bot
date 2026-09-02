@@ -40,6 +40,7 @@ export function PremiumPointerEffects() {
     let ringX = targetX;
     let ringY = targetY;
     let activeSurface: HTMLElement | null = null;
+    let activeSurfaceBounds: SurfaceBounds | null = null;
 
     const resetSurface = () => {
       if (!activeSurface) return;
@@ -49,6 +50,7 @@ export function PremiumPointerEffects() {
       activeSurface.style.setProperty('--surface-shift-y', '0px');
       activeSurface.removeAttribute('data-pointer-active');
       activeSurface = null;
+      activeSurfaceBounds = null;
     };
 
     const hide = () => {
@@ -96,10 +98,12 @@ export function PremiumPointerEffects() {
         resetSurface();
         activeSurface = nextSurface;
         activeSurface?.setAttribute('data-pointer-active', 'true');
+        activeSurfaceBounds = activeSurface?.getBoundingClientRect() ?? null;
       }
 
       if (activeSurface) {
-        const metrics = surfacePointerMetrics(event.clientX, event.clientY, activeSurface.getBoundingClientRect());
+        activeSurfaceBounds ??= activeSurface.getBoundingClientRect();
+        const metrics = surfacePointerMetrics(event.clientX, event.clientY, activeSurfaceBounds);
         activeSurface.style.setProperty('--surface-x', `${metrics.xPercent.toFixed(2)}%`);
         activeSurface.style.setProperty('--surface-y', `${metrics.yPercent.toFixed(2)}%`);
         activeSurface.style.setProperty('--surface-shift-x', `${metrics.shiftX.toFixed(2)}px`);
@@ -110,11 +114,14 @@ export function PremiumPointerEffects() {
 
     const onPointerDown = () => { ring.dataset.pressed = 'true'; };
     const onPointerUp = () => { ring.dataset.pressed = 'false'; };
+    const invalidateSurfaceBounds = () => { activeSurfaceBounds = null; };
 
     document.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerdown', onPointerDown, { passive: true });
     document.addEventListener('pointerup', onPointerUp, { passive: true });
     document.documentElement.addEventListener('mouseleave', hide);
+    window.addEventListener('resize', invalidateSurfaceBounds, { passive: true });
+    window.addEventListener('scroll', invalidateSurfaceBounds, { passive: true });
     window.addEventListener('blur', hide);
 
     return () => {
@@ -124,6 +131,8 @@ export function PremiumPointerEffects() {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('pointerup', onPointerUp);
       document.documentElement.removeEventListener('mouseleave', hide);
+      window.removeEventListener('resize', invalidateSurfaceBounds);
+      window.removeEventListener('scroll', invalidateSurfaceBounds);
       window.removeEventListener('blur', hide);
     };
   }, [pointerEffectsEnabled]);

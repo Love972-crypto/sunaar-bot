@@ -380,6 +380,7 @@ function cleanPreflight(target: 'dry_run' | 'live') {
     pathAccess: {
       sqlite: pathEvidence(env.SQLITE_DB_PATH, 'file'),
       uploads: pathEvidence(env.UPLOAD_DIR, 'directory'),
+      siteMedia: pathEvidence(env.SITE_MEDIA_DIR, 'directory'),
       chroma: pathEvidence(env.CHROMA_PATH, 'directory')
     },
     runtimeCompatibility: {
@@ -487,6 +488,7 @@ function cleanEnv() {
     DATABASE_PROVIDER: 'sqlite',
     SQLITE_DB_PATH: '/data/sunaar-bot.sqlite',
     UPLOAD_DIR: '/data/uploads',
+    SITE_MEDIA_DIR: '/data/site-media',
     CHROMA_PATH: '/data/chroma',
     TRUST_PROXY_HOPS: '1',
     WEBHOOK_RATE_LIMIT_PER_MINUTE: '3000',

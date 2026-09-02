@@ -24,14 +24,17 @@ const sqlitePathInput = env.SQLITE_DB_PATH ?? 'data/sunaar-bot.sqlite';
 const sqlitePath = path.isAbsolute(sqlitePathInput) ? sqlitePathInput : resolveProjectPath(sqlitePathInput);
 const uploadPathInput = env.UPLOAD_DIR ?? 'uploads';
 const uploadPath = path.isAbsolute(uploadPathInput) ? uploadPathInput : resolveProjectPath(uploadPathInput);
+const siteMediaPathInput = env.SITE_MEDIA_DIR ?? 'data/site-media';
+const siteMediaPath = path.isAbsolute(siteMediaPathInput) ? siteMediaPathInput : resolveProjectPath(siteMediaPathInput);
 const chromaPathInput = env.CHROMA_PATH ?? 'data/chroma';
 const chromaPath = path.isAbsolute(chromaPathInput) ? chromaPathInput : resolveProjectPath(chromaPathInput);
-const [sqliteIntegrity, sqliteAccess, uploadsAccess, chromaAccess] = await Promise.all([
+const [sqliteIntegrity, sqliteAccess, uploadsAccess, siteMediaAccess, chromaAccess] = await Promise.all([
   (env.DATABASE_PROVIDER ?? 'sqlite') === 'sqlite'
     ? inspectSqliteIntegrity(sqlitePath).then((result) => ({ checked: true, ...result }))
     : Promise.resolve({ checked: false }),
   inspectProductionPath({ configuredPath: sqlitePathInput, resolvedPath: sqlitePath, kind: 'file' }),
   inspectProductionPath({ configuredPath: uploadPathInput, resolvedPath: uploadPath, kind: 'directory' }),
+  inspectProductionPath({ configuredPath: siteMediaPathInput, resolvedPath: siteMediaPath, kind: 'directory' }),
   inspectProductionPath({ configuredPath: chromaPathInput, resolvedPath: chromaPath, kind: 'directory' })
 ]);
 const runtimeCompatibility =
@@ -50,7 +53,7 @@ const report = buildProductionPreflightReport({
   target: args.target,
   env,
   sqliteIntegrity,
-  pathAccess: { sqlite: sqliteAccess, uploads: uploadsAccess, chroma: chromaAccess },
+  pathAccess: { sqlite: sqliteAccess, uploads: uploadsAccess, siteMedia: siteMediaAccess, chroma: chromaAccess },
   runtimeCompatibility
 });
 const markdown = renderProductionPreflightMarkdown(report);

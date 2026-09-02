@@ -131,7 +131,7 @@ export const STORES: CinematicStore[] = [
     group: 'delhi',
     pin: PIN_POSITIONS['lajpat-nagar'],
     card: { side: 'right', offsetY: -70 },
-    mobileCard: { direction: 'down', offsetY: 45, leaderLength: 44 }
+    mobileCard: { direction: 'down', offsetY: 15, leaderLength: 24 }
   },
   {
     id: 'rajouri-garden',
@@ -146,7 +146,7 @@ export const STORES: CinematicStore[] = [
     group: 'delhi',
     pin: PIN_POSITIONS['rajouri-garden'],
     card: { side: 'left', offsetY: 42 },
-    mobileCard: { direction: 'up', offsetY: -150, leaderLength: 18 }
+    mobileCard: { direction: 'up', offsetY: -145, leaderLength: 24 }
   },
   {
     id: 'pitampura',
@@ -161,7 +161,7 @@ export const STORES: CinematicStore[] = [
     group: 'delhi',
     pin: PIN_POSITIONS.pitampura,
     card: { side: 'left', offsetY: -182 },
-    mobileCard: { direction: 'up', offsetY: -285, leaderLength: 132 }
+    mobileCard: { direction: 'up', offsetY: -300, leaderLength: 143 }
   },
   {
     id: 'noida',
@@ -175,8 +175,8 @@ export const STORES: CinematicStore[] = [
       'https://www.google.com/maps/search/?api=1&query=Block%20G%2C%20GF%2C%20FF%2C%20SF%2C%20SCO%2F07%2C%20Wave%20One%2C%20Plot%20L2A%2C%20Sector%2018%2C%20Noida%2C%20Uttar%20Pradesh%20201301',
     group: 'delhi',
     pin: PIN_POSITIONS.noida,
-    card: { side: 'right', offsetY: 130 },
-    mobileCard: { direction: 'down', offsetY: 178, leaderLength: 176 }
+    card: { side: 'right', offsetY: 164 },
+    mobileCard: { direction: 'down', offsetY: 200, leaderLength: 194 }
   },
   {
     id: 'jaipur',

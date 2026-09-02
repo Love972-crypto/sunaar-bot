@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getStoreSegmentProgress,
   shouldUseSegmentedStorePlayback,
@@ -23,9 +23,10 @@ const PORTRAIT_MEDIA_QUERY = '(max-width: 767px), (max-width: 1100px) and (orien
 type UseVideoScrubOptions = {
   sectionRef: RefObject<HTMLElement>;
   videoRef: RefObject<HTMLVideoElement>;
+  progressTargetRef: RefObject<HTMLElement>;
 };
 
-export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
+export function useVideoScrub({ sectionRef, videoRef, progressTargetRef }: UseVideoScrubOptions) {
   const { tier } = useMotionRuntime();
   const [prefersStaticExperience, setPrefersStaticExperience] = useState(() => shouldUseStaticExperience());
   const [mobileMode, setMobileMode] = useState(() => shouldUseMobileExperience());
@@ -33,7 +34,7 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [activeBeat, setActiveBeat] = useState<StoreBeatId | null>('intro');
-  const [progress, setProgress] = useState(0);
+  const publishedBeatRef = useRef<StoreBeatId | null>('intro');
   const previousBeatRef = useRef<StoreBeatId | null>('intro');
   const calibrationBeat = useMemo(
     () => (typeof window === 'undefined' ? null : getCalibrationBeat(window.location.search)),
@@ -51,6 +52,16 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
   const nextVideoSource = segmentedPlaybackMode && nextSegment
     ? nextSegment[mobileMode ? 'mobile' : 'desktop']
     : null;
+
+  const publishActiveBeat = useCallback((nextBeat: StoreBeatId | null) => {
+    if (publishedBeatRef.current === nextBeat) return;
+    publishedBeatRef.current = nextBeat;
+    setActiveBeat(nextBeat);
+  }, []);
+
+  const writeProgress = useCallback((nextProgress: number) => {
+    progressTargetRef.current?.style.setProperty('--stores-progress', nextProgress.toFixed(4));
+  }, [progressTargetRef]);
 
   useEffect(() => {
     const widthQuery = window.matchMedia(PORTRAIT_MEDIA_QUERY);
@@ -71,10 +82,11 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
     setVideoReady(false);
     setVideoFailed(false);
     setSegmentIndex(0);
-    setProgress(0);
+    writeProgress(0);
+    publishedBeatRef.current = 'intro';
     setActiveBeat('intro');
     previousBeatRef.current = 'intro';
-  }, [mobileMode, playbackMode]);
+  }, [mobileMode, playbackMode, writeProgress]);
 
   useEffect(() => {
     if (staticMode) return;
@@ -122,7 +134,7 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
 
     const syncOverlay = () => {
       if (calibrationBeat) return;
-      setActiveBeat(Math.abs(targetTime - video.currentTime) <= overlaySyncTolerance ? desiredBeat : null);
+      publishActiveBeat(Math.abs(targetTime - video.currentTime) <= overlaySyncTolerance ? desiredBeat : null);
     };
 
     const writeTargetTime = () => {
@@ -146,7 +158,7 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
         nextProgress === 1
       ) {
         lastPublishedProgress = nextProgress;
-        setProgress(nextProgress);
+        writeProgress(nextProgress);
       }
       writeTargetTime();
     };
@@ -163,7 +175,7 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
     if (calibrationBeat) {
       const beat = BEATS.find((item) => item.id === calibrationBeat);
       targetTime = beat ? (beat.in + beat.out) / 2 : 15;
-      setActiveBeat(calibrationBeat);
+      publishActiveBeat(calibrationBeat);
       writeTargetTime();
     } else {
       scrubTween = gsap.to(progressState, {
@@ -189,7 +201,18 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
       scrubTween?.scrollTrigger?.kill();
       scrubTween?.kill();
     };
-  }, [calibrationBeat, mediaMounted, mobileMode, playbackMode, sectionRef, staticMode, videoFailed, videoRef]);
+  }, [
+    calibrationBeat,
+    mediaMounted,
+    mobileMode,
+    playbackMode,
+    publishActiveBeat,
+    sectionRef,
+    staticMode,
+    videoFailed,
+    videoRef,
+    writeProgress
+  ]);
 
   useEffect(() => {
     if (staticMode || !playbackMode || !mediaMounted || !currentSegment) return;
@@ -206,8 +229,8 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
         : Math.min(1, Math.max(0, video.currentTime / STORE_VIDEO_DURATION));
       const nextBeat = getOverlayBeatAtProgress(nextProgress, previousBeatRef.current);
       previousBeatRef.current = nextBeat;
-      setProgress(nextProgress);
-      setActiveBeat(nextBeat);
+      writeProgress(nextProgress);
+      publishActiveBeat(nextBeat);
     };
     const playIfVisible = () => {
       if (!visible || video.ended) return;
@@ -222,8 +245,8 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
       if (segmentedPlaybackMode && segmentIndex < STORE_FILM_SEGMENTS.length - 1) {
         setSegmentIndex((current) => Math.min(STORE_FILM_SEGMENTS.length - 1, current + 1));
       } else {
-        setProgress(1);
-        setActiveBeat('outro');
+        writeProgress(1);
+        publishActiveBeat('outro');
       }
     };
 
@@ -258,7 +281,18 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
       video.removeEventListener('canplay', handleCanPlay);
       video.removeEventListener('ended', handleEnded);
     };
-  }, [currentSegment, mediaMounted, playbackMode, sectionRef, segmentIndex, segmentedPlaybackMode, staticMode, videoRef]);
+  }, [
+    currentSegment,
+    mediaMounted,
+    playbackMode,
+    publishActiveBeat,
+    sectionRef,
+    segmentIndex,
+    segmentedPlaybackMode,
+    staticMode,
+    videoRef,
+    writeProgress
+  ]);
 
   useEffect(() => {
     if (staticMode || !mediaMounted || !isIosLikeDevice()) return;
@@ -281,7 +315,6 @@ export function useVideoScrub({ sectionRef, videoRef }: UseVideoScrubOptions) {
     nextVideoSource,
     playbackMode,
     segmentedPlaybackMode,
-    progress,
     staticMode,
     videoFailed,
     videoReady,

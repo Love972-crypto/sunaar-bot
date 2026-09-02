@@ -25,6 +25,33 @@ describe('cinematic stores configuration', () => {
     expect(Math.max(...offsets) - Math.min(...offsets)).toBeGreaterThanOrEqual(300);
   });
 
+  it('keeps the Noida desktop card below the Lajpat Nagar card on short laptop viewports', () => {
+    const lajpatNagar = STORES.find((store) => store.id === 'lajpat-nagar');
+    const noida = STORES.find((store) => store.id === 'noida');
+
+    expect(lajpatNagar).toBeDefined();
+    expect(noida).toBeDefined();
+    expect((noida?.card.offsetY ?? 0) - (lajpatNagar?.card.offsetY ?? 0)).toBeGreaterThanOrEqual(230);
+  });
+
+  it('keeps all four Delhi NCR mobile cards in separate readable lanes', () => {
+    const mobilePlateHeight = 960;
+    const expectedOrder = ['pitampura', 'rajouri-garden', 'lajpat-nagar', 'noida'] as const;
+    const cardTops = expectedOrder.map((id) => {
+      const store = STORES.find((candidate) => candidate.id === id);
+      expect(store).toBeDefined();
+      return (PIN_POSITIONS_MOBILE[id].y / 100) * mobilePlateHeight + (store?.mobileCard.offsetY ?? 0);
+    });
+
+    expect(cardTops).toEqual([...cardTops].sort((left, right) => left - right));
+    cardTops.slice(1).forEach((top, index) => {
+      const previousTop = cardTops[index];
+      expect(previousTop).toBeDefined();
+      if (previousTop === undefined) return;
+      expect(top - previousTop).toBeGreaterThanOrEqual(150);
+    });
+  });
+
   it('keeps mobile pins inside the portrait sharp-plate zone', () => {
     expect(STORE_VIDEO_MOBILE).toBe('/site/video/stores/stores-scrub-mobile.mp4');
     expect(Object.keys(PIN_POSITIONS_MOBILE)).toHaveLength(7);

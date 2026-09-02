@@ -35,6 +35,8 @@ interface MotionRuntimeValue {
   pointerEffectsEnabled: boolean;
 }
 
+export type MotionRuntimeState = Pick<MotionRuntimeValue, 'tier' | 'coarsePointer'>;
+
 const MotionRuntimeContext = createContext<MotionRuntimeValue>({
   tier: 'balanced',
   coarsePointer: false,
@@ -61,12 +63,25 @@ function readCapabilities(): MotionCapabilitySnapshot {
   };
 }
 
+export function runtimeStateFromCapabilities(snapshot: MotionCapabilitySnapshot): MotionRuntimeState {
+  return {
+    tier: resolveMotionTier(snapshot),
+    coarsePointer: snapshot.coarsePointer
+  };
+}
+
+export function sameMotionRuntimeState(left: MotionRuntimeState, right: MotionRuntimeState) {
+  return left.tier === right.tier && left.coarsePointer === right.coarsePointer;
+}
+
 export function MotionRuntimeProvider({
   children,
   pathname
 }: PropsWithChildren<{ pathname: string }>) {
-  const [snapshot, setSnapshot] = useState<MotionCapabilitySnapshot | null>(() => (
-    typeof window === 'undefined' ? null : readCapabilities()
+  const [runtimeState, setRuntimeState] = useState<MotionRuntimeState>(() => (
+    typeof window === 'undefined'
+      ? { tier: 'balanced', coarsePointer: false }
+      : runtimeStateFromCapabilities(readCapabilities())
   ));
 
   useEffect(() => {
@@ -80,7 +95,12 @@ export function MotionRuntimeProvider({
     const connection = (navigator as NavigatorWithCapabilities).connection;
     let resizeFrame: number | null = null;
 
-    const update = () => setSnapshot(readCapabilities());
+    const update = () => {
+      const nextState = runtimeStateFromCapabilities(readCapabilities());
+      setRuntimeState((currentState) => (
+        sameMotionRuntimeState(currentState, nextState) ? currentState : nextState
+      ));
+    };
     const scheduleUpdate = () => {
       if (resizeFrame !== null) return;
       resizeFrame = window.requestAnimationFrame(() => {
@@ -108,8 +128,7 @@ export function MotionRuntimeProvider({
     };
   }, []);
 
-  const tier = snapshot ? resolveMotionTier(snapshot) : 'balanced';
-  const coarsePointer = snapshot?.coarsePointer ?? false;
+  const { tier, coarsePointer } = runtimeState;
 
   useEffect(() => {
     document.documentElement.dataset.motionTier = tier;

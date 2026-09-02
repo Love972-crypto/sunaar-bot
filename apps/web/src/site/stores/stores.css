@@ -19,6 +19,7 @@
 }
 
 .cinematic-stores-viewport {
+  --stores-progress: 0;
   position: sticky;
   top: var(--stores-header-height);
   height: calc(100vh - var(--stores-header-height));
@@ -432,6 +433,10 @@
   transform: translateX(-50%);
 }
 
+.cinematic-phone-store-card-layer {
+  display: none;
+}
+
 .cinematic-store-pin.is-calibrating {
   cursor: move;
   touch-action: none;
@@ -728,6 +733,12 @@
   }
 }
 
+@media (min-width: 1367px) and (orientation: landscape) {
+  .cinematic-store-pin[data-store="noida"] .cinematic-store-card {
+    --card-offset-y: 220px;
+  }
+}
+
 @media (min-width: 1367px) and (max-width: 1500px) and (orientation: landscape) {
   .cinematic-store-pin[data-store="manimajra"] .cinematic-pin-leader {
     width: 51px;
@@ -843,7 +854,7 @@
   }
 
   .cinematic-store-pin.is-active .cinematic-pin-leader {
-    animation: cinematic-pin-leader-mobile-in 320ms ease-out calc(var(--pin-delay) + 480ms) both;
+    animation: cinematic-pin-leader-mobile-in 320ms ease-out calc(var(--pin-delay) + 180ms) both;
   }
 
   .cinematic-store-pin:focus-within .cinematic-pin-leader {
@@ -894,12 +905,76 @@
     font-size: 9px;
   }
 
+  .cinematic-store-pin[data-store="pitampura"] .cinematic-store-card,
+  .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-store-card,
+  .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-card,
+  .cinematic-store-pin[data-store="noida"] .cinematic-store-card {
+    width: min(200px, calc(100vw - 32px));
+    padding: 9px 10px 8px;
+    background: rgba(6, 10, 20, 0.84);
+  }
+
+  .cinematic-store-pin[data-store="pitampura"] .cinematic-store-card h3,
+  .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-store-card h3,
+  .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-card h3,
+  .cinematic-store-pin[data-store="noida"] .cinematic-store-card h3 {
+    margin-bottom: 4px;
+    font-size: clamp(18px, 5.2vw, 21px);
+    line-height: 0.98;
+  }
+
+  .cinematic-store-pin[data-store="pitampura"] .cinematic-store-city,
+  .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-store-city,
+  .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-city,
+  .cinematic-store-pin[data-store="noida"] .cinematic-store-city {
+    margin-bottom: 2px;
+    font-size: 7px;
+  }
+
+  .cinematic-store-pin[data-store="pitampura"] .cinematic-store-address,
+  .cinematic-store-pin[data-store="pitampura"] .cinematic-store-hours,
+  .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-store-address,
+  .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-store-hours,
+  .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-address,
+  .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-hours,
+  .cinematic-store-pin[data-store="noida"] .cinematic-store-address,
+  .cinematic-store-pin[data-store="noida"] .cinematic-store-hours {
+    margin-bottom: 3px;
+    font-size: 7px;
+    line-height: 1.2;
+  }
+
+  .cinematic-store-pin[data-store="pitampura"] .cinematic-store-actions,
+  .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-store-actions,
+  .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-actions,
+  .cinematic-store-pin[data-store="noida"] .cinematic-store-actions {
+    margin-top: 5px;
+    padding-top: 5px;
+    gap: 4px 8px;
+  }
+
+  .cinematic-store-pin[data-store="pitampura"] .cinematic-store-actions a,
+  .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-store-actions a,
+  .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-actions a,
+  .cinematic-store-pin[data-store="noida"] .cinematic-store-actions a {
+    gap: 3px;
+    font-size: 7px;
+  }
+
+  .cinematic-store-pin[data-store="pitampura"] .cinematic-store-actions svg,
+  .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-store-actions svg,
+  .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-actions svg,
+  .cinematic-store-pin[data-store="noida"] .cinematic-store-actions svg {
+    width: 9px;
+    height: 9px;
+  }
+
   .cinematic-store-pin--card-up.is-active .cinematic-store-card {
-    animation: cinematic-store-card-in-mobile-up 360ms ease-out calc(var(--pin-delay) + 260ms) both;
+    animation: cinematic-store-card-in-mobile-up 320ms ease-out calc(var(--pin-delay) + 120ms) both;
   }
 
   .cinematic-store-pin--card-down.is-active .cinematic-store-card {
-    animation: cinematic-store-card-in-mobile-down 360ms ease-out calc(var(--pin-delay) + 260ms) both;
+    animation: cinematic-store-card-in-mobile-down 320ms ease-out calc(var(--pin-delay) + 120ms) both;
   }
 
   .cinematic-store-pin:focus-within .cinematic-store-card {
@@ -982,6 +1057,145 @@
 @media (max-width: 767px) and (orientation: portrait) and (max-height: 720px) {
   .cinematic-stores-outro {
     top: 45%;
+  }
+}
+
+@media (max-width: 767px) {
+  .cinematic-stores-viewport {
+    min-height: 0;
+  }
+
+  .cinematic-store-overlay[data-beat="delhi"] .cinematic-store-pin[data-store="pitampura"] .cinematic-store-card,
+  .cinematic-store-overlay[data-beat="delhi"] .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-store-card,
+  .cinematic-store-overlay[data-beat="delhi"] .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-store-card,
+  .cinematic-store-overlay[data-beat="delhi"] .cinematic-store-pin[data-store="noida"] .cinematic-store-card {
+    display: none;
+  }
+
+  .cinematic-store-overlay[data-beat="delhi"] .cinematic-store-pin[data-store="pitampura"] .cinematic-pin-leader,
+  .cinematic-store-overlay[data-beat="delhi"] .cinematic-store-pin[data-store="rajouri-garden"] .cinematic-pin-leader,
+  .cinematic-store-overlay[data-beat="delhi"] .cinematic-store-pin[data-store="lajpat-nagar"] .cinematic-pin-leader,
+  .cinematic-store-overlay[data-beat="delhi"] .cinematic-store-pin[data-store="noida"] .cinematic-pin-leader {
+    display: none;
+  }
+
+  .cinematic-phone-store-card-layer {
+    position: absolute;
+    inset: 10px 8px 28px;
+    z-index: 7;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    align-content: space-between;
+    gap: 12px 8px;
+    pointer-events: none;
+  }
+
+  .cinematic-phone-store-connectors {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .cinematic-phone-store-connectors path {
+    fill: none;
+    stroke: var(--stores-gold-bright);
+    stroke-width: 1px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    vector-effect: non-scaling-stroke;
+    animation: cinematic-phone-store-connector-in 420ms ease-out
+      calc(180ms + var(--phone-connector-index) * 70ms) forwards;
+  }
+
+  .cinematic-phone-store-card-slot {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    opacity: 0;
+    animation: cinematic-phone-store-card-in 320ms ease-out calc(var(--phone-card-index) * 70ms) both;
+  }
+
+  .cinematic-phone-store-card-layer .cinematic-store-card {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 9px 10px 8px;
+    overflow: hidden;
+    border-top: 1px solid var(--stores-gold);
+    border-right: 0;
+    border-left: 0;
+    color: var(--stores-ivory);
+    background: rgba(6, 10, 20, 0.9);
+    backdrop-filter: blur(4px);
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .cinematic-phone-store-card-layer .cinematic-store-city {
+    margin-bottom: 2px;
+    font-size: 7px;
+    line-height: 1.1;
+  }
+
+  .cinematic-phone-store-card-layer .cinematic-store-card h3 {
+    margin-bottom: 4px;
+    font-size: clamp(17px, 5vw, 21px);
+    line-height: 0.96;
+    overflow-wrap: anywhere;
+  }
+
+  .cinematic-phone-store-card-layer .cinematic-store-address,
+  .cinematic-phone-store-card-layer .cinematic-store-hours {
+    margin-bottom: 3px;
+    font-size: clamp(7px, 2.05vw, 8px);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .cinematic-phone-store-card-layer .cinematic-store-actions {
+    margin-top: 5px;
+    padding-top: 5px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+
+  .cinematic-phone-store-card-layer .cinematic-store-actions a {
+    min-width: 0;
+    gap: 3px;
+    font-size: clamp(6.5px, 1.8vw, 7.5px);
+    white-space: nowrap;
+  }
+
+  .cinematic-phone-store-card-layer .cinematic-store-actions svg {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 auto;
+  }
+}
+
+@keyframes cinematic-phone-store-connector-in {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes cinematic-phone-store-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -1140,7 +1354,7 @@
   .cinematic-store-pin--right.is-active .cinematic-store-card,
   .cinematic-store-pin--card-up.is-active .cinematic-store-card,
   .cinematic-store-pin--card-down.is-active .cinematic-store-card {
-    animation: cinematic-store-card-in-compact 300ms ease-out calc(var(--pin-delay) + 180ms) both;
+    animation: cinematic-store-card-in-compact 300ms ease-out calc(var(--pin-delay) + 120ms) both;
   }
 
   .cinematic-store-pin:focus-within .cinematic-store-card {

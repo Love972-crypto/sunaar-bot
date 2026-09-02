@@ -150,6 +150,9 @@
 }
 
 .rate-strip {
+  --rate-ticker-gap: 24px;
+  --rate-ticker-half-gap: 12px;
+  --rate-ticker-duration: 14s;
   min-height: 32px;
   padding: 5px 28px;
   display: flex;
@@ -172,15 +175,49 @@
 }
 
 .rate-values {
+  flex: 1 1 520px;
+  max-width: min(560px, 62vw);
   min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 13px;
+  overflow: hidden;
   font-variant-numeric: tabular-nums;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
 }
 
-.rate-values > span {
+.rate-values-track,
+.rate-values-group {
+  display: flex;
+  align-items: center;
+}
+
+.rate-values-track {
+  width: 200%;
+  justify-content: flex-start;
+  gap: 0;
+  transform: translate3d(0, 0, 0);
+}
+
+.rate-values-group {
+  flex: 0 0 50%;
+  width: 50%;
+  justify-content: space-evenly;
+  gap: clamp(13px, 1.5vw, 22px);
+}
+
+.rate-values-group--duplicate {
+  display: none;
+}
+
+.rate-values.is-marquee .rate-values-track {
+  animation: site-rate-ticker var(--rate-ticker-duration) linear infinite;
+  will-change: transform;
+}
+
+.rate-values.is-marquee .rate-values-group--duplicate {
+  display: flex;
+}
+
+.rate-values-group > span {
   display: inline-flex;
   align-items: baseline;
   gap: 3px;
@@ -2342,6 +2379,16 @@ html[data-motion-tier="lite"] :is(
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.footer-credit {
+  color: #a99888;
+  white-space: nowrap;
+}
+
+.footer-credit strong {
+  color: #d9cbb9;
+  font-weight: 600;
 }
 
 .page-hero {
@@ -4819,6 +4866,9 @@ body.sunaar-intro-active {
 
 @media (max-width: 560px) {
   .rate-strip {
+    --rate-ticker-gap: 20px;
+    --rate-ticker-half-gap: 10px;
+    --rate-ticker-duration: 12s;
     min-height: 36px;
     justify-content: flex-start;
     overflow: hidden;
@@ -4827,17 +4877,22 @@ body.sunaar-intro-active {
 
   .rate-values {
     flex: 1 1 auto;
-    justify-content: flex-start;
-    gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    max-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8px, #000 calc(100% - 8px), transparent);
   }
 
-  .rate-values::-webkit-scrollbar {
-    display: none;
+  .rate-values-track {
+    gap: 0;
   }
 
-  .rate-values > span {
+  .rate-values-group {
+    flex: 0 0 50%;
+    width: 50%;
+    gap: 12px;
+  }
+
+  .rate-values-group > span {
     font-size: 9px;
   }
 
@@ -5451,6 +5506,24 @@ body.sunaar-intro-active {
 
   .lightbox-content h2 {
     font-size: 29px;
+  }
+}
+
+@keyframes site-rate-ticker {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rate-values.is-marquee .rate-values-track {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+
+  .rate-values.is-marquee .rate-values-group--duplicate {
+    display: none;
   }
 }
 
